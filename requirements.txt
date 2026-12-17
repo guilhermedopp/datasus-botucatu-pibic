@@ -1,0 +1,4 @@
+pyreaddbc
+dbfread
+pandas
+numpy
