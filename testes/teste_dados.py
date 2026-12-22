@@ -180,7 +180,7 @@ def teste_estatisticas_complementares():
     dep = an.mann_kendall_sazonal_dependencia(m["resp"])
     assert round(dep["p"], 4) == 0.0094 and dep["var_S"] > dep["var_S_independente"]
     assert round(an.mann_kendall_sazonal_dependencia(m["cardio"])["p"], 3) == 0.088
-    # família principal do Holm: 3 anuais + 3 sazonais com dependência (série completa)
+    # família do Holm (complementar): 3 anuais + 3 sazonais com dependência (série completa)
     H = json_painel()["series"]["corrigida"]["holm"]
     assert H["resp_sazonal"] == 0.0565 and H["resp_anual"] == 0.4339 and H["cardio_sazonal"] == 0.4339
     # Holm: nunca menor que o p original, e monótono
@@ -274,6 +274,28 @@ def teste_exportacoes_batem_com_o_json():
     assert linha["tipo"] == "principal"
     comp = ler_csv("comparacao_extratores.csv")
     assert sum(int(x["diferenca"]) for x in comp if x["grupo"] == "cardio") == 1296
+
+
+def teste_tabnet_bate_com_os_totais():
+    a = pd.read_csv(os.path.join(RAIZ, "docs", "exportacoes", "internacoes_anuais.csv")).set_index("ano")
+    nomes = {"resp": "respiratorias", "cardio": "cardiovasculares", "diarreicas": "diarreicas"}
+    t = pd.read_csv(os.path.join(RAIZ, "validacao", "comparacao_tabnet.csv"))
+    assert len(t) == 33 and t.tabnet.sum() == 28949 and t.pipeline.sum() == 28922
+    assert (t.pipeline - t.tabnet == t.diferenca).all() and (t.diferenca == 0).sum() == 17
+    assert t.diferenca.between(-5, 0).all()
+    assert all(a.loc[r.ano, nomes[r.grupo]] == r.pipeline for r in t.itertuples())
+
+
+def teste_taxas_por_100mil():
+    pasta = os.path.join(RAIZ, "dados", "populacao")
+    a = pd.read_csv(os.path.join(RAIZ, "docs", "exportacoes", "internacoes_anuais.csv")).set_index("ano")
+    p = pd.read_csv(os.path.join(pasta, "populacao_ibge.csv")).set_index("ano").populacao
+    x = pd.read_csv(os.path.join(pasta, "taxas_por_100mil.csv")).set_index("ano")
+    assert list(x.index) == list(range(2015, 2026)) and p[2023] == (p[2022] + p[2024]) / 2
+    assert np.allclose(x, a[x.columns].div(p, axis=0) * 1e5, atol=0.051)
+    media = lambda g, i, f: a.loc[i:f, g].sum() / p.loc[i:f].sum() * 1e5  # noqa: E731
+    assert round(media("respiratorias", 2015, 2019), 1) == 823.4
+    assert round(media("respiratorias", 2022, 2025), 1) == 1125.7
 
 
 def teste_geracao_deterministica():

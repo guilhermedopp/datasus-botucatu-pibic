@@ -25,7 +25,7 @@ Versão dos dados: **coleta-2026-12-22** (arquivos RD até a competência 2026-1
   cardiovasculares e 3,9% das diarreicas, todas no segundo semestre.
 - **Sazonalidade:** as respiratórias têm a maior média no outono (4,60 por dia) e a menor no verão (2,80).
 - **Tendência:** há indício de aumento nas respiratórias no Mann-Kendall sazonal (p = 0,0094), que não se
-  mantém abaixo de 0,05 com o ajuste de Holm (p = 0,057). O teste anual não indica tendência a 5% em nenhum grupo.
+  mantém abaixo de 0,05 na análise complementar, com o ajuste de Holm (p = 0,057). O teste anual não indica tendência a 5% em nenhum grupo.
 - **Ondas de calor (exploratório):** 6 ondas, somando 46 dias. A relação com as internações é inconclusiva:
   razão de taxas de 1,11 (IC 95% 0,85–1,45) nas respiratórias e 1,13 (0,87–1,46) nas cardiovasculares.
 
@@ -106,7 +106,10 @@ Ver [CITATION.cff](CITATION.cff). Ainda sem DOI.
 
 ## Observações
 
-- Os totais ainda **não foram conferidos com o TabNet**.
+- **Conferência com o TabNet (22/12/2026):** 28.922 internações contra 28.949 (27 a menos; 0,1%). Ver
+  [validacao/comparacao_tabnet.md](validacao/comparacao_tabnet.md).
+- **Taxas brutas por 100 mil** com a população do IBGE em `dados/populacao/`: respiratórias de 823,4 para 1.125,7 por 100 mil ao ano entre 2015–2019 e 2022–2025 (+37%), cardiovasculares de 896,7 para 906,6 (+1%).
+  As análises de tendência continuam nas contagens.
 - A série diária publicada traz só o total de cada grupo, sem identificação de pacientes; a faixa etária é
   publicada apenas por mês. Os registros individuais que o extrator grava ficam em `dados_brutos/`, fora do git.
 - A série do extrator do relatório final está em `dados/original/`, só para comparação. Ver

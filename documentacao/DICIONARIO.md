@@ -60,6 +60,15 @@ competência e SHA-256), arquivos ausentes, cobertura da janela posterior de cad
 etapa da limpeza. `coleta_versao.json` identifica a versão congelada (`coleta-2026-12-22`) e traz o
 SHA-256 dos arquivos de dados do repositório.
 
+## `dados/populacao/`
+
+| Arquivo | Colunas |
+|---|---|
+| `populacao_ibge.csv` | `ano, populacao, fonte` (IBGE; 2023 é a média de 2022 e 2024) |
+| `taxas_por_100mil.csv` | `ano, respiratorias, cardiovasculares, diarreicas` (internações por 100 mil habitantes, taxa bruta) |
+
+`validacao/comparacao_tabnet.csv`: `grupo, ano, tabnet, pipeline, diferenca`.
+
 ## `docs/exportacoes/`
 
 CSV com separador vírgula, decimal ponto, UTF-8. Só a série do extrator corrigido; a do relatório final

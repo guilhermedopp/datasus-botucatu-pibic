@@ -867,7 +867,7 @@ function alternarReta(mostrar) {
 // ── Tendências ──────────────────────────────────────────────────────────────
 function tendencias() {
   const c = cores(), gs = sel();
-  $('lead-tend').textContent = `Totais anuais (${rotCenario()}) e reta de Theil-Sen tracejada. Os testes usam a série completa ou o cenário de sensibilidade marcado nos filtros, não o período selecionado. Análise principal: Mann-Kendall anual e Mann-Kendall sazonal com dependência entre meses, com ajuste de Holm nos 6 testes; o sazonal supondo meses independentes, usado no relatório final, aparece ao lado.`;
+  $('lead-tend').textContent = `Totais anuais (${rotCenario()}) e reta de Theil-Sen tracejada. Os testes usam a série completa ou o cenário de sensibilidade marcado nos filtros, não o período selecionado. O teste principal é o Mann-Kendall sazonal com dependência entre meses, sem ajuste, com o Mann-Kendall anual ao lado. O ajuste de Holm nos 6 testes é complementar; o sazonal supondo meses independentes, usado no relatório final, aparece ao lado.`;
   if (!gs.length) { vazio('g-tend'); $('t-mk').innerHTML = $('t-comp').innerHTML = $('t-sens').innerHTML = ''; return; }
   if ($('g-tend').children.length !== gs.length || gs.some(g => !$('td-' + g)))
     $('g-tend').innerHTML = gs.map(g => `<div class="cartao" data-grafico="td-${g}" data-titulo="Tendência anual · ${NOME[g]}">
@@ -878,7 +878,7 @@ function tendencias() {
     $('tn-' + g).innerHTML = `<div><small>Inclinação de Theil-Sen ${ajuda('sen', g, 'inclinação de Theil-Sen')}</small><b class="num">${sinal(mk.theil_sen)}/ano</b><small>IC 95% ${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}<sup>*</sup></small></div>
       <div><small>Mann-Kendall anual ${ajuda('mk', g, 'Mann-Kendall anual, tau e valor-p')}</small><b class="num">p ${fp(mk.p)}</b><small>tau ${dec(mk.tau, 3)} · ${mk.n} anos</small></div>
       <div><small>Mann-Kendall sazonal com dependência ${ajuda('saz', g, 'Mann-Kendall sazonal com dependência')}</small><b class="num">p ${fp(e.mk_sazonal_dependencia.p)}</b><small>${sinal(e.mk_sazonal.theil_sen)} internações/mês por ano</small></div>
-      <div><small>Ajustado por Holm${S.semCovid ? '' : ' (6 testes)'} ${ajuda('holm', g, 'ajuste de Holm')}</small><b class="num">${S.semCovid ? '–' : `anual ${fp(SR().holm[g + '_anual'])}`}</b><small>${S.semCovid ? 'só na série completa' : `sazonal ${fp(SR().holm[g + '_sazonal'])}`}</small></div>`;
+      <div><small>Complementar: Holm${S.semCovid ? '' : ' (6 testes)'} ${ajuda('holm', g, 'ajuste de Holm')}</small><b class="num">${S.semCovid ? '–' : `anual ${fp(SR().holm[g + '_anual'])}`}</b><small>${S.semCovid ? 'só na série completa' : `sazonal ${fp(SR().holm[g + '_sazonal'])}`}</small></div>`;
     const ch = grafico('td-' + g);
     aplicar(ch, Object.assign(base(), {grid: {left: 46, right: 10, top: 26, bottom: 26},
       legend: {selected: {'Theil-Sen': S.reta}, top: 0, right: 0, textStyle: {color: c.texto2, fontSize: 11}, itemWidth: 18, itemHeight: 8},
@@ -893,7 +893,7 @@ function tendencias() {
     descrever('td-' + g, `${NOME[g]}: totais anuais de ${e.anos[0]} a ${e.anos[e.anos.length - 1]} e reta de Theil-Sen com inclinação de ${dec(mk.theil_sen)} internações por ano; Mann-Kendall anual p ${fp(mk.p)}.`);
   });
   const H = SR().holm, semH = S.semCovid, MC = D.mk_anual_corrigido;
-  $('t-mk').innerHTML = tabelaHTML(['Doença', 'Teste', 'Período', 'Tau', 'Valor-p', 'p ajustado (Holm)', 'Inclinação de Theil-Sen (IC 95%)'],
+  $('t-mk').innerHTML = tabelaHTML(['Doença', 'Teste', 'Período', 'Tau', 'Valor-p', 'p com Holm (complementar)', 'Inclinação de Theil-Sen (IC 95%)'],
     gs.flatMap(g => { const e = est()[g]; return [
       [NOME[g], `Mann-Kendall anual (n = ${e.mk.n} anos)`, rotCenario(), dec(e.mk.tau, 3), fp(e.mk.p), semH ? '–' : fp(H[g + '_anual']),
         `${dec(e.mk.theil_sen)} (${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)})* internações/ano`],
@@ -911,9 +911,9 @@ function tendencias() {
   $('nota-comp').innerHTML = `* O intervalo de Sen supõe anos independentes. Na série completa, a correlação entre anos seguidos é de ${dec(D.series.corrigida.estatisticas.completa.resp.autocorrelacao_anual.pearson_anos_seguidos, 2)} nas respiratórias e
     ${dec(D.series.corrigida.estatisticas.completa.cardio.autocorrelacao_anual.pearson_anos_seguidos, 2)} nas cardiovasculares, então o intervalo pode estar estreito demais; com 11 anos essa correlação também é muito incerta (limite aproximado de ±${dec(D.series.corrigida.estatisticas.completa.resp.autocorrelacao_anual.limite_95, 2)}).
     O teste sazonal principal inclui a correlação entre os meses, que é alta nos resíduos mensais; o intervalo sazonal da tabela principal também.
-    O Holm ajusta os 6 testes principais da série completa (3 anuais e 3 sazonais com dependência).
+    O ajuste de Holm é complementar e cobre os 6 testes da série completa (3 anuais e 3 sazonais com dependência).
     As correções do Mann-Kendall anual para autocorrelação (calculadas com pymannkendall em <code>validacao/</code>) discordam muito entre si com 11 anos, por isso ficam só como sensibilidade.
-    A escolha do teste sazonal com dependência e do Holm como análise principal foi feita depois de observar os dados, numa revisão do método.`;
+    A escolha do teste sazonal com dependência como principal e do Holm como complementar foi feita depois de observar os dados, numa revisão do método.`;
   const cen = SR().estatisticas;
   const linha = (g, e, rot, nome) => [nome, rot, `${dec(e.mk.theil_sen)} (${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)})`, fp(e.mk.p), fp(e.mk_sazonal_dependencia.p), fp(e.mk_sazonal.p)];
   $('t-sens').innerHTML = tabelaHTML(['Doença', 'Cenário', 'Theil-Sen anual (IC 95%)', 'p anual', 'p sazonal com dependência', 'p sazonal supondo independência'],

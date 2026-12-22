@@ -14,7 +14,7 @@ submeter, porque as normas podem mudar.
   submissão.
 - Sem material suplementar: código e dados devem estar num repositório com DOI.
 - Software sem validação científica está fora do escopo da revista; por isso o artigo deve trazer a
-  validação (comparação entre extratores, testes, conferência com o TabNet quando feita).
+  validação (comparação entre extratores, testes, conferência com o TabNet em `validacao/comparacao_tabnet.md`).
 
 ## Manuscrito independente do painel
 

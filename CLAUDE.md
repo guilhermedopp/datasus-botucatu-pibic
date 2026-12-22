@@ -54,8 +54,8 @@ com erro, a menos que receba `--aceitar-janela-incompleta`; use `--sufixo` para 
 Não mude sem pedido; os motivos estão em `documentacao/DECISOES_PENDENTES.md` e
 `documentacao/FALHA_ESTACAO_INMET.md`.
 
-- Tendência: Mann-Kendall anual e sazonal (com dependência entre meses), Theil-Sen e ajuste de Holm nos
-  6 testes principais.
+- Tendência: Mann-Kendall anual e sazonal (com dependência entre meses), Theil-Sen. O teste
+  principal é o sazonal sem ajuste; o Holm nos 6 testes é complementar.
 - Onda de calor: máxima pelo menos 5 °C acima da média mensal das máximas, por 5 dias seguidos ou mais.
 - Temperatura: só a estação A705 Bauru, sem preenchimento. Outras estações, Thiessen e IDW são
   sensibilidade e não entram no painel.
@@ -65,7 +65,9 @@ Não mude sem pedido; os motivos estão em `documentacao/DECISOES_PENDENTES.md` 
 - São internações pelo SUS: não são pacientes, nem taxas, nem todas as internações do município.
 - O aumento das respiratórias é um indício: p sazonal de 0,0094, ou 0,057 com Holm. Informe os dois.
 - A relação entre ondas de calor e internações é inconclusiva. Não escreva que há efeito nem que não há.
-- Os totais ainda não foram conferidos com o TabNet; não diga que estão validados.
+- Os totais foram conferidos com o TabNet em 22/12/2026: 28.922 contra 28.949 (−27; 0,1%). A causa provável são
+  internações em outros estados, mas isso não foi confirmado (`validacao/comparacao_tabnet.md`).
+- As taxas por 100 mil (`dados/populacao/`) são brutas e só descritivas; os testes usam contagens.
 - Só cite número que esteja nos dados ou saia do código.
 
 ## Ao mudar algo

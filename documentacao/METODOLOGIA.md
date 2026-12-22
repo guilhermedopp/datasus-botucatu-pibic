@@ -74,8 +74,11 @@ Decisão registrada em 22/12/2026 (`documentacao/DECISOES_PENDENTES.md`), numa r
 - **Mann-Kendall sazonal com dependência entre meses** (Hirsch e Slack, 1984) sobre os totais mensais:
   soma dos S de cada mês, variância com as covariâncias entre os meses estimadas pelos postos; inclinação
   sazonal de Theil-Sen em internações por mês, por ano, com intervalo que usa a mesma variância.
-- **Ajuste de Holm** na família de 6 testes da série completa: 3 Mann-Kendall anuais e 3 sazonais com
-  dependência.
+- **Teste principal:** o Mann-Kendall sazonal com dependência, sem ajuste. O **ajuste de Holm** na família de 6
+  testes da série completa (3 anuais e 3 sazonais com dependência) é complementar e aparece ao lado.
+- **Taxas brutas por 100 mil habitantes**, só descritivas (`dados/populacao/`): estimativas do IBGE de 2015 a
+  2021, 2024 e 2025 (SIDRA, tabela 6579), Censo 2022 (tabela 4714) e, para 2023, sem estimativa publicada, a
+  média de 2022 e 2024. A taxa de um período é a soma das internações dividida pela soma das populações.
 - **Ao lado, para comparação com o relatório final:** Mann-Kendall sazonal supondo meses independentes
   (Hirsch, Slack e Smith, 1982).
 - **Dias com contagem elevada:** para cada dia, limiar de Poisson com média igual à média diária do mesmo

@@ -259,7 +259,7 @@
           <li><b>Grupos:</b> J00–J99 (respiratórias), I00–I99 (cardiovasculares), A00–A09 (diarreicas e infecciosas intestinais).</li>
           <li><b>Exclusões:</b> AIH de continuação de longa permanência (<code>IDENT = 5</code>) e AIH repetida (mesmo <code>N_AIH</code>); na coleta de referência nenhuma foi encontrada.</li>
           <li><b>Sazonalidade:</b> descritiva, por estação do ano (média de internações por dia, com zeros), com as datas do relatório final: verão de 21/12 a 19/03, outono de 20/03 a 20/06, inverno de 21/06 a 21/09 e primavera de 22/09 a 20/12; o verão de cada ano civil reúne 01/01–19/03 e 21/12–31/12. Não há teste da presença de sazonalidade.</li>
-          <li><b>Tendência (análise principal):</b> Mann-Kendall com correção de empates e inclinação de Theil-Sen (com intervalo de Sen) sobre os totais anuais; Mann-Kendall sazonal com dependência entre meses (Hirsch e Slack, 1984) sobre os totais mensais; ajuste de Holm nos 6 testes da série completa. Esta escolha foi feita numa revisão do método, depois de observar os dados.</li>
+          <li><b>Tendência (análise principal):</b> Mann-Kendall com correção de empates e inclinação de Theil-Sen (com intervalo de Sen) sobre os totais anuais; Mann-Kendall sazonal com dependência entre meses (Hirsch e Slack, 1984) sobre os totais mensais. O teste principal é o sazonal com dependência, sem ajuste. <b>Complementar:</b> ajuste de Holm nos 6 testes da série completa, mostrado ao lado. Esta escolha foi feita numa revisão do método, depois de observar os dados.</li>
           <li><b>Relatório final e sensibilidade:</b> o Mann-Kendall sazonal supondo meses independentes (Hirsch et al., 1982), usado no relatório final, aparece ao lado. As correções do Mann-Kendall anual para autocorrelação ficam só como sensibilidade, porque discordam muito entre si com 11 anos. A autocorrelação e o diagnóstico das sinalizações de Poisson também são mostrados.</li>
           <li><b>Sensibilidade:</b> sem 2020–2021, sem 2025 e série original.</li>
           <li><b>Ondas de calor (exploratório):</b> máxima diária de uma estação do INMET; dia quente com a máxima 5 °C ou mais acima da média das máximas do mês; onda com 5 dias quentes seguidos ou mais (INMET). Relação com as internações por quasi-Poisson com defasagens de 0 a 7 dias, estratos de ano e mês e dia da semana (aba Ondas de calor).</li>
@@ -272,12 +272,12 @@
           <li><b>Dia sem registro:</b> dia sem nenhuma AIH no grupo; entra como zero. Falha de extração interrompe o pipeline, então não vira zero.</li>
           <li><b>Contagem elevada:</b> dia acima do limiar de Poisson da média do mês (seção Calendário).</li></ul></details></div>
         <div class="dm-bloco" id="dm-limitacoes"><h3>Limitações</h3><ul>
-          <li>Contagens absolutas, não taxas populacionais.</li>
+          <li>As análises usam contagens, não taxas. Em taxa bruta, com a população do IBGE: respiratórias de 823,4 para 1.125,7 por 100 mil ao ano entre 2015–2019 e 2022–2025 (+37%), cardiovasculares de 896,7 para 906,6 (+1%). Não há padronização por idade, e as estimativas até 2021 são anteriores ao Censo 2022.</li>
           <li>Só arquivos de São Paulo: residentes internados em outros estados não entram; internações fora do SUS também não.</li>
           <li>Diagnóstico principal: internações por COVID-19 com códigos fora de J00–J99 (como B34.2 ou U07.1) não entram nas respiratórias.</li>
           <li><b><span class="ultimo-ano"></span> sujeito a revisão:</b> a coleta leu os arquivos até a competência <span class="ult-comp"></span> (<span class="janela-ult"></span> de 12 meses de janela posterior). Ler 12 meses também não garante que todos os registros existentes foram recuperados.</li>
           <li>Com 11 anos e autocorrelação positiva, os testes de tendência têm pouco poder e os que supõem independência podem exagerar a precisão.</li>
-          <li>Totais ainda não conferidos com o TabNet.</li>
+          <li>Totais conferidos com o TabNet em 22/12/2026: 28.922 contra 28.949 (27 a menos; 0,1%). A diferença provável são internações em outros estados. <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/validacao/comparacao_tabnet.md">Ver a conferência</a>.</li>
           <li><a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/LIMITACOES.md">Lista completa</a>.</li></ul></div>
         <div class="dm-bloco" id="dm-reproducao"><h3>Reprodutibilidade</h3>
           <p>Com os dados do repositório, sem baixar nada do DATASUS:</p>
@@ -324,6 +324,6 @@ python -m http.server -d docs 8000</pre>
 
 <script src="assets/vendor/echarts/echarts.min.js?v=5.5.1"></script>
 <script src="assets/calculos.js?v=8"></script>
-<script src="assets/painel.js?v=8"></script>
+<script src="assets/painel.js?v=9"></script>
 </body>
 </html>

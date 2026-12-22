@@ -1,5 +1,14 @@
 # Registro de alterações
 
+## 2026-12-22 · TabNet, taxas por 100 mil e Holm complementar
+
+- Conferência com o TabNet (`validacao/comparacao_tabnet.md`): 28.922 contra 28.949 (−27; 0,1%).
+- `dados/populacao/`: população do IBGE e taxas brutas por 100 mil, só descritivas.
+- O ajuste de Holm passa a ser análise complementar, por decisão do autor; o teste principal é o sazonal com
+  dependência, sem ajuste. Nenhum valor muda, só os rótulos do painel e a documentação.
+- Fluxograma do README com a conferência com o TabNet na etapa de verificação.
+- Dois testes novos em `testes/teste_dados.py` (TabNet e taxas).
+
 ## 2026-12-22 · Atraso de processamento e CLAUDE.md
 
 - `dados/corrigida/internacoes_defasagem.csv`: internações por grupo, ano e meses entre a internação e a

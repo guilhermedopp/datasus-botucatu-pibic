@@ -11,7 +11,7 @@ gera arquivos idênticos (não há data de geração; a versão vem de dados/cor
 
 Análise principal (desde a versão 3 do esquema, decisão da orientação registrada em
 documentacao/DECISOES_PENDENTES.md): Mann-Kendall anual com Theil-Sen e IC de Sen; Mann-Kendall
-sazonal com dependência entre meses (Hirsch e Slack, 1984) com Theil-Sen sazonal; Holm nos 6 testes
+sazonal com dependência entre meses (Hirsch e Slack, 1984) com Theil-Sen sazonal. Complementar: Holm nos 6 testes
 (3 anuais e 3 sazonais com dependência) da série completa. O Mann-Kendall sazonal supondo meses
 independentes (Hirsch et al., 1982), usado no relatório final, continua no JSON e é mostrado ao lado.
 
@@ -127,7 +127,7 @@ def gerar(an, raiz):
                      "regra": "ano civil: o verão de um ano reúne 01/01 a 19/03 e 21/12 a 31/12"},
         "analise_principal": {"anual": "mk", "sazonal": "mk_sazonal_dependencia",
                               "relatorio_final_sazonal": "mk_sazonal",
-                              "holm": "6 testes da série completa: 3 anuais e 3 sazonais com dependência"},
+                              "holm": "complementar; 6 testes da série completa: 3 anuais e 3 sazonais com dependência"},
         "versao_dados": versao["versao"],
         "data_coleta": versao["data_da_coleta"][:10],
         "ultima_competencia": versao["ultima_competencia"],
@@ -315,8 +315,8 @@ def exportar(saida, series, an, pasta):
                                 "dias com internação, como no relatório final",
             "estatisticas.csv": "Mann-Kendall, Theil-Sen e intervalos; tipo = principal (anual e "
                                 "sazonal com dependência) ou relatório final (sazonal supondo "
-                                "meses independentes); p_holm só na série completa, nos 6 testes "
-                                "principais",
+                                "meses independentes); p_holm (complementar) só na série completa, nos "
+                                "6 testes",
             "comparacao_extratores.csv": "total por mês no extrator original (relatório final) e no "
                                          "corrigido, e a diferença",
         },

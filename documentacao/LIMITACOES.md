@@ -2,9 +2,10 @@
 
 1. **Registros, não pacientes.** A unidade é a AIH após retirar continuações de longa permanência e AIHs
    repetidas. Reinternações da mesma pessoa contam mais de uma vez.
-2. **Contagens absolutas.** Não são taxas por habitante; mudanças na população de Botucatu ou na
-   estrutura etária não estão descontadas. Taxas por 100 mil dependem de uma fonte de população
-   validada (não incluída nesta versão).
+2. **Contagens absolutas.** Os testes usam contagens. As taxas por 100 mil (`dados/populacao/`) são brutas, sem
+   padronização por idade, e juntam estimativas anteriores ao Censo 2022 com valores posteriores: a população
+   cai de 149.718 em 2021 para 145.155 em 2022, o que pode inflar um pouco o aumento entre os períodos. Para
+   2023, sem estimativa publicada, usa-se a média de 2022 e 2024.
 3. **Cobertura geográfica.** Só os arquivos RD de São Paulo foram lidos: residentes de Botucatu
    internados em outros estados não entram.
 4. **Só SUS.** Internações na saúde suplementar ou particulares não estão no SIH.
@@ -24,11 +25,13 @@
    (≈0,58) e entre meses seguidos. O teste sazonal principal leva em conta a dependência entre meses,
    mas o intervalo de Sen dos totais anuais supõe anos independentes e pode ficar estreito demais. As
    correções do teste anual para autocorrelação discordam muito com 11 anos e ficam só como sensibilidade.
-   A escolha da análise principal (teste com dependência e Holm) foi feita depois de observar os dados.
+   A escolha da análise principal (teste com dependência) e da complementar (Holm) foi feita depois de observar os dados.
 9. **Dias com contagem elevada.** O modelo de Poisson com a média do mês não considera dia da semana,
    sobredispersão nem dependência entre dias; com milhares de dias testados, parte das sinalizações é
    esperada só pelo acaso. Não identifica surtos.
-10. **Comparação com o TabNet.** Os totais ainda não foram conferidos com o TabNet/DATASUS.
+10. **Comparação com o TabNet.** Em 22/12/2026, 28.922 internações contra 28.949 (27 a menos; 0,1%). A causa
+    provável, não confirmada registro a registro, são internações em outros estados. Ver
+    [comparacao_tabnet.md](../validacao/comparacao_tabnet.md).
 11. **Duplicatas.** A remoção de AIH repetida usa só `N_AIH`; não houve registros repetidos na coleta de
     referência.
 12. **Ondas de calor.** A definição usa só a temperatura máxima de uma estação: umidade, temperatura

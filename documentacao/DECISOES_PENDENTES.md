@@ -9,8 +9,8 @@ tomadas **depois de observar os dados**, numa revisão do método, e o artigo de
 1. **Mann-Kendall sazonal com dependência (Hirsch e Slack, 1984) como teste sazonal principal.** O
    sazonal supondo meses independentes, do relatório final, aparece ao lado. Série corrigida: p das
    respiratórias 0,0094 (era 6,6 × 10⁻¹¹), cardiovasculares 0,088 (era 0,006).
-2. **Ajuste de Holm nos 6 testes principais** da série completa (3 anuais e 3 sazonais com
-   dependência). Respiratórias sazonal 0,057; respiratórias anual 0,434; cardiovasculares sazonal 0,434;
+2. **Ajuste de Holm nos 6 testes** da série completa (3 anuais e 3 sazonais com dependência) como análise
+   **complementar**, por decisão do autor em 22/12/2026; o principal é o sazonal sem ajuste. Respiratórias sazonal 0,057; respiratórias anual 0,434; cardiovasculares sazonal 0,434;
    os demais 1. Com o Holm, nenhum teste fica abaixo de 0,05; sem ele, só o sazonal das respiratórias.
 3. **Intervalo de confiança de Theil-Sen:** mantido o intervalo de Sen, com a ressalva de que supõe anos
    independentes e pode estar estreito demais (correlação de 0,58 entre anos seguidos; respiratórias
@@ -32,9 +32,9 @@ tomadas **depois de observar os dados**, numa revisão do método, e o artigo de
    achado. Respiratórias: 29 dias sinalizados contra 24,6 esperados ao acaso; cardiovasculares 38 contra
    25,2; diarreicas 5 contra 9,5. Um modelo com dia da semana e sobredispersão (binomial negativa) fica
    para a etapa do modelo preditivo.
-7. **Taxas por 100 mil habitantes e conferência com o TabNet:** recomendadas antes da submissão, mas
-   dependem de o autor baixar a população e os totais do TabNet (a rede deste ambiente não acessa o
-   DATASUS). A COVID-19 fica coberta pela análise sem 2020–2021 e citada como limitação.
+7. **Taxas por 100 mil habitantes e conferência com o TabNet:** feitas em 22/12/2026
+   (`dados/populacao/`, `validacao/comparacao_tabnet.md`). As taxas são descritivas; os testes continuam nas
+   contagens. A COVID-19 fica coberta pela análise sem 2020–2021 e citada como limitação.
 8. **Janela posterior de 12 meses:** medida em 22/12/2026 com `internacoes_defasagem.csv`. 45,3% das
    internações (13.091 de 28.922) estão em arquivo de mês posterior ao da internação: cardiovasculares
    55,2%, respiratórias 35,7%, diarreicas 30,8%. O maior atraso foi de 6 meses.
