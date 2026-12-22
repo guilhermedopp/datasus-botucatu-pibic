@@ -1,5 +1,14 @@
 # Registro de alterações
 
+## 2026-12-22 · Barra Bonita com 6 ondas na comparação entre estações
+
+- `validacao/comparar_estacoes.py`: a linha de Barra Bonita (A741) usa a série com os dias sem dado
+  preenchidos por Avaré, como o `clima/baixar_inmet.py` a monta: 6 ondas, o número usado no artigo. Uma
+  nota mostra que, sem o preenchimento, a onda de 19 a 25/09/2015 aparece porque o dia 21/09 (35,8 °C)
+  fica entre os dois limiares (35,76 e 35,83 °C).
+- `FALHA_ESTACAO_INMET.md`: registra a decisão e corrige o RR respiratório de Barra Bonita para 1,13
+  (0,87–1,47); o 1,14 vinha de arredondar duas vezes o valor 1,1346.
+
 ## 2026-12-22 · Ondas de calor
 
 Sugestão da orientação: identificar as ondas de calor de Botucatu pelo critério do INMET e ver a

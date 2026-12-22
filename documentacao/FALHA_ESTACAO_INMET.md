@@ -58,7 +58,7 @@ Risco relativo acumulado nas defasagens de 0 a 7 dias depois de dia de onda (IC 
 
 | Desfecho | Barra Bonita | Bauru |
 |---|---|---|
-| Respiratório | 1,14 (0,88–1,47) | 1,11 (0,85–1,45) |
+| Respiratório | 1,13 (0,87–1,47) | 1,11 (0,85–1,45) |
 | Cardiovascular | 1,07 (0,81–1,42) | 1,13 (0,87–1,46) |
 | Cardiorrespiratório | 1,12 (0,92–1,35) | 1,12 (0,93–1,36) |
 
@@ -67,6 +67,15 @@ p < 0,05 (respiratório 4 dias depois, RR 1,86; cardiorrespiratório 1 dia depoi
 nenhuma dá, o que confirma que eram ruído: são 48 testes e algumas defasagens com p < 0,05 são
 esperadas por acaso. Com dia quente (sem exigir onda), Bauru tem dois casos no limite no grupo
 cardiorrespiratório: no mesmo dia (RR 1,07; p = 0,04) e 7 dias depois (RR 0,94; p = 0,046).
+
+### Barra Bonita: 6 ondas (decisão de 22/12/2026)
+
+No artigo, Barra Bonita entra com **6 ondas**: a série como o script a monta, com os dias sem dado
+preenchidos por Avaré. Sem esse preenchimento aparece uma sétima, de 19 a 25/09/2015, que fica no
+limite do critério: a média das máximas de setembro cai de 30,83 para 30,76 °C, o limiar cai de 35,83
+para 35,76 °C, e o dia 21/09/2015 (35,8 °C) passa a contar como dia quente, juntando dois episódios
+curtos numa onda de 7 dias. `validacao/comparacao_estacoes.md` usa a mesma série de 6 ondas e explica
+essa diferença numa nota.
 
 ## Por que Bauru
 
