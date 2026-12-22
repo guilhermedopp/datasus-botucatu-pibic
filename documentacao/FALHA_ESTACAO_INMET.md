@@ -57,12 +57,18 @@ esperadas por acaso. A de 4 dias está entre defasagens abaixo de 1 (0,75 e 0,69
 
 ## O que falta fazer
 
-Rodar com **A705 Bauru** (83,9 km, 96,6% dos dias com máxima) e comparar:
+Comparar com **A705 Bauru** (83,9 km, 96,6% dos dias com máxima). Com os zips já baixados, rodar
+de novo o script grava também `dados/clima/tmax_estacoes_proximas.csv` (máxima das 6 estações, sem
+preenchimento), e a comparação sai sem baixar nada:
 
 ```
-python clima/baixar_inmet.py --estacao A705
-python painel/gerar_dados_html.py
+python clima/baixar_inmet.py
+python validacao/comparar_estacoes.py
 ```
+
+A saída (`validacao/comparacao_estacoes.md`) traz, para cada estação e para Barra Bonita com a falha
+preenchida por Bauru, as ondas, as datas e o RR acumulado, e a concordância dos dias quentes entre
+Barra Bonita e Bauru.
 
 - **Se der parecido:** o resultado é robusto; fica Barra Bonita (mais perto) e Bauru entra como
   sensibilidade.

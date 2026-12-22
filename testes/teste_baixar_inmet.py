@@ -94,6 +94,8 @@ def teste_fluxo_completo_com_zips_inventados():
         assert abs(t.loc["2020-01-02", "tmax"] - 31.2) < 1e-9 and t.loc["2020-01-02", "fonte_tmax"] == "principal"
         assert t.loc["2020-05-01", "fonte_tmax"] == "sem_dado"
         assert len(v["arquivos"]) == 12
+        todas = pd.read_csv(os.path.join(tmp, "saida", "tmax_estacoes_proximas.csv"), index_col="data")
+        assert list(todas.columns) == ["A999", "A998"] and abs(todas.loc["2020-01-02", "A998"] - 29.2) < 1e-9
 
 
 def teste_le_bdmep():

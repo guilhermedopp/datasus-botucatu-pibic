@@ -155,3 +155,21 @@ def teste_json_publicado_coerente_com_dados_clima():
     assert c["disponivel"] is tem
     if tem:
         assert len(c["tmax"]) == 4018
+
+
+def teste_comparacao_entre_estacoes():
+    t = cs.temperatura()["tmax"]
+    rng = np.random.default_rng(2)
+    df = pd.DataFrame({"A741": t, "A705": (t + rng.normal(0, 0.5, len(t)) + 0.5).round(1)})
+    df.loc["2020-05-25":"2022-04-26", "A741"] = np.nan
+    df.index.name = "data"
+    with tempfile.TemporaryDirectory() as tmp:
+        ent, sai = os.path.join(tmp, "e.csv"), os.path.join(tmp, "c.md")
+        df.to_csv(ent)
+        subprocess.run([sys.executable, os.path.join(RAIZ, "validacao", "comparar_estacoes.py"),
+                        "--entrada", ent, "--saida", sai], check=True, capture_output=True)
+        with open(sai, encoding="utf-8") as f:
+            txt = f.read()
+    assert "| A741 + A705 na falha |" in txt and "01/10/2020 (8 d)" in txt
+    linha_a741 = [l for l in txt.splitlines() if l.startswith("- **A741:**")][0]
+    assert "2020" not in linha_a741

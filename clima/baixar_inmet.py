@@ -24,6 +24,7 @@ Saídas em dados/clima/:
                            sem_dado), estacao
   estacoes.csv             estações mais próximas, distância, cobertura de tmax 2015–2025
   clima_versao.json        estação usada, arquivos lidos (SHA-256), data da geração, cobertura
+  tmax_estacoes_proximas.csv  máxima diária das 6 estações mais próximas, sem preenchimento
 
 Temperatura máxima diária (estações automáticas): máximo de "TEMPERATURA MÁXIMA NA HORA ANT."
 nas horas do dia local (UTC−3); se essa coluna faltar, máximo da temperatura horária. O dia só
@@ -301,6 +302,12 @@ def main():
                 "dist_km": round(float(est.loc[secundaria, "dist_km"]), 1),
                 "desvio_medio_por_mes": desvio}}
     gravar(d, info, est, {f"{ano}.zip": sha256(c) for ano, c in zips.items()})
+    # máxima diária de todas as estações próximas, sem preenchimento: permite comparar estações
+    # (validacao/comparar_estacoes.py) sem baixar os zips de novo
+    todas = pd.DataFrame({c: series[c]["tmax"] for c in est.index})
+    todas.index.name = "data"
+    todas.to_csv(os.path.join(PASTA_SAIDA, "tmax_estacoes_proximas.csv"), date_format="%Y-%m-%d",
+                 float_format="%.1f", lineterminator="\n")
 
 
 if __name__ == "__main__":
