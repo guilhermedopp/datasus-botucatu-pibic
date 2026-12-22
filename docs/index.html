@@ -83,10 +83,8 @@ code{font-size:.9em;overflow-wrap:anywhere}
 <body>
 <header class="hero">
   <div class="wrap">
-    <h1>Internações respiratórias em Botucatu subiram cerca de 40% depois de 2021</h1>
-    <p class="sub">Residentes de Botucatu/SP internados pelo SUS, 2015–2025, pelo diagnóstico principal.
-      As respiratórias passaram de cerca de <b>1.140 por ano</b> (2015–2019) para cerca de <b>1.630</b> (2022–2025),
-      com o pico de sempre no outono. As cardiovasculares seguem estáveis e as diarreicas, raras.</p>
+    <h1 id="titulo">Internações respiratórias em Botucatu subiram depois de 2021</h1>
+    <p class="sub" id="sub">Residentes de Botucatu/SP internados pelo SUS, 2015–2025, pelo diagnóstico principal.</p>
     <div class="kpis" id="kpis"><p class="esboco">Carregando dados…</p></div>
   </div>
 </header>
@@ -108,11 +106,9 @@ code{font-size:.9em;overflow-wrap:anywhere}
     <div><label for="f-fim">Até</label><select id="f-fim"></select></div>
     <label class="chk" for="f-covid"><input type="checkbox" id="f-covid"> Tirar 2020–2021 das contas</label>
     <div><label for="f-serie">Série</label>
-      <select id="f-serie"><option value="original">Original (relatório)</option>
-        <option value="corrigida" disabled>Corrigida (falta rodar o extrator novo)</option></select></div>
+      <select id="f-serie"></select></div>
   </div>
-  <p class="aviso">Série original: o extrator antigo perde parte das internações do fim de cada ano
-    (nenhum registro depois de 29/12), então novembro e dezembro aparecem abaixo do real.</p>
+  <p class="aviso" id="aviso"></p>
 </div>
 
 <main class="wrap">
@@ -486,6 +482,29 @@ function tabela() {
   return csv;
 }
 
+// ── Textos que dependem da série dos dados ──────────────────────────────────
+function mediaAnual(g, a0, a1) {
+  const anos = D.anos.filter(a => a >= a0 && a <= a1);
+  const soma = datas.reduce((s, d, i) => s + (anoDe(i) >= a0 && anoDe(i) <= a1 ? D.diario[g][i] : 0), 0);
+  return soma / anos.length;
+}
+function textosDaSerie() {
+  const corrigida = D.serie === 'corrigida';
+  $('f-serie').innerHTML = corrigida
+    ? '<option selected>Corrigida (extrator novo)</option><option disabled>Original (relatório): no painel Streamlit</option>'
+    : '<option selected>Original (relatório)</option><option disabled>Corrigida: falta rodar o extrator novo</option>';
+  $('aviso').textContent = corrigida
+    ? 'Série corrigida: o extrator novo lê os arquivos do DATASUS até 12 meses depois de cada ano, o que recupera as internações do fim do ano que a série do relatório perdia. Os totais de 2025 ainda podem subir um pouco, porque as AIHs faturadas depois de outubro de 2026 não estavam disponíveis na coleta.'
+    : 'Série original: o extrator antigo perde parte das internações do fim de cada ano (nenhum registro depois de 29/12), então novembro e dezembro aparecem abaixo do real.';
+  const antes = mediaAnual('resp', 2015, 2019), depois = mediaAnual('resp', 2022, 2025);
+  const pct = Math.round((depois / antes - 1) * 100 / 5) * 5;
+  const cem = v => nf.format(Math.round(v / 10) * 10);
+  $('titulo').textContent = `Internações respiratórias em Botucatu subiram cerca de ${pct}% depois de 2021`;
+  $('sub').innerHTML = `Residentes de Botucatu/SP internados pelo SUS, ${D.anos[0]}–${D.anos[D.anos.length - 1]}, pelo diagnóstico principal.
+    As respiratórias passaram de cerca de <b>${cem(antes)} por ano</b> (2015–2019) para cerca de <b>${cem(depois)}</b> (2022–2025),
+    com o pico de sempre no outono. As cardiovasculares variam pouco e as diarreicas são raras.`;
+}
+
 // ── Navegação e eventos ─────────────────────────────────────────────────────
 const SECOES = ['visao-geral', 'calendario', 'sazonalidade', 'tendencias', 'dados'];
 function secao() { const h = location.hash.slice(1); return SECOES.includes(h) ? h : 'visao-geral'; }
@@ -543,6 +562,7 @@ fetch('dados.json').then(r => { if (!r.ok) throw new Error(r.status); return r.j
   datas = D.diario.resp.map((_, i) => iso(new Date(t0 + i * 864e5)));
   S.ini = D.anos[0]; S.fim = D.anos[D.anos.length - 1]; S.ano = S.fim;
   preencherAnos();
+  textosDaSerie();
   $('rodape').textContent = `Projeto PIBIC/CNPq (INPE). Fonte: ${D.fonte}. Série ${D.serie}, ${D.anos[0]}–${D.anos[D.anos.length - 1]}. Dados gerados em ${D.gerado_em.split('-').reverse().join('/')}.`;
   mostrar();
 }).catch(err => {

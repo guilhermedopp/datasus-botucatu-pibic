@@ -48,9 +48,9 @@ def main():
             saz = an.mann_kendall_sazonal(mens[g])
             out[g] = {
                 "anos": anual.index.tolist(),
-                "mk": {"n": mk["n"], "tau": r(mk["tau"]), "p": r(mk["p"], 4), "z": r(mk["Z"]),
+                "mk": {"n": mk["n"], "tau": r(mk["tau"]), "p": r(mk["p"], 6), "z": r(mk["Z"]),
                        "theil_sen": r(mk["theil_sen"], 2), "intercepto": r(mk["intercepto"], 2)},
-                "mk_sazonal": {"p": r(saz["p"], 4), "z": r(saz["Z"]), "theil_sen": r(saz["theil_sen"], 2)},
+                "mk_sazonal": {"p": r(saz["p"], 6), "z": r(saz["Z"]), "theil_sen": r(saz["theil_sen"], 2)},
                 "sazonal": {"media": [r(v) for v in perfil[(g, "media")]],
                             "min": [r(v) for v in perfil[(g, "min_anos")]],
                             "max": [r(v) for v in perfil[(g, "max_anos")]]},
