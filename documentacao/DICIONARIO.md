@@ -1,0 +1,56 @@
+# Dicionário de dados
+
+## `dados/original/botucatu_AAAA.csv` e `dados/corrigida/botucatu_AAAA.csv`
+
+Separador `;`, UTF-8 com BOM. Só dias com pelo menos uma internação no grupo.
+
+| Coluna | Tipo | Descrição |
+|---|---|---|
+| `DATA_EXATA` | data (AAAA-MM-DD) | data de internação (`DT_INTER`) |
+| `GRUPO_DOENCA` | texto | `Respiratórias (J00-J99)`, `Cardiovasculares (I00-I99)` ou `Diarreicas e Infecciosas Intestinais (A00-A09)` |
+| `Total_Internacoes_Dia` | inteiro ≥ 1 | internações (AIH) de residentes de Botucatu nesse dia e grupo |
+
+## `dados/corrigida/internacoes_diario.csv`
+
+Separador `,`. Uma linha por dia de 2015-01-01 a 2025-12-31 (4.018 dias), com zeros.
+
+| Coluna | Descrição |
+|---|---|
+| `data` | data de internação |
+| `<g>_total` | internações do grupo `g` (`resp`, `cardio`, `diarreicas`) |
+| `<g>_menor5`, `<g>_5a64`, `<g>_65mais` | por faixa etária (anos completos, a partir de `IDADE` e `COD_IDADE`) |
+| `<g>_idade_ign` | idade inválida ou ausente |
+| `resp_iras_superiores` (J00–J06), `resp_influenza_pneumonia` (J09–J18), `resp_outras_iras_inferiores` (J20–J22), `resp_cronicas_inferiores` (J40–J47) | subgrupos respiratórios |
+| `cardio_hipertensivas` (I10–I15), `cardio_isquemicas` (I20–I25), `cardio_insuf_cardiaca` (I50), `cardio_cerebrovasculares` (I60–I69) | subgrupos cardiovasculares |
+
+## `dados/corrigida/internacoes_resumo_anual.csv`
+
+Totais anuais por grupo (`<g>_total`), total do relatório final (`<g>_relatorio`, = série original),
+diferença e total de dezembro.
+
+## `dados/corrigida/internacoes_coleta.json` e `coleta_versao.json`
+
+Registro da coleta: data, fonte, arquivos RD lidos (tamanho; a partir desta versão do extrator também
+competência e SHA-256), arquivos ausentes, cobertura da janela posterior de cada ano e registros em cada
+etapa da limpeza. `coleta_versao.json` identifica a versão congelada (`coleta-2026-12-22`) e traz o
+SHA-256 dos arquivos de dados do repositório.
+
+## `docs/exportacoes/`
+
+CSV com separador vírgula, decimal ponto, UTF-8. Coluna `serie` = `corrigida` (principal) ou `original`.
+
+| Arquivo | Colunas |
+|---|---|
+| `internacoes_diarias.csv` | `data, serie, respiratorias, cardiovasculares, diarreicas` |
+| `internacoes_mensais.csv` | `mes (AAAA-MM), serie, …` |
+| `internacoes_anuais.csv` | `ano, serie, …` |
+| `sazonalidade.csv` | `serie, cenario, grupo, mes, media_internacoes_dia, min_media_anual, ano_min, max_media_anual, ano_max, media_so_dias_com_internacao` (internações por dia) |
+| `estatisticas.csv` | `serie, cenario, periodo, grupo, teste, tipo (principal/complementar), n, S, tau, z, p, p_holm_complementar, theil_sen, ic95_inf, ic95_sup, unidade_inclinacao` |
+| `comparacao_extratores.csv` | `grupo, ano, mes, original, corrigida, diferenca` |
+| `metadados.json` | versão, data da coleta, fonte, unidade, descrição dos arquivos |
+
+Cenários: `completa` (2015–2025, principal), `sem_2020_2021` e `sem_2025` (sensibilidade).
+
+## `docs/dados.json`
+
+Esquema descrito no início de `painel/gerar_dados_html.py` (versão 2).

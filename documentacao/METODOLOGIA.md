@@ -1,0 +1,107 @@
+# Metodologia
+
+Versão de dados de referência: **coleta-2026-12-22** (`dados/corrigida/coleta_versao.json`).
+
+## 1. Fonte e recorte
+
+| Item | Definição |
+|---|---|
+| Base | Sistema de Informações Hospitalares do SUS (SIH/SUS), arquivos RD (AIH reduzida) |
+| Arquivos | `RDSPaamm.dbc`, FTP público do DATASUS (`/dissemin/publicos/SIHSUS/200801_/Dados`) |
+| Unidade da federação | São Paulo (só arquivos RD de SP) |
+| Município | residência do paciente: `MUNIC_RES = 350750` (Botucatu) |
+| Diagnóstico | principal (`DIAG_PRINC`), 3 primeiros caracteres |
+| Data | data de internação (`DT_INTER`), 01/01/2015 a 31/12/2025 |
+| Grupos | J00–J99 respiratórias; I00–I99 cardiovasculares; A00–A09 diarreicas e infecciosas intestinais |
+
+Os grupos CID-10 são os definidos no projeto e não foram alterados nesta versão.
+
+## 2. Extração (extrator corrigido)
+
+1. Para cada ano do período, lê os 12 arquivos do próprio ano e os 12 seguintes (janela posterior,
+   `MESES_EXTRA = 12`). Os arquivos RD são organizados por **competência** (mês de processamento):
+   uma internação de dezembro costuma aparecer nos arquivos de janeiro a março do ano seguinte.
+2. Mantém só residentes de Botucatu com diagnóstico principal num dos três grupos.
+3. Retira AIHs de continuação de longa permanência (`IDENT = 5`).
+4. Retira AIHs repetidas (mesmo `N_AIH` em mais de uma competência), mantendo a primeira.
+5. Descarta datas de internação inválidas ou fora do período.
+6. Conta internações por dia e preenche com zero os dias sem registro.
+
+Na coleta de referência, as etapas 3 e 4 não retiraram nenhum registro (31.560 lidos; 28.922 dentro
+do período). A extração para com erro se faltar um arquivo do período e, nesta versão, também quando a
+janela posterior de algum ano for menor que a planejada (opção `--aceitar-janela-incompleta` para
+seguir registrando o estado). A coleta de referência leu os arquivos até a competência 2026-10: 2025
+teve 10 dos 12 meses de janela posterior.
+
+**Unidade de análise:** registro de internação (AIH) após as exclusões acima. Não é número de pacientes.
+
+## 3. Série original (relatório final) e série corrigida
+
+O extrator do relatório final lia só os 12 arquivos do próprio ano. Na comparação com a série corrigida
+(mesmo recorte):
+
+| Grupo | Original | Corrigida | Diferença |
+|---|---:|---:|---:|
+| Respiratórias | 13.861 | 14.291 | +430 (+3,1%) |
+| Cardiovasculares | 12.958 | 14.254 | +1.296 (+10,0%) |
+| Diarreicas | 363 | 377 | +14 (+3,9%) |
+
+As internações recuperadas estão todas entre julho e dezembro (respiratórias: 386 das 430 em dezembro;
+cardiovasculares: 601 em dezembro, 312 em novembro, 248 em outubro, 100 em setembro). Em nenhum dia a série
+corrigida tem menos internações que a original. A diferença é recuperação de registros, não variação
+temporal das internações. Fonte: `docs/exportacoes/comparacao_extratores.csv`.
+
+## 4. Análises principais (mantidas do relatório final)
+
+- **Perfil sazonal descritivo:** média de internações por dia em cada mês do ano, com zeros; faixa entre
+  a menor e a maior média mensal dos anos. Não há teste de presença de sazonalidade.
+- **Mann-Kendall anual** sobre os totais anuais, com correção de empates e correção de continuidade;
+  tau = S / [n(n−1)/2]; p bicaudal pela aproximação normal.
+- **Inclinação de Theil-Sen** (mediana das inclinações entre pares) e intercepto de Conover.
+- **Mann-Kendall sazonal** (Hirsch, Slack e Smith, 1982) sobre os totais mensais: soma dos S de cada
+  mês, variância supondo meses independentes; inclinação sazonal de Theil-Sen em internações por mês, por ano.
+- **Dias com contagem elevada:** para cada dia, limiar de Poisson com média igual à média diária do mesmo
+  mês e ano; sinaliza contagem ≥ menor k com P(X ≥ k) ≤ 0,01.
+
+## 5. Análises complementares (22/12/2026; ainda não adotadas como principais)
+
+Implementadas em `painel/analise.py` e conferidas contra `scipy.stats.theilslopes` e `pymannkendall`
+(`validacao/conferencia_independente.py`):
+
+- **Autocorrelação:** lag 1 dos totais anuais (com o limite aproximado ±1,96/√n) e correlação de Pearson
+  entre anos seguidos; autocorrelação dos resíduos mensais depois de tirar a média de cada mês.
+- **Intervalo de confiança de 95% de Theil-Sen** pelo método de Sen (1968). Supõe observações
+  independentes; com autocorrelação positiva pode ficar estreito demais.
+- **Mann-Kendall sazonal com dependência entre meses** (Hirsch e Slack, 1984): mesmo S, variância com as
+  covariâncias entre os meses estimadas pelos postos.
+- **Ajuste de Holm** da família de 6 testes principais da série completa (3 anuais e 3 sazonais).
+- **Diagnóstico dos dias com contagem elevada:** número de dias que o modelo sinalizaria só pelo acaso
+  (soma de P(X ≥ limiar) em todos os dias) e razão variância/média dentro de cada mês.
+- **Sensibilidade:** sem 2020–2021, sem 2025, e série original × corrigida.
+
+Essas análises foram acrescentadas depois de observar os dados, a partir de uma revisão do método; não
+foram planejadas antes da análise. Resultados em `docs/exportacoes/estatisticas.csv` e no
+`validacao/conferencia_independente.txt`.
+
+## 6. Recortes
+
+- **2020–2021:** recorte analítico dos dois anos civis com maior efeito da pandemia de COVID-19 sobre a
+  rede hospitalar; não delimita a duração da pandemia. A exclusão é análise de sensibilidade. A
+  classificação é pelo diagnóstico principal: internações por COVID-19 codificadas fora de J00–J99 (por
+  exemplo B34.2 ou U07.1) não entram nas respiratórias.
+- **2025:** sujeito a revisão porque a janela posterior da coleta de referência teve 10 dos 12 meses
+  (até a competência 2026-10). Não é um ano civil incompleto: todos os dias de 2025 estão na série.
+
+## 7. Software
+
+Python (pandas, numpy) para extração e análise; `painel/gerar_dados_html.py` grava `docs/dados.json` e
+`docs/exportacoes/` de forma determinística; a página `docs/index.html` usa Apache ECharts e só desenha
+e soma. Versões em [AMBIENTE.md](AMBIENTE.md).
+
+## Referências
+
+- Hirsch RM, Slack JR, Smith RA. Techniques of trend analysis for monthly water quality data. Water Resour Res. 1982;18(1):107-21.
+- Hirsch RM, Slack JR. A nonparametric trend test for seasonal data with serial dependence. Water Resour Res. 1984;20(6):727-32.
+- Sen PK. Estimates of the regression coefficient based on Kendall's tau. J Am Stat Assoc. 1968;63(324):1379-89.
+- Holm S. A simple sequentially rejective multiple test procedure. Scand J Stat. 1979;6(2):65-70.
+- Kendall MG. Rank correlation methods. 4th ed. London: Griffin; 1975.

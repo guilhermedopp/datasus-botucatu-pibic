@@ -1,0 +1,31 @@
+# Limitações
+
+1. **Registros, não pacientes.** A unidade é a AIH após retirar continuações de longa permanência e AIHs
+   repetidas. Reinternações da mesma pessoa contam mais de uma vez.
+2. **Contagens absolutas.** Não são taxas por habitante; mudanças na população de Botucatu ou na
+   estrutura etária não estão descontadas. Taxas por 100 mil dependem de uma fonte de população
+   validada (não incluída nesta versão).
+3. **Cobertura geográfica.** Só os arquivos RD de São Paulo foram lidos: residentes de Botucatu
+   internados em outros estados não entram.
+4. **Só SUS.** Internações na saúde suplementar ou particulares não estão no SIH.
+5. **Diagnóstico principal.** Diagnósticos secundários não são usados. Internações por COVID-19 com
+   códigos fora de J00–J99 (B34.2, U07.1 e outros) não entram nas respiratórias; isso afeta a
+   interpretação de 2020–2021.
+6. **Revisão dos registros recentes.** Os registros chegam ao SIH ao longo dos meses seguintes à
+   internação. A série corrigida lê 12 meses de arquivos posteriores; 2025 teve 10 (coleta até a
+   competência 2026-10) e pode receber mais registros. Ler 12 meses não garante que todos os registros
+   existentes foram recuperados; a saída `internacoes_defasagem.csv` do extrator (a partir da próxima
+   coleta) permite medir isso.
+7. **Dias com zero.** Um zero é um dia sem registro na base. A extração para com erro se faltar um
+   arquivo do período, o que separa dia sem registro de falha de extração; não distingue registro que
+   nunca foi enviado ao SIH.
+8. **Testes de tendência.** Com 11 anos, o Mann-Kendall anual tem pouco poder. Os testes supõem
+   independência; há autocorrelação positiva entre anos seguidos nas respiratórias e cardiovasculares
+   (≈0,58) e entre meses seguidos. O intervalo de Sen pode ficar estreito demais e o p do teste sazonal
+   original, pequeno demais (ver o teste com dependência).
+9. **Dias com contagem elevada.** O modelo de Poisson com a média do mês não considera dia da semana,
+   sobredispersão nem dependência entre dias; com milhares de dias testados, parte das sinalizações é
+   esperada só pelo acaso. Não identifica surtos.
+10. **Comparação com o TabNet.** Os totais ainda não foram conferidos com o TabNet/DATASUS.
+11. **Duplicatas.** A remoção de AIH repetida usa só `N_AIH`; não houve registros repetidos na coleta de
+    referência.

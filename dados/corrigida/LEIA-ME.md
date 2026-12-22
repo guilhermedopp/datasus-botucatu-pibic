@@ -1,9 +1,13 @@
 # Série corrigida
 
-Fica vazia até rodar o extrator novo (`python extrator/extrator.py`), que grava aqui:
+Saída do extrator corrigido (`python extrator/extrator.py`), coleta de 22/12/2026 (versão
+`coleta-2026-12-22`). É a série principal do painel e do artigo.
 
-- `botucatu_2015.csv` … `botucatu_2025.csv`: mesmo formato da série original. Com eles, a opção
-  "Corrigida" aparece no painel Streamlit e o `gerar_dados_html.py` passa a usar esta série.
-- `internacoes_diario.csv`: série diária com idade; libera as taxas por faixa etária (junto com
-  `dados/populacao_botucatu.csv`).
-- `internacoes_resumo_anual.csv` e `internacoes_coleta.json`: conferência e data da coleta.
+- `botucatu_2015.csv` … `botucatu_2025.csv`: mesmo formato da série original (só dias com internação).
+- `internacoes_diario.csv`: série diária com zeros, por grupo, faixa etária e subgrupo.
+- `internacoes_resumo_anual.csv`: totais anuais e diferença para o relatório final.
+- `internacoes_coleta.json`: registro da coleta (arquivos lidos, ausentes, registros em cada etapa).
+- `coleta_versao.json`: versão congelada da coleta, cobertura da janela posterior e SHA-256 dos arquivos
+  de dados (`python extrator/versao_coleta.py`).
+
+Colunas em `documentacao/DICIONARIO.md`.

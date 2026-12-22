@@ -34,3 +34,6 @@ materiais/RELATORIO_2025_LUIZ.docx
 
 # Downloads do DATASUS e registros individuais (grandes; gerados pelo extrator)
 dados_brutos/
+
+# Pacote de depósito (ferramentas/empacotar_arquivo.py)
+dist/

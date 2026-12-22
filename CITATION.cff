@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "Se usar este código ou estes dados, cite como abaixo."
+title: "Internações hospitalares em Botucatu/SP (SIH/SUS, 2015–2025): pipeline aberto de dados e painel"
+type: software
+authors:
+  - family-names: "Pinto"
+    given-names: "Guilherme de Oliveira Pontes"
+repository-code: "https://github.com/guilhermedopp/datasus-botucatu-pibic"
+url: "https://guilhermedopp.github.io/datasus-botucatu-pibic/"
+license: MIT
+version: "coleta-2026-12-22"
+date-released: "2026-12-22"
+keywords:
+  - SIH/SUS
+  - DATASUS
+  - internações hospitalares
+  - séries temporais
+  - Mann-Kendall
+  - Botucatu
+abstract: >-
+  Pipeline aberto de extração, tratamento, análise e visualização de internações hospitalares do
+  SIH/SUS de residentes de Botucatu/SP, 2015–2025, em três grupos de diagnóstico principal
+  (respiratórias J00–J99, cardiovasculares I00–I99, diarreicas e infecciosas intestinais A00–A09).
+  Projeto PIBIC/CNPq no INPE.
