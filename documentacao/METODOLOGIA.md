@@ -122,6 +122,8 @@ Código em `painel/ondas_calor.py`; temperatura em `clima/` (ver `clima/LEIA-ME.
   A741 Barra Bonita, não tem dado de mai/2020 a abr/2022 e entra como sensibilidade, ver
   [FALHA_ESTACAO_INMET.md](FALHA_ESTACAO_INMET.md); ou um arquivo diário do BDMEP), dia local UTC−3, mínimo de 18 horas válidas; dias sem dado
   preenchidos com a segunda estação mais a diferença média do mês do ano, e marcados.
+- **Sensibilidade espacial:** anomalias ponderadas por polígonos de Thiessen e por inverso da
+  distância sobre o território do município (`clima/ponderar_estacoes.py`).
 - **Dia quente:** máxima do dia pelo menos 5 °C acima da temperatura máxima média do mês (média das
   máximas diárias daquele mês do ano). Referência: média da própria estação em 2015–2025 ou, se fornecida,
   a Normal Climatológica 1991–2020 do INMET (a outra entra como sensibilidade).

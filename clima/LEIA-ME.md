@@ -36,6 +36,22 @@ python clima/baixar_inmet.py --bdmep caminho/do/arquivo.csv
 Confira em `dados/clima/estacoes.csv` a distância e a cobertura: uma estação a dezenas de quilômetros
 não representa bem o município, e isso entra nas limitações do artigo.
 
+## Temperatura ponderada entre estações (Thiessen e IDW)
+
+`python clima/ponderar_estacoes.py` usa `tmax_estacoes_proximas.csv` e o limite do município do IBGE
+(`dados/clima/limite_botucatu_ibge.geojson`, API de malhas v3, qualidade mínima: 1.475 km² medidos
+contra 1.482,9 km² oficiais) para montar duas séries de sensibilidade:
+
+- **Thiessen:** peso de cada estação = fração da área do município mais perto dela. Com todas as
+  estações: Barra Bonita 59,7% e Avaré 40,3%. Quando as duas faltam (mai/2020 a abr/2022), Bauru 56,5%,
+  Piracicaba 42,4% e São Miguel Arcanjo 1,1%.
+- **IDW:** inverso do quadrado da distância, na média dos pontos do município.
+
+Os pesos são refeitos a cada dia com as estações que têm dado. O que se pondera é a anomalia de cada
+estação (máxima menos a média das máximas do mês na própria estação), e não a temperatura: assim a
+diferença fixa entre estações, como a de altitude, não entra na média nem cria saltos quando uma
+estação falta. Resultados em `validacao/comparacao_ponderada.md`.
+
 ## Máxima diária
 
 Estações automáticas: maior valor de "TEMPERATURA MÁXIMA NA HORA ANT." nas horas do dia local

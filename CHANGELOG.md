@@ -1,5 +1,13 @@
 # Registro de alterações
 
+## 2026-12-22 · Temperatura ponderada entre estações (Thiessen e IDW), branch thiessen
+
+- `clima/ponderar_estacoes.py`: anomalias de temperatura máxima ponderadas por polígonos de Thiessen e
+  por inverso da distância sobre o limite do município (IBGE), com pesos refeitos a cada dia conforme
+  as estações disponíveis; `validacao/comparacao_ponderada.md` com pesos, ondas e RR acumulado.
+- `dados/clima/limite_botucatu_ibge.geojson`: limite do município (IBGE, API de malhas v3).
+- `clima/baixar_inmet.py`: `estacoes.csv` passa a ter a altitude de cada estação (na próxima execução).
+
 ## 2026-12-22 · Painel: interação, movimento e acessibilidade
 
 Só a página muda: dados, estatísticas e exportações são os mesmos. Nenhuma biblioteca nova.

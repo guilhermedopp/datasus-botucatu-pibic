@@ -115,7 +115,7 @@ def ler_cabecalho(texto):
     num = lambda v: float(v.replace(",", ".")) if v else float("nan")  # noqa: E731
     return {"estacao": meta.get("ESTACAO", ""), "codigo": meta.get("CODIGO (WMO)", ""),
             "uf": meta.get("UF", ""), "lat": num(meta.get("LATITUDE", "")),
-            "lon": num(meta.get("LONGITUDE", ""))}
+            "lon": num(meta.get("LONGITUDE", "")), "altitude_m": num(meta.get("ALTITUDE", ""))}
 
 
 def _coluna(cols, *termos, evitar=()):
@@ -274,7 +274,7 @@ def main():
     zips = {ano: baixar(ano) for ano in ANOS}
     inv = inventario(zips)
     est = (inv.groupby("codigo").agg(estacao=("estacao", "first"), uf=("uf", "first"),
-                                     lat=("lat", "median"), lon=("lon", "median"),
+                                     lat=("lat", "median"), lon=("lon", "median"), altitude_m=("altitude_m", "median"),
                                      dist_km=("dist_km", "median"), anos=("ano", "nunique"))
            .sort_values("dist_km").head(6))
     series, cob = {}, {}
