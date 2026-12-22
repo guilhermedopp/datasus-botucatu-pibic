@@ -15,7 +15,7 @@
   })();
 </script>
 <link rel="preload" href="assets/vendor/fontes/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/painel.css?v=4">
+<link rel="stylesheet" href="assets/painel.css?v=5">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -53,6 +53,7 @@
       <a role="tab" href="#calendario" id="aba-calendario" aria-controls="calendario">Calendário</a>
       <a role="tab" href="#sazonalidade" id="aba-sazonalidade" aria-controls="sazonalidade">Sazonalidade</a>
       <a role="tab" href="#tendencias" id="aba-tendencias" aria-controls="tendencias">Tendências</a>
+      <a role="tab" href="#ondas-calor" id="aba-ondas-calor" aria-controls="ondas-calor">Ondas de calor</a>
       <a role="tab" href="#dados" id="aba-dados" aria-controls="dados">Dados e método</a>
       <span class="indicador" id="indicador" aria-hidden="true"></span>
     </div>
@@ -206,6 +207,12 @@
     </div>
   </section>
 
+  <!-- ═════════════ Ondas de calor ═════════════ -->
+  <section class="secao" id="ondas-calor" role="tabpanel" aria-labelledby="aba-ondas-calor">
+    <div class="secao-topo"><div><h2>Ondas de calor e internações</h2><p class="lead" id="lead-calor"></p></div></div>
+    <div id="calor-conteudo"></div>
+  </section>
+
   <!-- ═════════════ Dados e método ═════════════ -->
   <section class="secao" id="dados" role="tabpanel" aria-labelledby="aba-dados">
     <div class="secao-topo"><div><h2>Dados e método</h2></div></div>
@@ -254,6 +261,7 @@
           <li><b>Tendência (análise principal):</b> Mann-Kendall com correção de empates e inclinação de Theil-Sen (com intervalo de Sen) sobre os totais anuais; Mann-Kendall sazonal com dependência entre meses (Hirsch e Slack, 1984) sobre os totais mensais; ajuste de Holm nos 6 testes da série completa. Esta escolha foi feita numa revisão do método, depois de observar os dados.</li>
           <li><b>Relatório final e sensibilidade:</b> o Mann-Kendall sazonal supondo meses independentes (Hirsch et al., 1982), usado no relatório final, aparece ao lado. As correções do Mann-Kendall anual para autocorrelação ficam só como sensibilidade, porque discordam muito entre si com 11 anos. A autocorrelação e o diagnóstico das sinalizações de Poisson também são mostrados.</li>
           <li><b>Sensibilidade:</b> sem 2020–2021, sem 2025 e série original.</li>
+          <li><b>Ondas de calor (exploratório):</b> máxima diária de uma estação do INMET; dia quente com a máxima 5 °C ou mais acima da média das máximas do mês; onda com 5 dias quentes seguidos ou mais (INMET). Relação com as internações por quasi-Poisson com defasagens de 0 a 7 dias, estratos de ano e mês e dia da semana (aba Ondas de calor).</li>
           <li><a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/METODOLOGIA.md">Metodologia completa</a>.</li></ul></div>
         <div class="dm-bloco" id="dm-definicoes"><h3>Definições</h3><ul>
           <li><b>Internação:</b> registro de AIH no SIH/SUS depois das exclusões; não equivale a paciente único.</li>
@@ -284,7 +292,10 @@ python -m http.server -d docs 8000</pre>
           <li>Hirsch RM, Slack JR. A nonparametric trend test for seasonal data with serial dependence. Water Resour Res. 1984;20(6):727-32.</li>
           <li>Sen PK. Estimates of the regression coefficient based on Kendall's tau. J Am Stat Assoc. 1968;63(324):1379-89.</li>
           <li>Holm S. A simple sequentially rejective multiple test procedure. Scand J Stat. 1979;6(2):65-70.</li>
-          <li>Kendall MG. Rank correlation methods. 4th ed. London: Griffin; 1975.</li></ul></div>
+          <li>Kendall MG. Rank correlation methods. 4th ed. London: Griffin; 1975.</li>
+          <li>Ferreira LS, Di Giulio GM, Chaves RB, Metzger JP, organizadores. Ondas de calor e soluções baseadas na natureza. São Paulo: IEA-USP; IPA-Semil; 2025.</li>
+          <li>Instituto Nacional de Meteorologia (INMET). Glossário meteorológico: onda de calor. Brasília: INMET; [s.d.].</li>
+          <li>Armstrong BG, Gasparrini A, Tobias A. Conditional Poisson models: a flexible alternative to conditional logistic case cross-over analysis. BMC Med Res Methodol. 2014;14:122.</li></ul></div>
         <div class="dm-bloco" id="dm-codigo"><h3>Código-fonte</h3>
           <p><a href="https://github.com/guilhermedopp/datasus-botucatu-pibic">github.com/guilhermedopp/datasus-botucatu-pibic</a> (licença MIT para o código e CC BY 4.0 para os dados).
             <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/DICIONARIO.md">Dicionário de dados</a> ·
@@ -308,10 +319,10 @@ python -m http.server -d docs 8000</pre>
 <div class="sr" id="anuncio" aria-live="polite"></div>
 
 <footer><div class="wrap"><span id="rodape">Projeto PIBIC/CNPq (INPE). Fonte: SIH/SUS, DATASUS.</span>
-  <span>Código MIT · dados CC BY 4.0 · <a="https://github.com/guilhermedopp/datasus-botucatu-pibic">GitHub</a></span></div></footer>
+  <span>Código MIT · dados CC BY 4.0 · <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic">GitHub</a></span></div></footer>
 
 <script src="assets/vendor/echarts/echarts.min.js?v=5.5.1"></script>
-<script src="assets/calculos.js?v=4"></script>
-<script src="assets/painel.js?v=4"></script>
+<script src="assets/calculos.js?v=5"></script>
+<script src="assets/painel.js?v=5"></script>
 </body>
 </html>

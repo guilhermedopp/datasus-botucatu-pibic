@@ -191,6 +191,15 @@ main{padding-bottom:var(--esp-6)}
 /* ── Sazonalidade e mapa de calor ──────────────────────────────────────── */
 .mapa{height:420px}
 
+/* ── Ondas de calor ────────────────────────────────────────────────────── */
+.kpi.estatico{cursor:default}
+.kpi.estatico:hover{transform:none;box-shadow:var(--sombra-1);border-color:var(--linha)}
+.calor-kpis .kpi-valor{font-size:30px}
+.graf.calor-faixa{height:380px}
+#g-calor-ano{height:460px}
+#calor-vazio pre{text-align:left;display:inline-block;margin:6px auto}
+#calor-metodo li{margin-bottom:6px}
+
 /* ── Tendências ────────────────────────────────────────────────────────── */
 .tend-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--esp-4)}
 .tend-num{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}

@@ -33,6 +33,7 @@ async function abrir(largura = 1366, hash = '', opcoes = {}) {
     url: 'https://exemplo.test/painel/' + hash,
     beforeParse(w) {
       w.fetch = async url => {
+        if (opcoes.dados && /dados\.json/.test(String(url))) { const t = fs.readFileSync(opcoes.dados, 'utf8'); return {ok: true, status: 200, json: async () => JSON.parse(t), text: async () => t}; }
         const f = path.join(DOCS, String(url).replace(/^https:\/\/exemplo.test\/painel\//, '').split('?')[0]);
         if (!fs.existsSync(f)) return {ok: false, status: 404};
         const t = fs.readFileSync(f, 'utf8');
@@ -119,7 +120,7 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   mudar(d, doc.getElementById('f-covid'), true); await espera(80);
   ok(/sem 2020–2021/.test(txt(d, '#kpis')) && /sensibilidade/.test(txt(d, '#ativos')), 'sensibilidade identificada nos cartões e filtros');
   // abas
-  for (const h of ['calendario', 'sazonalidade', 'tendencias', 'dados', 'visao-geral']) {
+  for (const h of ['calendario', 'sazonalidade', 'tendencias', 'ondas-calor', 'dados', 'visao-geral']) {
     clicar(d, doc.getElementById('aba-' + h)); await espera(150);
     ok(doc.getElementById(h).classList.contains('ativa') && doc.getElementById('aba-' + h).getAttribute('aria-selected') === 'true', 'aba ' + h);
     ok(w.Painel.estado.semCovid === true, 'filtros preservados ao trocar para ' + h);
@@ -166,9 +167,13 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   ok(/0,58/.test(txt(d, '#nota-comp')) && /estreito demais/.test(txt(d, '#nota-comp')), 'ressalva do IC com a autocorrelação');
   ok(!doc.querySelector('#tendencias .sig, #tendencias .positivo, #tendencias .negativo'), 'sem cores de significância');
   ok(/não testa se existe sazonalidade/.test(txt(d, '#tendencias')), 'explica o que o MK sazonal testa');
+  // ondas de calor (dados.json publicado)
+  clicar(d, doc.getElementById('aba-ondas-calor')); await espera(150);
+  if (J.calor && J.calor.disponivel) ok(doc.getElementById('calor-kpis') !== null, 'aba de ondas de calor com dados');
+  else ok(/ainda não foram incluídos/.test(txt(d, '#calor-conteudo')) && /baixar_inmet\.py/.test(txt(d, '#calor-conteudo')), 'aba de ondas de calor explica como gerar os dados');
   // dados e método
   clicar(d, doc.getElementById('aba-dados')); await espera(250);
-  ok(doc.querySelectorAll('#lista-exportacoes a').length === 8, 'exportações listadas');
+  ok(doc.querySelectorAll('#lista-exportacoes a').length === 8 + (J.calor && J.calor.disponivel ? 3 : 0), 'exportações listadas');
   ok(doc.querySelector('#fluxo svg') !== null, 'fluxograma carregado');
   clicar(d, doc.getElementById('copiar')); await espera(50);
   ok(/^# Internações SIH\/SUS/.test(w.__copiado || '') && /coleta-2026-12-22/.test(w.__copiado), 'CSV copiado com metadados');
@@ -187,6 +192,39 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   ok(m.window.document.documentElement.dataset.tema === 'escuro', 'tema automático segue o sistema');
   ok(m.window.document.querySelectorAll('#mes-grade [data-dia]').length === 31, 'grade mensal no celular');
   m.window.close();
+
+  // ondas de calor com temperatura INVENTADA (testes/clima_sintetico.py), se o arquivo for passado
+  const sint = process.env.DADOS_SINTETICOS;
+  if (sint) {
+    const JS = JSON.parse(fs.readFileSync(sint, 'utf8'));
+    const f2 = x => x.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    for (const [larg, escuro] of [[1366, false], [390, true]]) {
+      const c = await abrir(larg, '#ondas-calor', {dados: sint, escuro});
+      const cw = c.window, cd = cw.document;
+      await espera(200);
+      const C = JS.calor, ondas = C.episodios.filter(e => e.dias >= C.dias_onda);
+      ok(cd.getElementById('ondas-calor').classList.contains('ativa'), 'aba de ondas de calor aberta pelo endereço');
+      ok(txt(c, '#calor-kpis').includes(String(ondas.length)) && /Estação/.test(txt(c, '#calor-kpis')), 'cartões das ondas de calor');
+      ok(cd.querySelector('#g-calor-faixa svg') && cd.querySelector('#g-calor-ano svg') && cd.querySelector('#g-calor-anos svg'), 'gráficos de temperatura desenhados');
+      ok(cd.querySelectorAll('#t-ondas tbody tr').length === ondas.length, 'tabela com uma linha por onda');
+      ok(cd.querySelectorAll('#g-defas .graf svg').length === 3, 'três gráficos de defasagem');
+      const ac = C.modelos.onda.cardiorresp.acumulado;
+      ok(txt(c, '#t-defas').includes(f2(ac.rr)), 'RR acumulado igual ao do JSON');
+      const a0 = cw.Painel.estado.anoCalor;
+      ok(a0 === +ondas[ondas.length - 1].inicio.slice(0, 4), 'ano inicial é o da última onda');
+      clicar(c, cd.getElementById('calor-ano-ant')); await espera(80);
+      ok(cw.Painel.estado.anoCalor === a0 - 1 && txt(c, '#calor-ano-valor') === String(a0 - 1) && new RegExp('ca=' + (a0 - 1)).test(cw.location.hash), 'navegação de ano das ondas e URL');
+      clicar(c, cd.querySelector('#f-expo [data-ex="dia_quente"]')); await espera(80);
+      ok(cw.Painel.estado.expo === 'dia_quente' && /ex=dia_quente/.test(cw.location.hash), 'troca da exposição');
+      ok(txt(c, '#t-defas').includes(f2(C.modelos.dia_quente.cardiorresp.acumulado.rr)), 'tabela segue a exposição');
+      ok(/Limitações/.test(txt(c, '#calor-metodo')) && /umidade/.test(txt(c, '#calor-metodo')), 'limitações da temperatura explicadas');
+      const o = cw.Painel.opcaoParaExportar('g-calor-ano');
+      ok(/INMET/.test(o.graphic[0].style.text), 'imagem exportada cita o INMET');
+      clicar(c, cd.getElementById('aba-dados')); await espera(200);
+      ok(cd.querySelectorAll('#lista-exportacoes a').length === 11, 'exportações das ondas de calor listadas');
+      cw.close();
+    }
+  }
 
   if (erros.length) { console.log(`\n${erros.length} problema(s):\n` + erros.join('\n')); process.exit(1); }
   console.log(`Página: ${passou} verificações passaram.`);

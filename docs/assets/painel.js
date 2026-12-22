@@ -13,7 +13,7 @@ const NOME = {resp: 'Respiratórias', cardio: 'Cardiovasculares', diarreicas: 'D
 const CID = {resp: 'J00–J99', cardio: 'I00–I99', diarreicas: 'A00–A09'};
 const SIMBOLO = {resp: 'circle', cardio: 'rect', diarreicas: 'triangle'};
 const GLIFO = {resp: '●', cardio: '■', diarreicas: '▲'};
-const SECOES = ['visao-geral', 'calendario', 'sazonalidade', 'tendencias', 'dados'];
+const SECOES = ['visao-geral', 'calendario', 'sazonalidade', 'tendencias', 'ondas-calor', 'dados'];
 const REPO = 'https://github.com/guilhermedopp/datasus-botucatu-pibic';
 const RAMPA = {
   claro: {resp: ['#dbe7fd', '#9dbdf6', '#5a8ef0', '#1f55c8', '#123582'],
@@ -52,7 +52,7 @@ function anunciar(msg) { const a = $('anuncio'); a.textContent = ''; clearTimeou
 // ── Estado ──────────────────────────────────────────────────────────────────
 const S = {aba: 'visao-geral', grupos: new Set(ORDEM), ini: 0, fim: 0, serie: 'corrigida', semCovid: false,
            ano: 0, dia: null, elevados: false, gMapa: 'resp', nivel: 'mes', escala: 'propria', tema: 'auto',
-           zoom: null};
+           zoom: null, anoCalor: 0, expo: 'onda'};
 let D = null, datas = [], graficos = {}, carregando = true;
 
 const sel = () => ORDEM.filter(g => S.grupos.has(g));
@@ -126,7 +126,11 @@ function montarAcoes(raiz) {
 }
 
 // Exportação com título, fonte, período e versão
-function legendaExport() {
+function legendaExport(id) {
+  if (/calor|^df-/.test(id || '')) {
+    const e = (D.calor && D.calor.estacao) || {};
+    return `Internações: SIH/SUS (DATASUS), série corrigida, ${anoMin()}–${anoMax()} · temperatura: INMET, estação ${e.codigo || ''} · dados ${D.versao_dados} · ${REPO.replace('https://', '')}`;
+  }
   return `Fonte: SIH/SUS (DATASUS), residentes de Botucatu/SP · série ${S.serie} · ${rotPeriodo()} · dados ${D.versao_dados} · ${REPO.replace('https://', '')}`;
 }
 function opcaoParaExportar(id) {
@@ -140,7 +144,7 @@ function opcaoParaExportar(id) {
   desloca(opt.visualMap, 'top', 46);
   (opt.visualMap || []).forEach(v => { if (typeof v.bottom === 'number') v.bottom += 26; });
   opt.title = [{text: titulo, left: 16, top: 12, textStyle: {fontFamily: 'Inter, sans-serif', fontSize: 16, fontWeight: 600, color: cc.texto}}];
-  opt.graphic = [{type: 'text', left: 16, bottom: 8, style: {text: legendaExport(), fill: cc.texto2, font: '11px Inter, sans-serif'}}];
+  opt.graphic = [{type: 'text', left: 16, bottom: 8, style: {text: legendaExport(id === 'g-ampliado' ? ampliadoDe : id), fill: cc.texto2, font: '11px Inter, sans-serif'}}];
   opt.animation = false;
   opt.backgroundColor = cc.cartao;
   (opt.dataZoom || []).forEach(z => { if (z.type === 'slider') z.show = false; });
@@ -277,6 +281,8 @@ function lerURL() {
   if (ORDEM.includes(p.get('mapa'))) S.gMapa = p.get('mapa');
   if (p.get('esc') === 'comum') S.escala = 'comum';
   if (p.get('niv') === 'ano') S.nivel = 'ano';
+  if (p.has('ca') && D.anos.includes(+p.get('ca'))) S.anoCalor = +p.get('ca');
+  if (p.get('ex') === 'dia_quente') S.expo = 'dia_quente';
 }
 function escreverURL() {
   const p = new URLSearchParams();
@@ -289,6 +295,7 @@ function escreverURL() {
   if (S.aba === 'sazonalidade' && S.gMapa !== 'resp') p.set('mapa', S.gMapa);
   if (S.aba === 'visao-geral' && S.escala === 'comum') p.set('esc', 'comum');
   if (S.aba === 'dados' && S.nivel === 'ano') p.set('niv', 'ano');
+  if (S.aba === 'ondas-calor' && D.calor && D.calor.disponivel) { if (S.anoCalor) p.set('ca', S.anoCalor); if (S.expo !== 'onda') p.set('ex', S.expo); }
   const qs = p.toString();
   const novo = `#${S.aba}${qs ? '?' + qs : ''}`;
   if (location.hash !== novo) history.replaceState(null, '', novo);
@@ -328,6 +335,7 @@ function desenhar() {
   if (S.aba === 'calendario') calendario();
   if (S.aba === 'sazonalidade') sazonalidade();
   if (S.aba === 'tendencias') tendencias();
+  if (S.aba === 'ondas-calor') calor();
   if (S.aba === 'dados') dadosMetodo();
   montarAcoes();
   escreverURL();
@@ -836,6 +844,240 @@ function tendencias() {
     `Análises de sensibilidade <span class="selo">série ${S.serie}</span>`, true);
 }
 
+// ── Ondas de calor ──────────────────────────────────────────────────────────
+const NIVEL = {amarelo: 'Amarelo (2 dias)', laranja: 'Laranja (3–4 dias)', vermelho: 'Onda de calor (5 dias ou mais)'};
+const DESF = {resp: 'Respiratórias', cardio: 'Cardiovasculares', cardiorresp: 'Respiratórias + cardiovasculares'};
+const EXPO = {onda: 'Dias em onda de calor', dia_quente: 'Qualquer dia quente'};
+function coresCalor() {
+  const e = escuro();
+  return {quente: e ? '#F2766B' : '#B3261E',
+          rampa: e ? ['#3a1f1c', '#7a2e24', '#c2452f', '#f2766b'] : ['#fde3dc', '#f6ad98', '#e0623f', '#b3261e'],
+          amarelo: e ? '#E3B341' : '#B7860B', laranja: e ? '#F08A3C' : '#D2600F', vermelho: e ? '#F2766B' : '#B3261E',
+          faixa: e ? 'rgba(242,118,107,.16)' : 'rgba(179,38,30,.10)', curto: e ? 'rgba(227,179,65,.14)' : 'rgba(183,134,11,.10)'};
+}
+const refDia = iso => D.calor.referencia.valores[+iso.slice(5, 7) - 1];
+function ondasDe(min) { return D.calor.episodios.filter(e => e.dias >= (min || D.calor.dias_onda)); }
+function anoCalorPadrao() { const o = ondasDe(); return o.length ? +o[o.length - 1].inicio.slice(0, 4) : anoMax(); }
+function calor() {
+  const C = D.calor;
+  if (!C || !C.disponivel) {
+    $('lead-calor').textContent = 'Ondas de calor pelo critério do INMET: pelo menos 5 dias seguidos com a temperatura máxima 5 °C ou mais acima da média das máximas do mês.';
+    $('calor-conteudo').innerHTML = `<div class="vazio" id="calor-vazio"><p><b>Os dados de temperatura ainda não foram incluídos.</b></p>
+      <p>Para gerar esta seção, rode na raiz do repositório:</p><pre class="citacao">python clima/baixar_inmet.py
+python painel/gerar_dados_html.py</pre>
+      <p class="nota">O primeiro comando baixa os dados históricos das estações automáticas do INMET (2014–2025) e escolhe a estação mais próxima de Botucatu.
+      Também aceita um arquivo diário do BDMEP: <code>python clima/baixar_inmet.py --bdmep arquivo.csv</code>.</p></div>`;
+    return;
+  }
+  if (!S.anoCalor) S.anoCalor = anoCalorPadrao();
+  const ondas = ondasDe(), curtos = C.episodios.filter(e => e.dias < C.dias_onda);
+  const diasOnda = ondas.reduce((s, e) => s + e.dias, 0);
+  const maisLonga = ondas.reduce((m, e) => (!m || e.dias > m.dias ? e : m), null);
+  const est_ = C.estacao || {};
+  const nomeRef = C.referencia.modo === 'normal' ? 'Normal Climatológica 1991–2020 do INMET' : `média das máximas diárias da estação, ${anoMin()}–${anoMax()}`;
+  $('lead-calor').innerHTML = `Dia quente: temperatura máxima pelo menos ${dec(C.limiar_c, 0)} °C acima da média das máximas do mês (referência: ${esc(nomeRef)}).
+    Onda de calor: ${C.dias_onda} dias quentes seguidos ou mais (critério do INMET). Sequências de 2 a 4 dias aparecem como episódios curtos, como nos alertas amarelo e laranja.
+    A relação com as internações é exploratória: mostra associação, não causa, e a temperatura máxima é só uma das variáveis do estresse térmico.`;
+  if (!$('calor-kpis')) {
+    $('calor-conteudo').innerHTML = `
+      <div class="kpis calor-kpis" id="calor-kpis"></div>
+      <div class="bloco">
+        <div class="secao-topo"><div><h2>Cada dia de ${anoMin()} a ${anoMax()}</h2><p class="lead">Diferença entre a temperatura máxima do dia e a média das máximas do mês. Contorno escuro: dia dentro de onda de calor. Selecione um dia para ver o ano.</p></div></div>
+        ${cartaoGrafico('g-calor-faixa', 'Temperatura máxima diária em relação à média do mês', '<span class="info" id="info-calor-faixa"></span>', 'amplia exporta', 'calor-faixa')}
+      </div>
+      <div class="bloco">
+        <div class="secao-topo"><div><h2>Temperatura e internações no ano</h2><p class="lead" id="lead-calor-ano"></p></div>
+          <div class="campo"><span class="rot">Ano</span><div class="navegador">
+            <button type="button" class="btn icone peq" id="calor-ano-ant" aria-label="Ano anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+            <span class="valor num" id="calor-ano-valor" aria-live="polite"></span>
+            <button type="button" class="btn icone peq" id="calor-ano-prox" aria-label="Próximo ano"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div></div></div>
+        ${cartaoGrafico('g-calor-ano', 'Temperatura máxima e internações por dia', '<span class="info" id="info-calor-ano"></span>', 'zoom amplia exporta', '')}
+      </div>
+      <div class="bloco grade">
+        ${cartaoGrafico('g-calor-anos', 'Ondas de calor e episódios curtos por ano', 'Episódios por ano', 'amplia exporta', 'medio')}
+        <div class="cartao"><div class="cartao-topo"><h3>Ondas de calor</h3></div><div class="tabela" tabindex="0" id="t-ondas" aria-label="Ondas de calor"></div></div>
+      </div>
+      <div class="bloco">
+        <div class="secao-topo"><div><h2>Internações nos dias seguintes</h2><p class="lead" id="lead-defas"></p></div>
+          <div class="grupo" role="group" aria-label="Exposição" id="f-expo"></div></div>
+        <div class="grade tres" id="g-defas"></div>
+        <div class="bloco"><div class="tabela" tabindex="0" id="t-defas" aria-label="Razão de taxas acumulada"></div><p class="nota" id="nota-defas"></p></div>
+      </div>
+      <details class="caixa"><summary>Como foi calculado e limitações</summary><ul class="glossario" id="calor-metodo"></ul></details>`;
+    $('calor-ano-ant').addEventListener('click', () => { S.anoCalor--; calorAno(); escreverURL(); });
+    $('calor-ano-prox').addEventListener('click', () => { S.anoCalor++; calorAno(); escreverURL(); });
+    $('f-expo').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (!b) return; S.expo = b.dataset.ex; calorDefasagem(); escreverURL(); anunciar(`Exposição: ${EXPO[S.expo]}.`); });
+    montarAcoes($('calor-conteudo'));
+  }
+  // cartões
+  const fontes = C.dias_por_fonte || {};
+  const semDado = (fontes.sem_dado || 0), preench = (fontes.preenchida || 0);
+  $('calor-kpis').innerHTML = [
+    ['Ondas de calor', nf.format(ondas.length), `${nf.format(diasOnda)} dias no total${maisLonga ? `; a mais longa teve ${maisLonga.dias} dias (${dataBR(maisLonga.inicio)})` : ''}`],
+    ['Episódios curtos', nf.format(curtos.length), `${curtos.filter(e => e.nivel === 'amarelo').length} de 2 dias e ${curtos.filter(e => e.nivel === 'laranja').length} de 3 a 4 dias`],
+    ['Estação', esc(est_.codigo || '–'), `${esc(est_.nome || est_.estacao || '')}${est_.dist_km != null ? ` · ${dec(est_.dist_km, 0)} km de Botucatu` : ''}`],
+    ['Dias sem temperatura', nf.format(semDado), preench ? `${nf.format(preench)} dias preenchidos com a estação ${esc((C.preenchimento || {}).estacao || '')}` : 'nenhum dia preenchido com outra estação']
+  ].map(([t, v, d]) => `<div class="kpi estatico"><div class="kpi-topo">${t}</div><div class="kpi-valor num">${v}</div><div class="kpi-det">${d}</div></div>`).join('');
+  calorFaixa(); calorAno(); calorAnos(); calorTabela(); calorDefasagem(); calorMetodo();
+}
+function calorFaixa() {
+  const C = D.calor, cc = cores(), k = coresCalor();
+  const emOnda = new Set();
+  ondasDe().forEach(e => { let t = Date.parse(e.inicio + 'T00:00:00Z'); const f = Date.parse(e.fim + 'T00:00:00Z'); for (; t <= f; t += 864e5) emOnda.add(new Date(t).toISOString().slice(0, 10)); });
+  const dados = [], marcas = [], anos = D.anos;
+  const doyDe = d => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(d.slice(0, 4) + '-01-01T00:00:00Z')) / 864e5);
+  datas.forEach((d, i) => {
+    const t = C.tmax[i]; if (t == null) return;
+    const v = +(t - refDia(d)).toFixed(1);
+    dados.push([doyDe(d), anos.indexOf(+d.slice(0, 4)), v, d]);
+    if (emOnda.has(d)) marcas.push(d);
+  });
+  // um contorno por onda e por ano (a onda que atravessa o ano vira dois contornos)
+  const caixas = [];
+  ondasDe().forEach(e => {
+    for (let a = +e.inicio.slice(0, 4); a <= +e.fim.slice(0, 4); a++) {
+      const ini = e.inicio < `${a}-01-01` ? `${a}-01-01` : e.inicio, fim = e.fim > `${a}-12-31` ? `${a}-12-31` : e.fim;
+      if (anos.includes(a)) caixas.push([doyDe(ini), doyDe(fim), anos.indexOf(a)]);
+    }
+  });
+  $('info-calor-faixa').textContent = `${nf.format(dados.length)} dias com temperatura · ${nf.format(marcas.length)} em onda de calor`;
+  const ch = grafico('g-calor-faixa');
+  const inicioMes = MESES.map((m, j) => Math.round((Date.UTC(2015, j, 1) - Date.UTC(2015, 0, 1)) / 864e5));
+  ch.setOption(Object.assign(base(), {grid: {left: 44, right: 12, top: 26, bottom: 54},
+    tooltip: Object.assign(base().tooltip, {formatter: x => { const [, , v, d] = x.value; const i = datas.indexOf(d);
+      return `<b>${dataBR(d)}</b><br>Máxima ${dec(C.tmax[i], 1)} °C · média do mês ${dec(refDia(d), 1)} °C<br>Diferença <b>${sinal(v)} °C</b>${emOnda.has(d) ? '<br>Dentro de onda de calor' : v >= C.limiar_c ? '<br>Dia quente' : ''}${C.fonte[i] === 1 ? '<br><span style="opacity:.75">Valor preenchido com outra estação</span>' : ''}`; }}),
+    xAxis: {type: 'category', data: Array.from({length: 366}, (_, j) => j), axisTick: {show: false}, axisLine: {show: false}, splitLine: {show: false},
+      axisLabel: {color: cc.texto2, interval: j => inicioMes.includes(j), formatter: j => MESES[inicioMes.indexOf(+j)] || ''}},
+    yAxis: {type: 'category', data: anos.map(String), inverse: true, axisLine: {show: false}, axisTick: {show: false}, axisLabel: {color: cc.texto2}},
+    visualMap: {type: 'piecewise', dimension: 2, seriesIndex: 0, orient: 'horizontal', left: 'center', bottom: 4, itemWidth: 12, itemHeight: 12, textStyle: {color: cc.texto2, fontSize: 11}, selectedMode: false,
+      pieces: [{lt: 0, label: 'abaixo da média', color: cc.zero}, {gte: 0, lt: 2.5, label: '0 a 2,5 °C', color: k.rampa[0]},
+               {gte: 2.5, lt: C.limiar_c, label: `2,5 a ${dec(C.limiar_c, 0)} °C`, color: k.rampa[1]},
+               {gte: C.limiar_c, lt: C.limiar_c + 3, label: `${dec(C.limiar_c, 0)} a ${dec(C.limiar_c + 3, 0)} °C (dia quente)`, color: k.rampa[2]},
+               {gte: C.limiar_c + 3, label: `${dec(C.limiar_c + 3, 0)} °C ou mais`, color: k.rampa[3]}]},
+    series: [{type: 'heatmap', data: dados, cursor: 'pointer', progressive: 0, itemStyle: {borderColor: cc.cartao, borderWidth: 0.5}},
+             {type: 'custom', data: caixas, silent: true, z: 3, renderItem: (p, api) => {
+               const a = api.coord([api.value(0), api.value(2)]), b = api.coord([api.value(1), api.value(2)]), w = api.size([1, 1]);
+               return {type: 'rect', shape: {x: a[0] - w[0] / 2 - 1.5, y: a[1] - w[1] / 2 - 1, width: b[0] - a[0] + w[0] + 3, height: w[1] + 2, r: 2},
+                       style: {fill: 'none', stroke: cc.texto, lineWidth: 1.6}}; }}]}), true);
+  ch.off('click');
+  ch.on('click', x => { if (x.seriesType === 'heatmap') { S.anoCalor = +x.value[3].slice(0, 4); calorAno(); escreverURL(); anunciar(`Ano ${S.anoCalor}.`); } });
+  descrever('g-calor-faixa', `Faixas por ano, de ${anoMin()} a ${anoMax()}, com a diferença entre a máxima diária e a média do mês; ${ondasDe().length} ondas de calor, somando ${marcas.length} dias.`);
+}
+function mediaMovel(v, j) { const out = []; for (let i = 0; i < v.length; i++) { let s = 0, n = 0; for (let q = i - j; q <= i + j; q++) if (q >= 0 && q < v.length) { s += v[q]; n++; } out.push(+(s / n).toFixed(2)); } return out; }
+function calorAno() {
+  const C = D.calor, cc = cores(), k = coresCalor(), a = Math.min(Math.max(S.anoCalor, anoMin()), anoMax());
+  S.anoCalor = a;
+  $('calor-ano-valor').textContent = a;
+  $('calor-ano-ant').disabled = a <= anoMin(); $('calor-ano-prox').disabled = a >= anoMax();
+  const idx = []; datas.forEach((d, i) => { if (+d.slice(0, 4) === a) idx.push(i); });
+  const xs = idx.map(i => datas[i]);
+  const tmax = idx.map(i => C.tmax[i]), lim = xs.map(d => +(refDia(d) + C.limiar_c).toFixed(2)), ref = xs.map(d => refDia(d));
+  const R = D.series.corrigida.diario;
+  const resp = mediaMovel(idx.map(i => R.resp[i]), 3), cardio = mediaMovel(idx.map(i => R.cardio[i]), 3);
+  const eps = C.episodios.filter(e => +e.inicio.slice(0, 4) === a || +e.fim.slice(0, 4) === a);
+  const areas = eps.map(e => [{xAxis: e.inicio < `${a}-01-01` ? xs[0] : e.inicio, itemStyle: {color: e.dias >= C.dias_onda ? k.faixa : k.curto}}, {xAxis: e.fim > `${a}-12-31` ? xs[xs.length - 1] : e.fim}]);
+  const nO = eps.filter(e => e.dias >= C.dias_onda).length;
+  $('lead-calor-ano').textContent = `Temperatura máxima diária (INMET), média das máximas do mês e limiar de +${dec(C.limiar_c, 0)} °C; faixas vermelhas marcam ondas de calor e faixas amarelas, episódios curtos. Internações em média móvel de 7 dias, série corrigida.`;
+  $('info-calor-ano').textContent = `${a} · ${nO} onda${nO === 1 ? '' : 's'} de calor · ${eps.length - nO} episódio${eps.length - nO === 1 ? '' : 's'} curto${eps.length - nO === 1 ? '' : 's'}`;
+  const card = document.querySelector('[data-grafico="g-calor-ano"]'); if (card) card.dataset.titulo = `Temperatura máxima e internações por dia, ${a}`;
+  const ch = grafico('g-calor-ano');
+  ch.setOption(Object.assign(base(), {grid: [{left: 50, right: 14, top: 40, height: '44%'}, {left: 50, right: 14, top: '64%', bottom: 46}],
+    axisPointer: {link: [{xAxisIndex: 'all'}]},
+    legend: {top: 0, left: 0, textStyle: {color: cc.texto2, fontSize: 11}, itemWidth: 16, itemHeight: 8},
+    tooltip: Object.assign(base().tooltip, {trigger: 'axis', formatter: ps => { const d = ps[0].axisValue, i = datas.indexOf(d), e = eps.find(x => x.inicio <= d && x.fim >= d);
+      return `<b>${dataBR(d)}</b><br>` + ps.map(p => `${p.marker}${p.seriesName}: <b>${p.value == null ? '–' : dec(p.value, p.seriesIndex < 3 ? 1 : 2)}</b>`).join('<br>') +
+        `<br><span style="opacity:.8">Internações no dia: respiratórias ${R.resp[i]}, cardiovasculares ${R.cardio[i]}</span>` + (e ? `<br><b>${e.dias >= C.dias_onda ? 'Onda de calor' : 'Episódio curto'}</b> de ${e.dias} dias` : ''); }}),
+    xAxis: [eixoX(cc, {type: 'category', data: xs, gridIndex: 0, axisLabel: {show: false}}),
+            eixoX(cc, {type: 'category', data: xs, gridIndex: 1, axisLabel: {color: cc.texto2, formatter: d => d.slice(8) === '01' ? MESES[+d.slice(5, 7) - 1] : '', interval: 0}})],
+    yAxis: [eixoY(cc, {gridIndex: 0, scale: true, axisLabel: {color: cc.texto2, formatter: v => `${v} °C`}}),
+            eixoY(cc, {gridIndex: 1, min: 0, name: 'internações/dia', nameTextStyle: {color: cc.texto2, align: 'left', padding: [0, 0, 0, -30]}, axisLabel: {color: cc.texto2, formatter: v => dec(v, v < 10 ? 1 : 0)}})],
+    dataZoom: [{type: 'inside', xAxisIndex: [0, 1]}],
+    series: [
+      {name: 'Máxima do dia', type: 'line', data: tmax, symbol: 'none', connectNulls: false, lineStyle: {width: 1.4, color: k.quente}, itemStyle: {color: k.quente},
+       markArea: {silent: true, data: areas}},
+      {name: 'Média do mês', type: 'line', data: ref, step: 'middle', symbol: 'none', lineStyle: {width: 1.2, type: 'dashed', color: cc.texto2}, itemStyle: {color: cc.texto2}},
+      {name: `Limiar (+${dec(C.limiar_c, 0)} °C)`, type: 'line', data: lim, step: 'middle', symbol: 'none', lineStyle: {width: 1.4, color: cc.texto}, itemStyle: {color: cc.texto}},
+      {name: 'Respiratórias (7 dias)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: resp, symbol: 'none', lineStyle: {width: 1.6, color: cc.resp}, itemStyle: {color: cc.resp},
+       markArea: {silent: true, data: areas}},
+      {name: 'Cardiovasculares (7 dias)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: cardio, symbol: 'none', lineStyle: {width: 1.6, color: cc.cardio, type: [6, 3]}, itemStyle: {color: cc.cardio}}
+    ]}), true);
+  descrever('g-calor-ano', `Em ${a}: temperatura máxima diária com o limiar de dia quente e as internações respiratórias e cardiovasculares em média móvel de 7 dias; ${nO} onda(s) de calor e ${eps.length - nO} episódio(s) curto(s).`);
+}
+function calorAnos() {
+  const C = D.calor, cc = cores(), k = coresCalor(), anos = D.anos.map(String);
+  const s = ['amarelo', 'laranja', 'vermelho'].map(n => ({name: NIVEL[n], type: 'bar', stack: 'n', data: anos.map(a => C.por_ano[a][n]),
+    itemStyle: {color: k[n], borderColor: cc.cartao, borderWidth: 1}, barMaxWidth: 26, emphasis: {focus: 'series'}}));
+  grafico('g-calor-anos').setOption(Object.assign(base(), {grid: {left: 34, right: 8, top: 44, bottom: 26},
+    legend: {top: 0, left: 0, textStyle: {color: cc.texto2, fontSize: 11}, itemWidth: 12, itemHeight: 10},
+    tooltip: Object.assign(base().tooltip, {trigger: 'axis', formatter: ps => `<b>${ps[0].axisValue}</b><br>` + ps.map(p => `${p.marker}${p.seriesName}: <b>${p.value}</b>`).join('<br>') + `<br>Dias em onda de calor: ${C.por_ano[ps[0].axisValue].dias_em_onda}`}),
+    xAxis: eixoX(cc, {type: 'category', data: anos}), yAxis: eixoY(cc, {minInterval: 1}), series: s}), true);
+  grafico('g-calor-anos').off('click');
+  grafico('g-calor-anos').on('click', p => { S.anoCalor = +p.name; calorAno(); escreverURL(); });
+  descrever('g-calor-anos', 'Barras empilhadas com o número de episódios por ano: ' + anos.map(a => `${a}: ${C.por_ano[a].vermelho} onda(s)`).join('; ') + '.');
+}
+function calorTabela() {
+  const C = D.calor, ondas = ondasDe();
+  const oe = (e, g) => e.oe && e.oe[g] ? `${e.oe[g][0]} / ${dec(e.oe[g][1], 1)}` : '–';
+  $('t-ondas').innerHTML = ondas.length ? tabelaHTML(['Início', 'Fim', 'Dias', 'Máxima (°C)', 'Acima da média (máx.)', 'Respiratórias obs./esp.', 'Cardiovasculares obs./esp.'],
+    ondas.map(e => [dataBR(e.inicio), dataBR(e.fim), e.dias, dec(e.tmax_max, 1), `${sinal(e.excesso_max)} °C`, oe(e, 'resp'), oe(e, 'cardio')]),
+    `Internações da onda até ${C.defasagem_max} dias depois (observadas) e as esperadas pela média diária dos dias não expostos do mesmo mês e ano.`)
+    : '<p class="nota">Nenhuma onda de calor de 5 dias ou mais no período.</p>';
+}
+function calorDefasagem() {
+  const C = D.calor, cc = cores(), k = coresCalor();
+  if (!S.expo || !C.modelos[S.expo]) S.expo = 'onda';
+  $('f-expo').innerHTML = Object.keys(EXPO).map(x => `<button type="button" class="btn chip peq" data-ex="${x}" aria-pressed="${S.expo === x}">${EXPO[x]}</button>`).join('');
+  const M = C.modelos[S.expo];
+  const nEv = S.expo === 'onda' ? `${ondasDe().length} ondas de calor` : `${C.episodios.reduce((s, e) => s + e.dias, 0)} dias quentes em sequências de 2 dias ou mais, além dos dias quentes isolados`;
+  $('lead-defas').textContent = `Razão de taxas (RR) de internação no dia da exposição e nos ${C.defasagem_max} dias seguintes, comparando com dias do mesmo mês e ano, com ajuste por dia da semana. RR acima de 1 indica mais internações depois da exposição. Exposição: ${EXPO[S.expo].toLowerCase()} (${nEv}).`;
+  const gs = Object.keys(DESF).filter(g => M[g]);
+  if ($('g-defas').children.length !== gs.length || gs.some(g => !$('df-' + g)))
+    $('g-defas').innerHTML = gs.map(g => cartaoGrafico('df-' + g, `Razão de taxas por defasagem · ${DESF[g]}`, `${g === 'cardiorresp' ? '' : marcaSVG(g)}${DESF[g]}`, 'amplia exporta', 'medio')).join('');
+  montarAcoes($('g-defas'));
+  gs.forEach(g => {
+    const L = M[g].lags, cor = g === 'cardiorresp' ? cc.texto : cc[g];
+    const maxY = Math.max(1.5, ...L.map(l => l[3])), minY = Math.min(0.67, ...L.map(l => l[2]));
+    grafico('df-' + g).setOption(Object.assign(base(), {grid: {left: 44, right: 10, top: 16, bottom: 40},
+      tooltip: Object.assign(base().tooltip, {trigger: 'axis', formatter: ps => { const l = L[ps[0].dataIndex];
+        return `<b>Defasagem de ${l[0]} dia${l[0] === 1 ? '' : 's'}</b><br>RR ${dec(l[1], 2)} (IC 95% ${dec(l[2], 2)} a ${dec(l[3], 2)})<br>p ${fp(l[4])} · ${nf.format(l[5])} dias expostos`; }}),
+      xAxis: eixoX(cc, {type: 'category', data: L.map(l => String(l[0])), name: 'dias depois da exposição', nameLocation: 'middle', nameGap: 26, nameTextStyle: {color: cc.texto2}}),
+      yAxis: eixoY(cc, {type: 'log', min: +(minY * 0.95).toFixed(2), max: +(maxY * 1.05).toFixed(2), axisLabel: {color: cc.texto2, formatter: v => dec(v, 1)}}),
+      series: [
+        {name: 'IC 95%', type: 'custom', data: L.map((l, j) => [j, l[2], l[3]]), z: 2,
+         renderItem: (params, api) => { const x = api.coord([api.value(0), api.value(1)]), y = api.coord([api.value(0), api.value(2)]), w = 5;
+           return {type: 'group', children: [{type: 'line', shape: {x1: x[0], y1: x[1], x2: y[0], y2: y[1]}, style: {stroke: cor, lineWidth: 1.4}},
+             {type: 'line', shape: {x1: x[0] - w, y1: x[1], x2: x[0] + w, y2: x[1]}, style: {stroke: cor, lineWidth: 1.4}},
+             {type: 'line', shape: {x1: y[0] - w, y1: y[1], x2: y[0] + w, y2: y[1]}, style: {stroke: cor, lineWidth: 1.4}}]}; }},
+        {name: 'RR', type: 'scatter', data: L.map(l => l[1]), symbol: g === 'cardiorresp' ? 'diamond' : SIMBOLO[g], symbolSize: 9, itemStyle: {color: cor}, z: 3,
+         markLine: {silent: true, symbol: 'none', label: {show: false}, lineStyle: {color: cc.texto2, type: 'dashed', width: 1}, data: [{yAxis: 1}]}}
+      ]}), true);
+    const a = M[g].acumulado;
+    descrever('df-' + g, `${DESF[g]}: razão de taxas por defasagem de 0 a ${C.defasagem_max} dias; acumulada ${dec(a.rr, 2)} (IC 95% ${dec(a.inf, 2)} a ${dec(a.sup, 2)}).`);
+  });
+  $('t-defas').innerHTML = tabelaHTML(['Desfecho', `RR acumulado 0–${C.defasagem_max} dias (IC 95%)`, 'Valor-p', 'Maior RR por defasagem', 'Dispersão', 'Dias no modelo'],
+    gs.map(g => { const r = M[g], a = r.acumulado, top = r.lags.reduce((m, l) => l[1] > m[1] ? l : m, r.lags[0]);
+      return [DESF[g], `${dec(a.rr, 2)} (${dec(a.inf, 2)} a ${dec(a.sup, 2)})`, fp(a.p), `${dec(top[1], 2)} no dia ${top[0]}`, dec(r.dispersao, 2), nf.format(r.dias_no_modelo)]; }),
+    `Exposição: ${EXPO[S.expo].toLowerCase()} <span class="selo">exploratório</span>`);
+  const ot = C.observado_esperado_total || {};
+  $('nota-defas').innerHTML = `Regressão de Poisson com sobredispersão (quasi-Poisson), um coeficiente por defasagem, estratos de ano e mês (controlam sazonalidade e tendência) e dia da semana. O RR acumulado soma as ${C.defasagem_max + 1} defasagens.
+    Com poucas ondas, os intervalos são largos e o teste tem pouco poder: um intervalo que inclui 1 não mostra ausência de efeito. São ${1 + C.defasagem_max} defasagens × 3 desfechos × 2 exposições, sem ajuste para múltiplos testes.` +
+    (ot.cardiorresp ? ` Somando todas as ondas, do início a ${C.defasagem_max} dias depois: ${nf.format(ot.cardiorresp[0])} internações respiratórias e cardiovasculares observadas, contra ${dec(ot.cardiorresp[1], 1)} esperadas.` : '');
+}
+function calorMetodo() {
+  const C = D.calor, e = C.estacao || {}, p = C.preenchimento;
+  const ref = C.referencia.valores.map((v, j) => `${MESES[j]} ${dec(v, 1)}`).join(' · ');
+  const sens = C.sensibilidade_referencia;
+  $('calor-metodo').innerHTML = [
+    ['Fonte', `${esc(C.origem || 'INMET')}; estação ${esc(e.codigo || '')} ${esc(e.nome || '')}${e.dist_km != null ? `, a ${dec(e.dist_km, 0)} km do centro de Botucatu` : ''}. Máxima diária: maior valor horário do dia local (UTC−3), com pelo menos 18 horas válidas.`],
+    ['Dias sem dado', p ? `preenchidos com a estação ${esc(p.estacao)} (${esc(p.nome || '')}, ${dec(p.dist_km, 0)} km) mais a diferença média entre as duas no mesmo mês do ano. Um dia que continua sem dado interrompe a sequência.` : 'não foram preenchidos; um dia sem dado interrompe a sequência.'],
+    ['Média das máximas do mês', `${C.referencia.modo === 'normal' ? 'Normal Climatológica 1991–2020 do INMET' : `média das máximas diárias da própria estação em ${anoMin()}–${anoMax()} (a normal 1991–2020 pode substituir esta referência; veja clima/LEIA-ME.md)`}: ${ref} °C.` +
+      (sens ? ` Com a média do próprio período, seriam ${sens.ondas} ondas e ${sens.episodios} episódios.` : '')],
+    ['Níveis', 'os alertas do INMET se sobrepõem no texto (2 a 3 dias, 3 a 5 dias, mais de 5 dias). Aqui cada limite vai para o nível mais grave: 2 dias amarelo, 3 a 4 dias laranja e 5 dias ou mais onda de calor, como na definição de onda do INMET.'],
+    ['Episódio que atravessa o ano', 'conta no ano em que começa.'],
+    ['Limitações', 'a temperatura máxima é só uma parte do estresse térmico: umidade, temperatura mínima (noites quentes), vento e radiação não entram, nem poluição e queimadas. Uma estação não representa todo o município. As internações são contagens absolutas pela data de internação, sem faixa etária, e não contam atendimentos fora do SUS. É um estudo ecológico de série temporal: associação não é causa.']
+  ].map(([t, x]) => `<li><b>${t}</b>${x}</li>`).join('');
+}
+
 // ── Tabelas ─────────────────────────────────────────────────────────────────
 function tabelaHTML(cab, linhas, legenda, grupos) {
   const fmt = v => typeof v === 'number' ? nf.format(v) : esc(v);
@@ -875,7 +1117,11 @@ function dadosMetodo() {
     <li><b>Registro da coleta:</b> arquivos RD lidos, ausentes (${D.arquivos_ausentes.map(esc).join(', ') || 'nenhum'}) e cobertura da janela posterior de cada ano, em
       <a href="${REPO}/blob/main/dados/corrigida/coleta_versao.json">coleta_versao.json</a>.</li>
     <li>Os dados publicados são agregados por dia, sem identificação de pacientes.</li></ul>`;
-  $('lista-exportacoes').innerHTML = EXPORTACOES.map(([f, t]) => `<li><a href="exportacoes/${f}" download><span class="arq">${f}</span><small>${t}</small></a></li>`).join('') +
+  const exps = EXPORTACOES.concat(D.calor && D.calor.disponivel ? [
+    ['temperatura_ondas_calor_diaria.csv', 'Temperatura máxima diária (INMET), média do mês, limiar de dia quente, dia em onda e origem do dado'],
+    ['ondas_calor_episodios.csv', 'Ondas de calor e episódios curtos; internações observadas e esperadas em cada onda'],
+    ['ondas_calor_defasagem.csv', 'Razão de taxas por defasagem de 0 a 7 dias e acumulada']] : []);
+  $('lista-exportacoes').innerHTML = exps.map(([f, t]) => `<li><a href="exportacoes/${f}" download><span class="arq">${f}</span><small>${t}</small></a></li>`).join('') +
     `<li><a href="dados.json" download><span class="arq">dados.json</span><small>Tudo o que o painel desenha (esquema em painel/gerar_dados_html.py)</small></a></li>`;
   document.querySelectorAll('[data-nivel]').forEach(b => b.setAttribute('aria-pressed', b.dataset.nivel === S.nivel));
   if (!sel().length) { vazio('t-dados'); }
@@ -1008,7 +1254,7 @@ function iniciar() {
   let t = 'auto'; try { t = localStorage.getItem('tema') || 'auto'; } catch (e) { /* sem armazenamento */ }
   aplicarTema(t, false);
   fetch('dados.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
-    if (j.versao_esquema !== 3) throw new Error('dados.json de versão inesperada');
+    if (j.versao_esquema !== 4) throw new Error('dados.json de versão inesperada');
     D = j;
     datas = Calc.datas(D.inicio, D.series.corrigida.diario.resp.length);
     S.ini = anoMin(); S.fim = anoMax(); S.ano = anoMax();
