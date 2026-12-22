@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Dados brutos do DATASUS (muito grandes; baixados pelo extrator.py)
+*.dbc
+*.dbf
+temp_dbc/
+
+# Mídia grande / pessoal
+*.mp4
+*.mp3
+
+# Documentos com dados pessoais (CPF, telefone)
+materiais/formulario-para-solicitacao-de-bolsa*.docx
+
+# Ferramentas / sistema
+.github/modernize/
+.vscode/
+.claude/
+~$*
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Relatorio de outro bolsista
+materiais/RELATORIO_2025_LUIZ.docx
