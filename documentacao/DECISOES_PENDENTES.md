@@ -1,29 +1,39 @@
-# Decisões pendentes da orientação científica
+# Decisões de método
 
-Itens que mudam método, conclusões, escopo ou exposição de dados. Nada aqui foi adotado como análise
-principal; o painel e as exportações mostram as alternativas separadas e identificadas.
+Itens que mudam método, conclusões, escopo ou exposição de dados. Em 22/12/2026 o autor pediu que as
+mais importantes fossem aplicadas; a palavra final continua sendo dele com a orientação. Todas foram
+tomadas **depois de observar os dados**, numa revisão do método, e o artigo deve dizer isso.
 
-1. **Mann-Kendall sazonal com dependência (Hirsch e Slack, 1984) como análise principal?** Na série
-   corrigida, o p das respiratórias passa de 6,6 × 10⁻¹¹ para 0,009 e o das cardiovasculares de 0,006
-   para 0,088. A variância de S com dependência é 6,3 vezes a supondo independência nas respiratórias.
-2. **Ajuste de Holm para os 6 testes principais?** Respiratórias sazonal 3,9 × 10⁻¹⁰; cardiovasculares
-   sazonal 0,030; respiratórias anual 0,347; os demais 1.
-3. **Intervalo de confiança de Theil-Sen.** O método de Sen supõe independência; com correlação de 0,58
-   entre anos seguidos (respiratórias e cardiovasculares) pode estar estreito demais (respiratórias
-   −28,0 a +99,9 internações/ano). Alternativas (bootstrap em blocos, ajuste pela autocorrelação) não
-   foram implementadas.
-4. **Correções do Mann-Kendall anual para autocorrelação.** Com 11 anos, as correções disponíveis
-   discordam muito (respiratórias: Hamed-Rao p 0,025; Yue-Wang 0,0005; pré-branqueamento 0,47;
-   `validacao/conferencia_independente.txt`). Não foram levadas ao painel.
-5. **Modelo dos dias com contagem elevada.** A alternativa com dia da semana e sobredispersão (por
-   exemplo binomial negativa) não foi implementada. Respiratórias: 29 dias sinalizados contra 24,6
-   esperados ao acaso; cardiovasculares 38 contra 25,2; diarreicas 5 contra 9,5.
-6. **Dados diários por faixa etária.** `dados/corrigida/internacoes_diario.csv`, já público no
-   repositório, traz contagens diárias por faixa etária (células pequenas, como diarreicas em menores de 5
-   anos num dia). As exportações novas do painel não incluem faixa etária. Decidir se o arquivo diário
-   por faixa continua público ou passa a ser mensal.
-7. **Taxas por 100 mil habitantes**, comparação com o TabNet e análises específicas de COVID-19:
-   preparadas como expansões futuras, sem fonte de população validada nesta versão.
-8. **Janela posterior de 12 meses.** É o parâmetro do extrator; validá-lo depende da saída
-   `internacoes_defasagem.csv`, que só existe a partir da próxima coleta.
-9. **Licença dos dados derivados** e criação do DOI (Zenodo) para o depósito.
+## Adotadas em 22/12/2026
+
+1. **Mann-Kendall sazonal com dependência (Hirsch e Slack, 1984) como teste sazonal principal.** O
+   sazonal supondo meses independentes, do relatório final, aparece ao lado. Série corrigida: p das
+   respiratórias 0,0094 (era 6,6 × 10⁻¹¹), cardiovasculares 0,088 (era 0,006).
+2. **Ajuste de Holm nos 6 testes principais** da série completa (3 anuais e 3 sazonais com
+   dependência). Respiratórias sazonal 0,057; respiratórias anual 0,434; cardiovasculares sazonal 0,434;
+   os demais 1. Com o Holm, nenhum teste fica abaixo de 0,05; sem ele, só o sazonal das respiratórias.
+3. **Intervalo de confiança de Theil-Sen:** mantido o intervalo de Sen, com a ressalva de que supõe anos
+   independentes e pode estar estreito demais (correlação de 0,58 entre anos seguidos; respiratórias
+   −28,0 a +99,9 internações/ano). Bootstrap em blocos fica como melhoria futura; com 11 anos também é
+   frágil.
+4. **Correções do Mann-Kendall anual para autocorrelação** só como análise de sensibilidade (tabela no
+   painel, `validacao/mk_anual_corrigido.json`), porque discordam muito com 11 anos (respiratórias:
+   Hamed-Rao p 0,025; Yue-Wang 0,0005; pré-branqueamento 0,47).
+6. **Dados diários por faixa etária:** a série diária pública (`dados/corrigida/internacoes_diario.csv`)
+   passou a ter só o total de cada grupo; faixa etária e subgrupo ficam em
+   `internacoes_mensal_detalhado.csv`. **O arquivo diário com faixa etária continua no histórico do git**
+   (versões até `31ef47a`). Reescrever o histórico para apagá-lo é decisão do autor.
+9. **Licenças:** MIT para o código e CC BY 4.0 para os dados derivados (`LICENSE-DADOS.md`). O DOI no
+   Zenodo é criado pelo autor, ligando o GitHub ao Zenodo com a conta dele, antes da submissão.
+
+## Mantidas como estão
+
+5. **Dias com contagem elevada:** continuam como recurso visual do painel, sem entrar no artigo como
+   achado. Respiratórias: 29 dias sinalizados contra 24,6 esperados ao acaso; cardiovasculares 38 contra
+   25,2; diarreicas 5 contra 9,5. Um modelo com dia da semana e sobredispersão (binomial negativa) fica
+   para a etapa do modelo preditivo.
+7. **Taxas por 100 mil habitantes e conferência com o TabNet:** recomendadas antes da submissão, mas
+   dependem de o autor baixar a população e os totais do TabNet (a rede deste ambiente não acessa o
+   DATASUS). A COVID-19 fica coberta pela análise sem 2020–2021 e citada como limitação.
+8. **Janela posterior de 12 meses:** fica como limitação no artigo e é validada com
+   `internacoes_defasagem.csv` na próxima coleta.
