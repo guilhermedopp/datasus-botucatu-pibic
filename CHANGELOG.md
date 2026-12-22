@@ -5,8 +5,10 @@
 Sugestão da orientação: identificar as ondas de calor de Botucatu pelo critério do INMET e ver a
 relação com as internações cardiorrespiratórias, com defasagem.
 
-- `clima/baixar_inmet.py`: temperatura máxima diária do INMET (estação automática mais próxima com boa
-  cobertura, preenchimento com a segunda estação, ou arquivo do BDMEP), com versão e SHA-256.
+- `clima/baixar_inmet.py`: temperatura máxima diária do INMET (A705 Bauru por padrão, porque a mais
+  próxima, A741 Barra Bonita, não tem dado de mai/2020 a abr/2022; preenchimento com a mais próxima
+  depois da principal, ou arquivo do BDMEP), com download que se identifica como navegador e confere
+  o tamanho de cada zip; com versão e SHA-256.
 - `painel/ondas_calor.py`: dias quentes, ondas (5 dias ou mais) e episódios curtos; quasi-Poisson com
   defasagens de 0 a 7 dias, estratos de ano e mês e dia da semana; observado e esperado por onda.
 - `dados.json` passa à versão 5 do esquema (chave `calor`); três exportações novas quando há temperatura.

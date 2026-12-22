@@ -5,14 +5,15 @@ Duas entradas possíveis:
 1) Estações automáticas (padrão). Baixa os pacotes anuais de dados históricos do INMET
    (https://portal.inmet.gov.br/uploads/dadoshistoricos/AAAA.zip), de 2014 a 2025, lê o
    cabeçalho de cada estação para pegar as coordenadas e ordena as estações pela distância
-   até Botucatu. A mais próxima com boa cobertura é a principal; a segunda serve para
+   até Botucatu. A principal é a A705 Bauru; a mais próxima depois dela serve para
    preencher dias sem dado (ver abaixo). 2014 entra só para as defasagens e para ondas que
    começam em dezembro de 2014; a análise usa 2015–2025.
 
        python clima/baixar_inmet.py
 
    Se você já baixou os zips, ponha em dados_brutos/inmet/ (AAAA.zip) e o script não baixa de
-   novo. Para forçar uma estação: --estacao A7xx.
+   novo. A principal é a A705 Bauru (ver documentacao/FALHA_ESTACAO_INMET.md); para outra
+   estação: --estacao A7xx; para a regra da mais próxima com boa cobertura: --estacao auto.
 
 2) Arquivo diário exportado do BDMEP (https://bdmep.inmet.gov.br), por exemplo de uma estação
    convencional. Precisa ter a data e a temperatura máxima diária:
@@ -59,6 +60,9 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 ANOS = range(2014, 2026)
 MIN_HORAS = 18
 COBERTURA_MINIMA = 0.70   # fração de dias com tmax em 2015–2025 para uma estação ser principal
+# A741 Barra Bonita (a mais próxima) não tem dado de 25/05/2020 a 26/04/2022; Bauru tem 96,6% dos dias.
+# Ver documentacao/FALHA_ESTACAO_INMET.md. "auto" volta à regra da mais próxima com boa cobertura.
+ESTACAO_PADRAO = "A705"
 PASTA_ZIPS = os.path.join(comum.PASTA_BRUTOS, "inmet")
 PASTA_SAIDA = os.path.join(RAIZ, "dados", "clima")
 
@@ -252,7 +256,8 @@ def gravar(d, info, estacoes, arquivos):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--bdmep", help="arquivo diário exportado do BDMEP (em vez das automáticas)")
-    ap.add_argument("--estacao", help="código da estação automática principal (ex.: A7xx)")
+    ap.add_argument("--estacao", default=ESTACAO_PADRAO,
+                    help=f"código da estação automática principal (padrão {ESTACAO_PADRAO}) ou auto")
     ap.add_argument("--sem-preenchimento", action="store_true")
     a = ap.parse_args()
     datas = pd.date_range(f"{ANOS[0]}-01-01", f"{ANOS[-1]}-12-31", freq="D")
@@ -279,7 +284,9 @@ def main():
     est["cobertura_tmax_2015_2025"] = pd.Series(cob)
     print("Estações mais próximas de Botucatu:\n", est.round(3).to_string())
 
-    if a.estacao:
+    if a.estacao != "auto":
+        if a.estacao not in est.index:
+            raise SystemExit(f"{a.estacao} não está entre as 6 estações mais próximas: {list(est.index)}")
         principal = a.estacao
     else:
         boas = est[est["cobertura_tmax_2015_2025"] >= COBERTURA_MINIMA]

@@ -118,8 +118,9 @@ Implementadas em `painel/analise.py` e conferidas contra `scipy.stats.theilslope
 
 Código em `painel/ondas_calor.py`; temperatura em `clima/` (ver `clima/LEIA-ME.md`).
 
-- **Temperatura:** máxima diária de uma estação do INMET (a automática mais próxima de Botucatu com boa
-  cobertura, ou um arquivo diário do BDMEP), dia local UTC−3, mínimo de 18 horas válidas; dias sem dado
+- **Temperatura:** máxima diária de uma estação do INMET (A705 Bauru; a mais próxima,
+  A741 Barra Bonita, não tem dado de mai/2020 a abr/2022 e entra como sensibilidade, ver
+  [FALHA_ESTACAO_INMET.md](FALHA_ESTACAO_INMET.md); ou um arquivo diário do BDMEP), dia local UTC−3, mínimo de 18 horas válidas; dias sem dado
   preenchidos com a segunda estação mais a diferença média do mês do ano, e marcados.
 - **Dia quente:** máxima do dia pelo menos 5 °C acima da temperatura máxima média do mês (média das
   máximas diárias daquele mês do ano). Referência: média da própria estação em 2015–2025 ou, se fornecida,

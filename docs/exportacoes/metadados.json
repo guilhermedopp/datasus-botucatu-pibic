@@ -72,11 +72,11 @@
  "clima": {
   "origem": "INMET, estações automáticas (dados históricos anuais)",
   "estacao": {
-   "codigo": "A741",
-   "nome": "BARRA BONITA",
-   "lat": -22.4711,
-   "lon": -48.5575,
-   "dist_km": 47.5
+   "codigo": "A705",
+   "nome": "BAURU",
+   "lat": -22.3581,
+   "lon": -49.0289,
+   "dist_km": 83.9
   },
   "referencia_tmax_media_mes": "periodo"
  }

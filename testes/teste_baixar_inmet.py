@@ -82,7 +82,7 @@ def teste_fluxo_completo_com_zips_inventados():
         velho = (bi.PASTA_ZIPS, bi.PASTA_SAIDA, sys.argv)
         try:
             bi.PASTA_ZIPS, bi.PASTA_SAIDA = zips, os.path.join(tmp, "saida")
-            sys.argv = ["baixar_inmet.py"]
+            sys.argv = ["baixar_inmet.py", "--estacao", "auto"]
             bi.main()
         finally:
             bi.PASTA_ZIPS, bi.PASTA_SAIDA, sys.argv = velho

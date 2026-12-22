@@ -1,13 +1,18 @@
-# Falha de dados na estação do INMET (ondas de calor)
+# Estação do INMET para as ondas de calor: falha em Barra Bonita e escolha de Bauru
 
-## O que aconteceu
+## Resumo
 
-`clima/baixar_inmet.py` escolheu como estação principal a **A741 Barra Bonita**, a 47,5 km de
-Botucatu: é a mais próxima com pelo menos 70% dos dias com temperatura máxima em 2015–2025. A segunda
-mais próxima, **A725 Avaré** (56,2 km), preenche os dias sem dado.
+A estação automática mais próxima de Botucatu, **A741 Barra Bonita** (47,5 km), não tem dado de
+25/05/2020 a 26/04/2022. Por isso a principal passou a ser a **A705 Bauru** (83,9 km), que tem a série
+quase completa. Barra Bonita fica como sensibilidade e preenche os dias sem dado de Bauru. Com as duas
+estações saem 6 ondas de calor, e as internações não mudam de forma clara nos 7 dias seguintes.
 
-Barra Bonita **não tem dado de 25/05/2020 a 26/04/2022** (702 dias seguidos), e Avaré também não
-cobre esse período. No total, 714 dos 4.018 dias de 2015–2025 (18%) ficaram sem temperatura máxima:
+## A falha em Barra Bonita
+
+`clima/baixar_inmet.py` escolhia como principal a estação mais próxima com pelo menos 70% dos dias com
+temperatura máxima em 2015–2025, e essa era Barra Bonita (80,4%). Ela fica sem dado de 25/05/2020 a
+26/04/2022 (702 dias seguidos), e a A725 Avaré, que preenchia as falhas, também não cobre esse
+período. No total, 714 dos 4.018 dias de 2015–2025 (18%) ficavam sem temperatura máxima:
 
 | Ano | Dias sem máxima |
 |---|---|
@@ -17,65 +22,74 @@ cobre esse período. No total, 714 dos 4.018 dias de 2015–2025 (18%) ficaram s
 | 2022 | 116 |
 | demais | 0 |
 
-Só 73 dias foram preenchidos por Avaré (57 em 2015 e 16 em 2018).
+Consequências:
 
-## Por que isso importa
+- **Ondas perdidas.** Nenhuma onda de meados de 2020 ao início de 2022 entrava na contagem. Com Bauru
+  aparece uma onda de 8 dias de 26/09 a 03/10/2020, com máxima de 40,4 °C.
+- **Menos dias de onda.** A análise com defasagem já tem pouco poder com poucas ondas.
+- **Distribuição no tempo distorcida.** 5 das 6 ondas caíam em 2023–2024, em parte porque 2020–2022
+  estava vazio.
 
-- **Ondas perdidas.** Nenhuma onda de calor de meados de 2020 ao início de 2022 entra na contagem. O
-  calor de setembro e outubro de 2020 no interior de SP, por exemplo, não aparece.
-- **Pouco poder estatístico.** Com 6 ondas (43 dias de onda), a análise com defasagem tem pouco poder.
-  O resultado "sem efeito significativo" pode vir da falta de dias de onda, não da ausência de efeito.
-- **Distribuição no tempo distorcida.** 5 das 6 ondas caem em 2023–2024, em parte porque 2020–2022
-  está vazio.
-
-## Resultado com Barra Bonita (para registro)
+## Comparação das duas estações
 
 Critério: máxima 5 °C ou mais acima da média das máximas do mês (referência 2015–2025 da própria
 estação); onda = 5 dias seguidos ou mais.
 
-| Onda | Dias | Máxima |
+| | A741 Barra Bonita | A705 Bauru (principal) |
 |---|---|---|
-| 10–14/10/2017 | 5 | 38,2 °C |
-| 21–27/09/2023 | 7 | 40,9 °C |
-| 11–18/11/2023 | 8 | 40,6 °C |
-| 01–13/05/2024 | 13 | 34,7 °C |
-| 16–20/08/2024 | 5 | 35,5 °C |
-| 22–26/09/2024 | 5 | 39,3 °C |
+| Distância de Botucatu | 47,5 km | 83,9 km |
+| Dias sem máxima em 2015–2025 | 714 | 98 |
+| Dias preenchidos pela outra estação | 73 (por Avaré) | 37 (por Barra Bonita) |
+| Ondas (5 dias ou mais) | 6, total de 43 dias | 6, total de 46 dias |
 
-Risco relativo acumulado nas defasagens de 0 a 7 dias depois de dia de onda:
+Ondas:
 
-| Desfecho | RR | IC 95% | p |
-|---|---|---|---|
-| Respiratório | 1,14 | 0,88–1,47 | 0,34 |
-| Cardiovascular | 1,07 | 0,81–1,42 | 0,64 |
-| Cardiorrespiratório | 1,12 | 0,92–1,35 | 0,26 |
+| Onda | Barra Bonita | Bauru |
+|---|---|---|
+| out/2017 | 10–14/10, 5 dias | 10–14/10, 5 dias |
+| set–out/2020 | sem dado | 26/09–03/10, 8 dias |
+| set/2023 | 21–27/09, 7 dias | 21–27/09, 7 dias |
+| nov/2023 | 11–18/11, 8 dias | 10–18/11, 9 dias |
+| mai/2024 | 01–13/05, 13 dias | 01–09/05, 9 dias |
+| ago/2024 | 16–20/08, 5 dias | 16–23/08, 8 dias |
+| set/2024 | 22–26/09, 5 dias | não chega a 5 dias seguidos |
 
-Três defasagens isoladas deram p < 0,05: respiratório 4 dias depois da onda (RR 1,86; p = 0,002),
-cardiorrespiratório 1 dia depois da onda (RR 1,35; p = 0,047) e respiratório 1 dia depois de dia
-quente (RR 1,13; p = 0,007). São 48 testes ao todo, então algumas defasagens com p < 0,05 eram
-esperadas por acaso. A de 4 dias está entre defasagens abaixo de 1 (0,75 e 0,69), o que indica ruído.
+Risco relativo acumulado nas defasagens de 0 a 7 dias depois de dia de onda (IC 95%):
 
-## O que falta fazer
+| Desfecho | Barra Bonita | Bauru |
+|---|---|---|
+| Respiratório | 1,14 (0,88–1,47) | 1,11 (0,85–1,45) |
+| Cardiovascular | 1,07 (0,81–1,42) | 1,13 (0,87–1,46) |
+| Cardiorrespiratório | 1,12 (0,92–1,35) | 1,12 (0,93–1,36) |
 
-Comparar com **A705 Bauru** (83,9 km, 96,6% dos dias com máxima). Com os zips já baixados, rodar
-de novo o script grava também `dados/clima/tmax_estacoes_proximas.csv` (máxima das 6 estações, sem
-preenchimento), e a comparação sai sem baixar nada:
+Todos os intervalos incluem 1. Com Barra Bonita, duas defasagens isoladas depois da onda tinham dado
+p < 0,05 (respiratório 4 dias depois, RR 1,86; cardiorrespiratório 1 dia depois, RR 1,35). Com Bauru
+nenhuma dá, o que confirma que eram ruído: são 48 testes e algumas defasagens com p < 0,05 são
+esperadas por acaso. Com dia quente (sem exigir onda), Bauru tem dois casos no limite no grupo
+cardiorrespiratório: no mesmo dia (RR 1,07; p = 0,04) e 7 dias depois (RR 0,94; p = 0,046).
+
+## Por que Bauru
+
+- Série quase completa (96,6% dos dias com máxima, 98 dias sem dado depois do preenchimento) e inclui
+  a onda de 2020.
+- O resultado é o mesmo com as duas estações, então a escolha não muda a conclusão.
+- Custo: Bauru está mais longe (83,9 km) e Botucatu fica num planalto, então a temperatura de Bauru
+  pode não representar tão bem a da cidade. Isso entra nas limitações.
+
+## Como reproduzir
 
 ```
-python clima/baixar_inmet.py
-python validacao/comparar_estacoes.py
+python clima/baixar_inmet.py                   # A705 Bauru (padrão), preenchida com A741
+python clima/baixar_inmet.py --estacao A741    # sensibilidade: Barra Bonita
+python clima/baixar_inmet.py --estacao auto    # regra da mais próxima com boa cobertura
+python painel/gerar_dados_html.py
+python validacao/comparar_estacoes.py          # compara as estações sem baixar de novo
 ```
 
-A saída (`validacao/comparacao_estacoes.md`) traz, para cada estação e para Barra Bonita com a falha
-preenchida por Bauru, as ondas, as datas e o RR acumulado, e a concordância dos dias quentes entre
-Barra Bonita e Bauru.
-
-- **Se der parecido:** o resultado é robusto; fica Barra Bonita (mais perto) e Bauru entra como
-  sensibilidade.
-- **Se mudar:** as ondas de 2020–2022 fazem diferença e Bauru passa a ser a principal.
-
-Se a comparação não for feita, a falha precisa entrar nas limitações do artigo: o número de ondas em
-2020–2022 está subestimado.
+`baixar_inmet.py` grava também `dados/clima/tmax_estacoes_proximas.csv` (máxima das 6 estações, sem
+preenchimento). `validacao/comparar_estacoes.py` usa esse arquivo e grava
+`validacao/comparacao_estacoes.md`: ondas, datas e RR acumulado de cada estação e de Barra Bonita com a
+falha preenchida por Bauru, e a concordância dos dias quentes entre Barra Bonita e Bauru.
 
 Estações candidatas (de `dados/clima/estacoes.csv`):
 

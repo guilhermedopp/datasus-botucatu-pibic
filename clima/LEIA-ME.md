@@ -20,9 +20,11 @@ cada ano em https://portal.inmet.gov.br/dadoshistoricos (arquivo `AAAA.zip`), po
 
 O script lê o cabeçalho de todas as estações automáticas dos zips, calcula a distância até o centro de
 Botucatu (−22,8858; −48,4450) e mostra as 6 mais próximas com a cobertura de 2015 a 2025. A principal é
-a mais próxima com pelo menos 70% dos dias com máxima; a segunda mais próxima preenche os dias sem dado
-(valor da segunda + diferença média entre as duas naquele mês do ano), e esses dias ficam marcados como
-`preenchida`. Para escolher outra estação: `--estacao A7xx`. Para não preencher: `--sem-preenchimento`.
+a **A705 Bauru** (83,9 km): a mais próxima, A741 Barra Bonita, não tem dado de 25/05/2020 a 26/04/2022
+(ver [FALHA_ESTACAO_INMET.md](../documentacao/FALHA_ESTACAO_INMET.md)). A mais próxima depois da
+principal preenche os dias sem dado (valor dela + diferença média entre as duas naquele mês do ano), e
+esses dias ficam marcados como `preenchida`. Para outra estação: `--estacao A7xx`; para a regra da mais
+próxima com pelo menos 70% dos dias com máxima: `--estacao auto`. Para não preencher: `--sem-preenchimento`.
 
 Também dá para usar um arquivo diário do BDMEP (https://bdmep.inmet.gov.br), por exemplo de uma
 estação convencional, desde que tenha a data e a temperatura máxima diária:

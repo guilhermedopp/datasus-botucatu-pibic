@@ -37,5 +37,5 @@
     o número de ondas. Com poucas ondas, a análise com defasagem tem pouco poder; as internações não têm
     faixa etária na série diária, e idosos e crianças, os mais sensíveis ao calor, não são analisados à
     parte. É um estudo ecológico de série temporal: mostra associação, não causa. A estação usada
-    (A741 Barra Bonita) não tem dado de 25/05/2020 a 26/04/2022; ver
-    [FALHA_ESTACAO_INMET.md](FALHA_ESTACAO_INMET.md).
+    (A705 Bauru) fica a 83,9 km; a mais próxima (A741 Barra Bonita, 47,5 km) não tem dado de
+    25/05/2020 a 26/04/2022 e entra como sensibilidade. Ver [FALHA_ESTACAO_INMET.md](FALHA_ESTACAO_INMET.md).
