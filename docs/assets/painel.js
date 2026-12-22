@@ -6,6 +6,7 @@
 
 // ── Constantes ──────────────────────────────────────────────────────────────
 const ESTACOES = ['Verão', 'Outono', 'Inverno', 'Primavera'];
+const ESTACAO_DATAS = ['21/12 a 19/03', '20/03 a 20/06', '21/06 a 21/09', '22/09 a 20/12'];
 const ESTACOES_L = ['verão', 'outono', 'inverno', 'primavera'];
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const MESES_L = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -27,8 +28,15 @@ const RAMPA = {
 };
 const MOV = {
   reduzido: () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches,
-  inicial: 550, atualiza: 300, curva: 'cubicOut'
+  inicial: 500, atualiza: 280, curva: 'cubicOut', detalhe: 180
 };
+// Animação pontual de um bloco que acabou de mudar (Web Animations API). O valor novo já está na tela.
+function realcar(el, dx) {
+  if (!el || carregando || MOV.reduzido() || typeof el.animate !== 'function') return;
+  if (el.getAnimations) el.getAnimations().forEach(a => a.cancel());
+  el.animate([{opacity: 0.5, transform: dx ? `translateX(${dx}px)` : 'translateY(4px)'}, {opacity: 1, transform: 'none'}], {duration: MOV.detalhe, easing: 'ease-out'});
+}
+const rolagem = () => MOV.reduzido() ? 'auto' : 'smooth';
 
 // ── Utilitários ─────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
@@ -54,7 +62,7 @@ function anunciar(msg) { const a = $('anuncio'); a.textContent = ''; clearTimeou
 // ── Estado ──────────────────────────────────────────────────────────────────
 const S = {aba: 'visao-geral', grupos: new Set(ORDEM), ini: 0, fim: 0, semCovid: false,
            ano: 0, dia: null, elevados: false, gMapa: 'resp', nivel: 'mes', escala: 'propria', tema: 'auto',
-           zoom: null, anoCalor: 0, expo: 'onda'};
+           zoom: null, anoCalor: 0, expo: 'onda', onda: null, estacao: null, reta: true};
 let D = null, datas = [], graficos = {}, carregando = true;
 
 const sel = () => ORDEM.filter(g => S.grupos.has(g));
@@ -80,7 +88,7 @@ function aplicarTema(t, salvar) {
   S.tema = t;
   const esc_ = t === 'escuro' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.tema = esc_ ? 'escuro' : 'claro';
-  document.querySelectorAll('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === t));
+  document.querySelectorAll('button[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === t));
   if (salvar) { try { t === 'auto' ? localStorage.removeItem('tema') : localStorage.setItem('tema', t); } catch (e) { /* sem armazenamento */ } }
 }
 
@@ -107,6 +115,12 @@ function grafico(id) {
   if (graficos[id] && graficos[id].getDom() !== el) { graficos[id].dispose(); delete graficos[id]; }
   if (!graficos[id]) graficos[id] = echarts.init(el, null, {renderer: 'svg'});
   return graficos[id];
+}
+// Atualiza sem recriar o gráfico: cada série tem id estável, então o ECharts anima só o que mudou.
+// Séries que saíram da opção são removidas; o resto é mesclado.
+function aplicar(ch, opt) {
+  opt.series.forEach((s, k) => { if (s.id == null) s.id = s.name || 's' + k; });
+  ch.setOption(opt, {replaceMerge: ['series']});
 }
 function descrever(id, texto) { const el = $(id); if (el) el.setAttribute('aria-label', texto); }
 function redimensionar() { Object.values(graficos).forEach(c => { if (!c.isDisposed() && c.getDom().offsetParent !== null) c.resize(); }); }
@@ -141,12 +155,13 @@ function opcaoParaExportar(id) {
   const card = document.querySelector(`[data-grafico="${id}"]`);
   const titulo = (card && card.dataset.titulo) || '';
   const cc = cores();
-  const desloca = (lista, campo, d) => (lista || []).forEach(x => { if (typeof x[campo] === 'number') x[campo] += d; });
+  const desloca = (lista, campo, d) => (lista || []).forEach(x => { if (x && typeof x[campo] === 'number') x[campo] += d; });
   desloca(opt.grid, 'top', 46); desloca(opt.grid, 'bottom', 26); desloca(opt.calendar, 'top', 46); desloca(opt.legend, 'top', 46);
   desloca(opt.visualMap, 'top', 46);
   (opt.visualMap || []).forEach(v => { if (typeof v.bottom === 'number') v.bottom += 26; });
   opt.title = [{text: titulo, left: 16, top: 12, textStyle: {fontFamily: 'Inter, sans-serif', fontSize: 16, fontWeight: 600, color: cc.texto}}];
   opt.graphic = [{type: 'text', left: 16, bottom: 8, style: {text: legendaExport(id === 'g-ampliado' ? ampliadoDe : id), fill: cc.texto2, font: '11px Inter, sans-serif'}}];
+  opt.series = (opt.series || []).filter(Boolean);
   opt.animation = false;
   opt.backgroundColor = cc.cartao;
   (opt.dataZoom || []).forEach(z => { if (z.type === 'slider') z.show = false; });
@@ -187,6 +202,7 @@ function ampliar(id, botao) {
   requestAnimationFrame(() => {
     const c = grafico('g-ampliado');
     const opt = graficos[id].getOption();
+    opt.series = (opt.series || []).filter(Boolean);
     opt.animation = false;
     c.setOption(opt, true);
     c.resize();
@@ -282,6 +298,8 @@ function lerURL() {
   if (p.get('esc') === 'comum') S.escala = 'comum';
   if (p.get('niv') === 'ano') S.nivel = 'ano';
   if (p.has('ca') && D.anos.includes(+p.get('ca'))) S.anoCalor = +p.get('ca');
+  S.estacao = /^[0-3]$/.test(p.get('est') || '') ? +p.get('est') : null;
+  if (D.calor && D.calor.disponivel && p.has('onda')) { const k = +p.get('onda') - 1, o = ondasDe(); if (o[k]) { S.onda = k; S.anoCalor = +o[k].inicio.slice(0, 4); } }
   if (p.get('ex') === 'dia_quente') S.expo = 'dia_quente';
 }
 function escreverURL() {
@@ -292,9 +310,10 @@ function escreverURL() {
   if (S.semCovid) p.set('sens', '1');
   if (S.aba === 'calendario') { if (S.dia) p.set('dia', S.dia); if (S.elevados) p.set('elev', '1'); }
   if (S.aba === 'sazonalidade' && S.gMapa !== 'resp') p.set('mapa', S.gMapa);
+  if (S.aba === 'sazonalidade' && S.estacao != null) p.set('est', S.estacao);
   if (S.aba === 'visao-geral' && S.escala === 'comum') p.set('esc', 'comum');
   if (S.aba === 'dados' && S.nivel === 'ano') p.set('niv', 'ano');
-  if (S.aba === 'ondas-calor' && D.calor && D.calor.disponivel) { if (S.anoCalor) p.set('ca', S.anoCalor); if (S.expo !== 'onda') p.set('ex', S.expo); }
+  if (S.aba === 'ondas-calor' && D.calor && D.calor.disponivel) { if (S.onda != null) p.set('onda', S.onda + 1); else if (S.anoCalor) p.set('ca', S.anoCalor); if (S.expo !== 'onda') p.set('ex', S.expo); }
   const qs = p.toString();
   const novo = `#${S.aba}${qs ? '?' + qs : ''}`;
   if (location.hash !== novo) history.replaceState(null, '', novo);
@@ -307,7 +326,14 @@ function moverIndicador() {
   ind.style.width = a.offsetWidth + 'px';
   ind.style.transform = `translateX(${a.offsetLeft}px)`;
 }
-function mostrarAba(aba, rolar) {
+// Troca de aba com a View Transitions API; sem suporte ou com movimento reduzido, troca direto.
+function mostrarAba(aba, rolar, depois) {
+  const trocar = () => { trocarAba(aba, rolar); if (depois) depois(); };
+  if (carregando || aba === S.aba || MOV.reduzido() || !document.startViewTransition) { trocar(); return; }
+  const vt = document.startViewTransition(trocar);
+  vt.ready.catch(() => {}); vt.finished.catch(() => {}); // interrompida por outra troca: o conteúdo já mudou
+}
+function trocarAba(aba, rolar) {
   S.aba = aba;
   SECOES.forEach(id => {
     const ativa = id === aba;
@@ -317,10 +343,12 @@ function mostrarAba(aba, rolar) {
     t.tabIndex = ativa ? 0 : -1;
   });
   moverIndicador();
+  const abaAtiva = $('aba-' + aba), faixa = $('abas'); // no celular, traz a aba ativa para a tela
+  faixa.scrollLeft = abaAtiva.offsetLeft - (faixa.clientWidth - abaAtiva.offsetWidth) / 2;
   if (rolar) {
     const alvo = $('filtros').getBoundingClientRect().top + scrollY - 8;
     const navAlt = document.querySelector('.nav').offsetHeight;
-    if (scrollY > alvo - navAlt) scrollTo({top: Math.max(0, alvo - navAlt), behavior: MOV.reduzido() ? 'auto' : 'smooth'});
+    if (scrollY > alvo - navAlt) scrollTo({top: Math.max(0, alvo - navAlt), behavior: 'auto'});
   }
   desenhar();
   anunciar(`Seção ${$('aba-' + aba).textContent}`);
@@ -390,9 +418,9 @@ function visaoGeral() {
   if (!gs.length) { grafico('g-mensal').clear(); $('tab-mensal').innerHTML = ''; descrever('g-mensal', 'Nenhuma doença selecionada.'); }
   else {
     const ch = grafico('g-mensal');
-    let zoom = {};
+    let zoom = {start: 0, end: 100};
     if (S.zoom && rotulos.includes(S.zoom[0]) && rotulos.includes(S.zoom[1])) zoom = {startValue: S.zoom[0], endValue: S.zoom[1]};
-    ch.setOption(Object.assign(base(), {
+    aplicar(ch, Object.assign(base(), {
       legend: {top: 0, right: 0, textStyle: {color: c.texto}, itemWidth: 18, itemHeight: 10},
       grid: {left: 52, right: 18, top: 40, bottom: 70},
       tooltip: Object.assign(base().tooltip, {trigger: 'axis', axisPointer: {type: 'line', lineStyle: {color: c.forte}},
@@ -400,7 +428,7 @@ function visaoGeral() {
           ps.map(p => `${p.marker}${p.seriesName}: <b>${nf.format(p.value)}</b>`).join('<br>')}),
       xAxis: eixoX(c, {type: 'category', data: rotulos, boundaryGap: false}),
       yAxis: eixoY(c, {name: 'internações no mês', nameTextStyle: {color: c.texto2, align: 'left', padding: [0, 0, 0, -30]}}),
-      dataZoom: [Object.assign({type: 'inside', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false, moveOnMouseMove: false}, zoom),
+      dataZoom: [Object.assign({type: 'inside', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false, moveOnMouseMove: false, preventDefaultMouseMove: false}, zoom),
         Object.assign({type: 'slider', height: 22, bottom: 12, borderColor: c.linha, textStyle: {color: c.texto2}, brushSelect: false,
           fillerColor: escuro() ? 'rgba(143,153,255,.14)' : 'rgba(29,78,216,.08)', handleStyle: {color: c.cartao, borderColor: c.forte},
           dataBackground: {lineStyle: {color: c.forte, opacity: .6}, areaStyle: {color: c.linha}}}, zoom)],
@@ -408,8 +436,8 @@ function visaoGeral() {
         symbol: SIMBOLO[g], symbolSize: 6, showSymbol: true, showAllSymbol: 'auto', lineStyle: {width: 2, color: c[g]}, itemStyle: {color: c[g]},
         emphasis: {focus: 'series', lineStyle: {width: 3}}, blur: {lineStyle: {opacity: 0.18}, itemStyle: {opacity: 0.18}},
         markArea: (k === 0 && covid) ? {silent: true, itemStyle: {color: escuro() ? 'rgba(255,255,255,.05)' : 'rgba(15,23,42,.05)'},
-          label: {color: c.texto2, position: 'insideTop', fontSize: 11}, data: [[{name: '2020–2021', xAxis: `Jan/${Math.max(2020, S.ini)}`}, {xAxis: `Dez/${Math.min(2021, S.fim)}`}]]} : undefined}))
-    }), true);
+          label: {color: c.texto2, position: 'insideTop', fontSize: 11}, data: [[{name: '2020–2021', xAxis: `Jan/${Math.max(2020, S.ini)}`}, {xAxis: `Dez/${Math.min(2021, S.fim)}`}]]} : {data: []}}))
+    }));
     ch.off('datazoom');
     ch.on('datazoom', () => {
       const o = ch.getOption().dataZoom[0];
@@ -453,13 +481,13 @@ function anuais() {
   }
   gs.forEach(g => {
     const ch = grafico('an-' + g);
-    ch.setOption(Object.assign(base(), {grid: {left: 46, right: 8, top: 14, bottom: 26},
+    aplicar(ch, Object.assign(base(), {grid: {left: 46, right: 8, top: 14, bottom: 26},
       tooltip: Object.assign(base().tooltip, {trigger: 'axis', axisPointer: {type: 'shadow'},
         formatter: ps => `<b>${ps[0].axisValue}</b>${+ps[0].axisValue === u ? ' (sujeito a revisão)' : ''}<br>${nf.format(ps[0].value)} internações`}),
       xAxis: eixoX(c, {type: 'category', data: anos.map(String)}),
-      yAxis: eixoY(c, S.escala === 'comum' ? {max: Math.ceil(max / 100) * 100} : {}),
+      yAxis: eixoY(c, S.escala === 'comum' ? {max: Math.ceil(max / 100) * 100} : {max: null}),
       series: [{type: 'bar', data: tot[g], barMaxWidth: 26, itemStyle: {color: c[g], borderRadius: [4, 4, 0, 0]},
-        emphasis: {itemStyle: {color: c[g], shadowBlur: 0, borderColor: c.texto, borderWidth: 1}}, cursor: 'pointer'}]}), true);
+        emphasis: {itemStyle: {color: c[g], shadowBlur: 0, borderColor: c.texto, borderWidth: 1}}, cursor: 'pointer'}]}));
     ch.off('click');
     ch.on('click', p => { S.ano = +p.name; S.dia = null; irPara('calendario'); });
     descrever('an-' + g, `Gráfico de barras: ${NOME[g]} por ano, ${S.ini}–${S.fim}. ` + anos.map((a, k) => `${a}: ${nf.format(tot[g][k])}`).join('; ') + '.');
@@ -480,21 +508,21 @@ function comparacao() {
     serieAno.push({name: `${NOME[g]} · corrigida`, type: 'bar', data: C.por_ano[g].corrigida, itemStyle: {color: c[g]}});
   });
   const tt = Object.assign(base().tooltip, {trigger: 'axis', axisPointer: {type: 'shadow'}});
-  grafico('g-cmp-ano').setOption(Object.assign(base(), {grid: {left: 46, right: 8, top: 14, bottom: 26},
+  aplicar(grafico('g-cmp-ano'), Object.assign(base(), {grid: {left: 46, right: 8, top: 14, bottom: 26},
     tooltip: Object.assign({}, tt, {valueFormatter: v => nf.format(v)}),
-    xAxis: eixoX(c, {type: 'category', data: D.anos.map(String)}), yAxis: eixoY(c), series: serieAno}), true);
-  grafico('g-cmp-mes').setOption(Object.assign(base(), {grid: {left: 46, right: 8, top: 14, bottom: 26},
+    xAxis: eixoX(c, {type: 'category', data: D.anos.map(String)}), yAxis: eixoY(c), series: serieAno}));
+  aplicar(grafico('g-cmp-mes'), Object.assign(base(), {grid: {left: 46, right: 8, top: 14, bottom: 26},
     tooltip: Object.assign({}, tt, {valueFormatter: v => nf.format(v) + ' internações'}),
     xAxis: eixoX(c, {type: 'category', data: MESES}), yAxis: eixoY(c),
-    series: gs.map(g => ({name: NOME[g], type: 'bar', stack: 'r', data: C.recuperadas_por_mes_do_ano[g], itemStyle: {color: c[g]}}))}), true);
+    series: gs.map(g => ({name: NOME[g], type: 'bar', stack: 'r', data: C.recuperadas_por_mes_do_ano[g], itemStyle: {color: c[g]}}))}));
   const sz = [];
   gs.forEach(g => {
     sz.push({name: `${NOME[g]} · original`, type: 'line', data: C.sazonal_original[g], symbol: SIMBOLO[g], symbolSize: 6, lineStyle: {color: c[g], type: 'dotted', width: 2}, itemStyle: {color: c.cartao, borderColor: c[g], borderWidth: 1.5}});
     sz.push({name: `${NOME[g]} · corrigida`, type: 'line', data: C.sazonal_corrigida[g], symbol: SIMBOLO[g], symbolSize: 6, lineStyle: {color: c[g], width: 2}, itemStyle: {color: c[g]}});
   });
-  grafico('g-cmp-saz').setOption(Object.assign(base(), {grid: {left: 42, right: 8, top: 14, bottom: 26},
+  aplicar(grafico('g-cmp-saz'), Object.assign(base(), {grid: {left: 42, right: 8, top: 14, bottom: 26},
     tooltip: Object.assign(base().tooltip, {trigger: 'axis', valueFormatter: v => dec(v, 2) + ' por dia'}),
-    xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}), yAxis: eixoY(c, {axisLabel: {color: c.texto2, formatter: v => v === 0 ? '0' : dec(v, 1)}}), series: sz}), true);
+    xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}), yAxis: eixoY(c, {axisLabel: {color: c.texto2, formatter: v => v === 0 ? '0' : dec(v, 1)}}), series: sz}));
   const soma = a => a.reduce((x, y) => x + y, 0);
   const pctDez = g => { const r = C.recuperadas_por_mes_do_ano[g]; const t = soma(r); return t ? Math.round(r[11] / t * 100) : 0; };
   $('cmp-nota').innerHTML = `Barras claras e linhas pontilhadas: versão original; escuras e contínuas: corrigida. Série completa (${anoMin()}–${anoMax()}), não muda com o período.
@@ -560,7 +588,7 @@ function calendario() {
     $('cal-info-' + g).textContent = `· ${nf.format(total)} em ${S.ano}` + (S.elevados ? ` · ${el.length} com contagem elevada` : '');
     const card = document.querySelector(`[data-grafico="cal-${g}"]`); if (card) card.dataset.titulo = `Calendário ${S.ano} · ${NOME[g]}`;
     const ch = grafico('cal-' + g);
-    ch.setOption(Object.assign(base(), {
+    aplicar(ch, Object.assign(base(), {
       tooltip: Object.assign(base().tooltip, {formatter: x => {
         const [d, v] = x.value; const a = el.find(t => t[0] === d);
         return `<b>${dataBR(d)}</b>, ${SEMANA[new Date(d + 'T12:00:00Z').getUTCDay()]}<br>${NOME[g]}: <b>${nf.format(v)}</b> internaç${v === 1 ? 'ão' : 'ões'}` +
@@ -579,13 +607,22 @@ function calendario() {
          itemStyle: {color: 'transparent', borderColor: c.texto, borderWidth: 1.6}},
         {type: 'scatter', coordinateSystem: 'calendar', data: +S.dia.slice(0, 4) === S.ano ? [[S.dia, 0]] : [], symbol: 'rect', symbolSize: [16, 16], silent: true, z: 4,
          itemStyle: {color: 'transparent', borderColor: c.texto, borderWidth: 2.4}}
-      ]}), true);
+      ]}));
+    // a mesma data fica realçada nos outros calendários
+    ch.off('mouseover'); ch.off('mouseout');
+    ['mouseover', 'mouseout'].forEach(ev => ch.on(ev, x => { if (x.seriesType === 'heatmap') realcarData(g, x.dataIndex, ev === 'mouseover'); }));
     ch.off('click');
     ch.on('click', x => { if (x.seriesType === 'heatmap') { S.dia = x.value[0]; calendario(); escreverURL(); } });
     descrever('cal-' + g, `Calendário de ${S.ano} para ${NOME[g]}: ${nf.format(total)} internações; dia com mais internações: ${(() => { let m = dados[0]; dados.forEach(x => { if (x[1] > m[1]) m = x; }); return `${dataBR(m[0])} (${m[1]})`; })()}.` +
       (S.elevados ? ` ${el.length} dia(s) com contagem elevada segundo o modelo de Poisson.` : ''));
   });
   detalheDia();
+  if (anoDesenhado && anoDesenhado !== S.ano) realcar($('g-cal'), anoDesenhado < S.ano ? 10 : -10);
+  anoDesenhado = S.ano;
+}
+let anoDesenhado = null, diaDesenhado = null;
+function realcarData(origem, indice, liga) {
+  sel().forEach(g => { if (g !== origem && graficos['cal-' + g]) graficos['cal-' + g].dispatchAction({type: liga ? 'highlight' : 'downplay', seriesIndex: 0, dataIndex: indice}); });
 }
 function detalheDia() {
   const c = cores(), gs = sel();
@@ -626,18 +663,23 @@ function detalheDia() {
     (S.elevados ? '<span>◆ contagem elevada</span>' : '') + '<span>Setas do teclado mudam o dia</span>';
   // gráfico do mês
   const ch = grafico('g-dia');
-  ch.setOption(Object.assign(base(), {
+  aplicar(ch, Object.assign(base(), {
     title: {text: `${MESES_L[+mm - 1]} de ${yy}, dia a dia`, textStyle: {color: c.texto, fontSize: 13, fontWeight: 600}, left: 0, top: 0},
     grid: {left: 32, right: 8, top: 30, bottom: 24},
     tooltip: Object.assign(base().tooltip, {trigger: 'axis', formatter: ps => `<b>${ps[0].axisValue}/${mm}/${yy}</b><br>` + ps.map(p => `${p.marker}${p.seriesName}: <b>${p.value}</b>`).join('<br>')}),
     xAxis: eixoX(c, {type: 'category', data: mes.map(k => datas[k].slice(8))}), yAxis: eixoY(c, {minInterval: 1}),
     series: gs.map((g, n) => ({name: NOME[g], type: 'line', data: mes.map(k => SR().diario[g][k]), symbol: SIMBOLO[g], symbolSize: 6,
       lineStyle: {width: 1.8, color: c[g]}, itemStyle: {color: c[g]}, emphasis: {focus: 'series'},
-      markLine: n === 0 ? {silent: true, symbol: 'none', animation: false, lineStyle: {color: c.destaque, type: 'solid', width: 1.5, opacity: .6}, label: {show: false}, data: [{xAxis: dd}]} : undefined}))
-  }), true);
+      markLine: n === 0 ? {silent: true, symbol: 'none', animation: false, lineStyle: {color: c.destaque, type: 'solid', width: 1.5, opacity: .6}, label: {show: false}, data: [{xAxis: dd}]} : {data: []}}))
+  }));
   ch.off('click');
   ch.on('click', p => { S.dia = `${yy}-${mm}-${p.name}`; calendario(); escreverURL(); });
   descrever('g-dia', `Linhas das internações por dia em ${MESES_L[+mm - 1]} de ${yy}: ` + gs.map(g => `${NOME[g]} total ${mes.reduce((s, k) => s + SR().diario[g][k], 0)}`).join('; ') + '.');
+  if (diaDesenhado && diaDesenhado !== S.dia) {
+    realcar($('dia-cartoes'));
+    if (diaDesenhado.slice(0, 7) !== S.dia.slice(0, 7)) realcar($('mes-grade'), diaDesenhado < S.dia ? 10 : -10);
+  }
+  diaDesenhado = S.dia;
 }
 function luminancia(hex) {
   const h = hex.replace('#', ''); const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
@@ -684,37 +726,52 @@ function perfilPeriodo(g, anos, semZeros) {
 }
 function anosSaz() { return D.anos.filter(a => a >= S.ini && a <= S.fim && !excluidos().includes(a)); }
 const DEF_ESTACOES = 'verão de 21/12 a 19/03, outono de 20/03 a 20/06, inverno de 21/06 a 21/09 e primavera de 22/09 a 20/12, como no relatório final';
+const ICONE_EST = [
+  '<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/>',
+  '<path d="M13.5 2.5C7 2.5 3.5 5.5 3.5 9.5c0 1.4.6 2.4 1.3 3 .8.6 1.8.9 2.9.9 4 0 5.8-4.4 5.8-10.9zM2.5 14.5C4 11 6.5 8.5 9.5 7"/>',
+  '<path d="M8 1.5v13M2.4 4.75l11.2 6.5M13.6 4.75L2.4 11.25M6.3 2.8L8 4.5l1.7-1.7M6.3 13.2L8 11.5l1.7 1.7"/>',
+  '<circle cx="8" cy="8" r="1.8"/><circle cx="8" cy="4" r="2.2"/><circle cx="12" cy="8" r="2.2"/><circle cx="8" cy="12" r="2.2"/><circle cx="4" cy="8" r="2.2"/>'
+];
+const foco = k => S.estacao == null || S.estacao === k ? 1 : 0.28;
+function seletorEstacao(perfis) {
+  $('f-estacao').innerHTML = ESTACOES.map((e, k) => `<button type="button" class="btn chip" data-est="${k}" aria-pressed="${S.estacao === k}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">${ICONE_EST[k]}</svg>${e}</button>`).join('');
+  const k = S.estacao;
+  $('res-estacao').innerHTML = k == null ? 'Escolha uma estação para destacá-la em todos os gráficos desta aba.' :
+    `<b>${ESTACOES[k]}</b> (${ESTACAO_DATAS[k]}), média por dia em ${rotPeriodo()}: ` + sel().map(g => `${NOME[g].toLowerCase()} <b class="num">${dec(perfis[g].media[k], 2)}</b>`).join(', ') + '.';
+}
 function sazonalidade() {
-  const c = cores(), gs = sel(), anos = anosSaz();
+  const c = cores(), gs = sel(), anos = anosSaz(), perfis = {};
+  gs.forEach(g => { perfis[g] = perfilPeriodo(g, anos); });
+  seletorEstacao(perfis);
   $('lead-saz').textContent = `Média de internações por dia em cada estação do ano (${DEF_ESTACOES}), contando os dias sem registro como zero (${rotPeriodo()}). As barras finas vão do ano com a menor ao ano com a maior média daquela estação. É uma descrição: não há teste estatístico da presença de sazonalidade.`;
   if (!gs.length) { vazio('g-saz'); vazio('g-zeros'); grafico('g-mapa').clear(); return; }
   if ($('g-saz').children.length !== gs.length || gs.some(g => !$('sz-' + g)))
     $('g-saz').innerHTML = gs.map(g => cartaoGrafico('sz-' + g, `Perfil por estação · ${NOME[g]}`, `${marcaSVG(g)}${NOME[g]}`, 'amplia exporta', 'medio')).join('');
   gs.forEach(g => {
-    const s = perfilPeriodo(g, anos);
+    const s = perfis[g];
     const ch = grafico('sz-' + g);
     ch.group = 'saz';
-    ch.setOption(Object.assign(base(), {grid: {left: 42, right: 8, top: 24, bottom: 26},
+    aplicar(ch, Object.assign(base(), {grid: {left: 42, right: 8, top: 34, bottom: 26},
       tooltip: Object.assign(base().tooltip, {trigger: 'axis', axisPointer: {type: 'shadow'}, formatter: a => {
         const k = a[0].dataIndex;
-        return `<b>${ESTACOES[k]}</b> (${rotPeriodo()})<br>média: <b>${dec(s.media[k], 2)}</b> internações por dia<br>` +
+        return `<b>${ESTACOES[k]}</b> (${ESTACAO_DATAS[k]})<br>${rotPeriodo()}<br>média: <b>${dec(s.media[k], 2)}</b> internações por dia<br>` +
           `<span style="color:${c.texto2}">mínimo ${dec(s.min[k], 2)} (${s.amin[k]}) · máximo ${dec(s.max[k], 2)} (${s.amax[k]})</span>`;
       }}),
-      xAxis: eixoX(c, {type: 'category', data: ESTACOES}),
+      xAxis: eixoX(c, {type: 'category', data: ESTACOES, axisLabel: {color: c.texto2, interval: 0}}),
       yAxis: eixoY(c, {name: 'internações/dia', nameTextStyle: {color: c.texto2, align: 'left', padding: [0, 0, 0, -30]}, axisLabel: {color: c.texto2, formatter: v => v === 0 ? '0' : dec(v, v < 1 ? 2 : 1)}}),
       series: [
-        {name: 'média', type: 'bar', data: s.media, barMaxWidth: 46, itemStyle: {color: c[g], borderRadius: [4, 4, 0, 0]}, emphasis: {focus: 'self'}},
-        {name: 'mínimo–máximo', type: 'custom', silent: true, tooltip: {show: false}, z: 3,
+        {name: 'média', type: 'bar', data: s.media.map((v, k) => ({value: v, itemStyle: {opacity: foco(k)}})), barMaxWidth: 46, itemStyle: {color: c[g], borderRadius: [4, 4, 0, 0]}, emphasis: {focus: 'self'}},
+        {name: 'mínimo–máximo', type: 'custom', silent: true, encode: {x: 0, y: [1, 2]}, tooltip: {show: false}, z: 3,
           data: s.media.map((_, k) => [k, s.min[k], s.max[k]]),
           renderItem: (p, api) => {
             const lo = api.coord([api.value(0), api.value(1)]), hi = api.coord([api.value(0), api.value(2)]), w = 7;
-            const st = {stroke: c.texto, lineWidth: 1.4};
+            const st = {stroke: c.texto, lineWidth: 1.4, opacity: foco(p.dataIndex)};
             return {type: 'group', children: [
               {type: 'line', shape: {x1: lo[0], y1: lo[1], x2: hi[0], y2: hi[1]}, style: st},
               {type: 'line', shape: {x1: lo[0] - w, y1: lo[1], x2: lo[0] + w, y2: lo[1]}, style: st},
               {type: 'line', shape: {x1: hi[0] - w, y1: hi[1], x2: hi[0] + w, y2: hi[1]}, style: st}]};
           }}
-      ]}), true);
+      ]}));
     ch.off('updateAxisPointer');
     ch.on('updateAxisPointer', e => { const ax = e.axesInfo && e.axesInfo[0]; if (ax) destacarMesMapa(ax.value); });
     const kmax = s.media.indexOf(Math.max(...s.media)), kmin = s.media.indexOf(Math.min(...s.media));
@@ -742,7 +799,7 @@ function mapaCalor(anos) {
   mapaDados = [];
   anos.forEach((a, y) => M[y].forEach((v, m) => {
     const fundo = corEm(max ? v / max : 0);
-    mapaDados.push({value: [m, y, +v.toFixed(2)], label: {color: luminancia(fundo) < 0.36 ? '#ffffff' : '#0f172a'}});
+    mapaDados.push({value: [m, y, +v.toFixed(2)], itemStyle: {opacity: foco(m)}, label: {opacity: S.estacao == null || S.estacao === m ? 1 : 0, color: luminancia(fundo) < 0.36 ? '#ffffff' : '#0f172a'}});
   }));
   $('lead-mapa').textContent = `Média de internações por dia em cada estação de cada ano civil, ${rotPeriodo()}. O verão de cada ano reúne 01/01–19/03 e 21/12–31/12. Passe o cursor para destacar a linha e a coluna.`;
   $('info-mapa').innerHTML = `${marcaSVG(g)} ${NOME[g]} · internações por dia`;
@@ -750,7 +807,7 @@ function mapaCalor(anos) {
   $('g-mapa').style.height = (96 + 30 * anos.length) + 'px';
   const ch = grafico('g-mapa');
   ch.resize();
-  ch.setOption(Object.assign(base(), {grid: {left: 46, right: 10, top: 8, bottom: 62},
+  aplicar(ch, Object.assign(base(), {grid: {left: 46, right: 10, top: 8, bottom: 62},
     tooltip: Object.assign(base().tooltip, {formatter: x => `<b>${ESTACOES[x.value[0]]} de ${anos[x.value[1]]}</b><br>${dec(x.value[2], 2)} internações por dia`}),
     xAxis: eixoX(c, {type: 'category', data: ESTACOES, splitArea: {show: false}, position: 'top', axisLine: {show: false}}),
     yAxis: {type: 'category', data: anos.map(String), inverse: true, axisLine: {show: false}, axisTick: {show: false}, axisLabel: {color: c.texto2}},
@@ -758,7 +815,7 @@ function mapaCalor(anos) {
       inRange: {color: r}, textStyle: {color: c.texto2}, formatter: v => v === 0 ? '0' : dec(v, 1), text: ['mais', 'menos']},
     series: [{type: 'heatmap', data: mapaDados, label: {show: true, fontSize: 11, formatter: x => dec(x.value[2], innerWidth > 700 ? 2 : 1)},
       itemStyle: {borderColor: c.cartao, borderWidth: 2, borderRadius: 3},
-      emphasis: {itemStyle: {borderColor: c.texto, borderWidth: 1.5}}, blur: {itemStyle: {opacity: 0.35}, label: {opacity: 0.5}}}]}), true);
+      emphasis: {itemStyle: {borderColor: c.texto, borderWidth: 1.5}}, blur: {itemStyle: {opacity: 0.35}, label: {opacity: 0.5}}}]}));
   ch.off('mouseover'); ch.off('mouseout');
   ch.on('mouseover', p => {
     if (p.seriesType !== 'heatmap') return;
@@ -785,17 +842,28 @@ function zeros(anos) {
   gs.forEach(g => {
     const com = perfilPeriodo(g, anos).media, sem = perfilPeriodo(g, anos, true);
     ESTACOES.forEach((e, k) => linhas[k].push(dec(com[k], 2), dec(sem[k], 2)));
-    grafico('zr-' + g).setOption(Object.assign(base(), {grid: {left: 38, right: 8, top: 30, bottom: 24},
+    aplicar(grafico('zr-' + g), Object.assign(base(), {grid: {left: 38, right: 8, top: 30, bottom: 24},
       legend: {top: 0, right: 0, textStyle: {color: c.texto2, fontSize: 11}, itemWidth: 16, itemHeight: 8},
       tooltip: Object.assign(base().tooltip, {trigger: 'axis', axisPointer: {type: 'shadow'}, valueFormatter: v => dec(v, 2) + ' por dia'}),
-      xAxis: eixoX(c, {type: 'category', data: ESTACOES}), yAxis: eixoY(c, {min: 0, axisLabel: {color: c.texto2, formatter: v => v === 0 ? '0' : dec(v, v < 1 ? 2 : 1)}}),
-      series: [{name: 'com zeros (painel)', type: 'bar', data: com, barMaxWidth: 26, itemStyle: {color: c[g]}},
-               {name: 'só dias com registro (relatório)', type: 'bar', data: sem, barMaxWidth: 26, itemStyle: {color: c.cartao, borderColor: c[g], borderWidth: 1.5, borderType: 'dashed'}}]}), true);
+      xAxis: eixoX(c, {type: 'category', data: ESTACOES, axisLabel: {color: c.texto2, interval: 0}}), yAxis: eixoY(c, {min: 0, axisLabel: {color: c.texto2, formatter: v => v === 0 ? '0' : dec(v, v < 1 ? 2 : 1)}}),
+      series: [{name: 'com zeros (painel)', type: 'bar', data: com.map((v, k) => ({value: v, itemStyle: {opacity: foco(k)}})), barMaxWidth: 26, itemStyle: {color: c[g]}},
+               {name: 'só dias com registro (relatório)', type: 'bar', data: sem.map((v, k) => ({value: v, itemStyle: {opacity: foco(k)}})), barMaxWidth: 26, itemStyle: {color: c.cartao, borderColor: c[g], borderWidth: 1.5, borderType: 'dashed'}}]}));
     descrever('zr-' + g, `${NOME[g]}: média de ${dec(com.reduce((a, b) => a + b, 0) / 4, 2)} por dia nas estações contando zeros, contra ${dec(sem.reduce((a, b) => a + b, 0) / 4, 2)} só com os dias com registro.`);
   });
   $('t-zeros').innerHTML = tabelaHTML(['Estação', ...gs.flatMap(g => [`${NOME[g]} com zeros`, `${NOME[g]} só dias com registro`])], linhas, `Internações por dia, ${rotPeriodo()}`);
 }
 
+const AJUDA = {
+  sen: 'Mediana das inclinações entre todos os pares de anos. O intervalo supõe anos independentes e pode estar estreito demais.',
+  mk: 'Testa se os totais tendem a subir ou descer, usando só a ordem dos anos. Tau vai de −1 a 1. Com 11 anos o teste tem pouco poder: p alto não prova ausência de tendência.',
+  saz: 'Compara cada mês com o mesmo mês dos outros anos e leva em conta a correlação entre os meses (Hirsch e Slack, 1984). Não testa se existe sazonalidade.',
+  holm: 'Valores-p corrigidos por serem 6 testes feitos juntos, para controlar a chance de algum falso positivo.'
+};
+const ajuda = (k, id, nome) => `<button type="button" class="ajuda" aria-label="O que é: ${nome}" aria-describedby="aj-${k}-${id}">?</button><span class="ajuda-txt" role="tooltip" id="aj-${k}-${id}">${AJUDA[k]}</span>`;
+function alternarReta(mostrar) {
+  S.reta = mostrar; $('f-reta').checked = mostrar;
+  sel().forEach(g => { const ch = graficos['td-' + g]; if (ch) ch.dispatchAction({type: mostrar ? 'legendSelect' : 'legendUnSelect', name: 'Theil-Sen'}); });
+}
 // ── Tendências ──────────────────────────────────────────────────────────────
 function tendencias() {
   const c = cores(), gs = sel();
@@ -807,18 +875,21 @@ function tendencias() {
       <div class="tend-num" id="tn-${g}"></div><div class="graf baixo" id="td-${g}" role="img"></div></div>`).join('');
   gs.forEach(g => {
     const e = est()[g], mk = e.mk;
-    $('tn-' + g).innerHTML = `<div><small>Inclinação de Theil-Sen</small><b class="num">${sinal(mk.theil_sen)}/ano</b><small>IC 95% ${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}<sup>*</sup></small></div>
-      <div><small>Mann-Kendall anual</small><b class="num">p ${fp(mk.p)}</b><small>tau ${dec(mk.tau, 3)} · ${mk.n} anos</small></div>
-      <div><small>Mann-Kendall sazonal com dependência</small><b class="num">p ${fp(e.mk_sazonal_dependencia.p)}</b><small>${sinal(e.mk_sazonal.theil_sen)} internações/mês por ano</small></div>
-      <div><small>Ajustado por Holm${S.semCovid ? '' : ' (6 testes)'}</small><b class="num">${S.semCovid ? '–' : `anual ${fp(SR().holm[g + '_anual'])}`}</b><small>${S.semCovid ? 'só na série completa' : `sazonal ${fp(SR().holm[g + '_sazonal'])}`}</small></div>`;
-    grafico('td-' + g).setOption(Object.assign(base(), {grid: {left: 46, right: 10, top: 26, bottom: 26},
-      legend: {top: 0, right: 0, textStyle: {color: c.texto2, fontSize: 11}, itemWidth: 18, itemHeight: 8},
+    $('tn-' + g).innerHTML = `<div><small>Inclinação de Theil-Sen ${ajuda('sen', g, 'inclinação de Theil-Sen')}</small><b class="num">${sinal(mk.theil_sen)}/ano</b><small>IC 95% ${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}<sup>*</sup></small></div>
+      <div><small>Mann-Kendall anual ${ajuda('mk', g, 'Mann-Kendall anual, tau e valor-p')}</small><b class="num">p ${fp(mk.p)}</b><small>tau ${dec(mk.tau, 3)} · ${mk.n} anos</small></div>
+      <div><small>Mann-Kendall sazonal com dependência ${ajuda('saz', g, 'Mann-Kendall sazonal com dependência')}</small><b class="num">p ${fp(e.mk_sazonal_dependencia.p)}</b><small>${sinal(e.mk_sazonal.theil_sen)} internações/mês por ano</small></div>
+      <div><small>Ajustado por Holm${S.semCovid ? '' : ' (6 testes)'} ${ajuda('holm', g, 'ajuste de Holm')}</small><b class="num">${S.semCovid ? '–' : `anual ${fp(SR().holm[g + '_anual'])}`}</b><small>${S.semCovid ? 'só na série completa' : `sazonal ${fp(SR().holm[g + '_sazonal'])}`}</small></div>`;
+    const ch = grafico('td-' + g);
+    aplicar(ch, Object.assign(base(), {grid: {left: 46, right: 10, top: 26, bottom: 26},
+      legend: {selected: {'Theil-Sen': S.reta}, top: 0, right: 0, textStyle: {color: c.texto2, fontSize: 11}, itemWidth: 18, itemHeight: 8},
       tooltip: Object.assign(base().tooltip, {trigger: 'axis', valueFormatter: v => v == null ? '–' : nf.format(Math.round(v))}),
       xAxis: eixoX(c, {type: 'category', data: e.anos.map(String)}), yAxis: eixoY(c, {scale: true}),
       series: [
-        {name: 'Total observado', type: 'line', data: e.totais, symbol: SIMBOLO[g], symbolSize: 7, lineStyle: {width: 2, color: c[g]}, itemStyle: {color: c[g]}},
-        {name: 'Theil-Sen', type: 'line', data: e.anos.map(a => mk.intercepto + mk.theil_sen * a), symbol: 'none', lineStyle: {width: 1.6, type: 'dashed', color: c.texto2}}
-      ]}), true);
+        {name: 'Total observado', type: 'line', data: e.totais, symbol: SIMBOLO[g], symbolSize: 7, lineStyle: {width: 2, color: c[g]}, itemStyle: {color: c[g]}, emphasis: {focus: 'series'}, blur: {lineStyle: {opacity: 0.25}, itemStyle: {opacity: 0.25}}},
+        {name: 'Theil-Sen', type: 'line', data: e.anos.map(a => mk.intercepto + mk.theil_sen * a), symbol: 'none', lineStyle: {width: 1.6, type: 'dashed', color: c.texto2}, itemStyle: {color: c.texto2}, emphasis: {focus: 'series', lineStyle: {width: 3, color: c.texto}}, blur: {lineStyle: {opacity: 0.2}}}
+      ]}));
+    ch.off('legendselectchanged');
+    ch.on('legendselectchanged', x => { if (x.name === 'Theil-Sen') alternarReta(x.selected['Theil-Sen']); });
     descrever('td-' + g, `${NOME[g]}: totais anuais de ${e.anos[0]} a ${e.anos[e.anos.length - 1]} e reta de Theil-Sen com inclinação de ${dec(mk.theil_sen)} internações por ano; Mann-Kendall anual p ${fp(mk.p)}.`);
   });
   const H = SR().holm, semH = S.semCovid, MC = D.mk_anual_corrigido;
@@ -860,7 +931,7 @@ function coresCalor() {
   return {quente: e ? '#F2766B' : '#B3261E',
           rampa: e ? ['#3a1f1c', '#7a2e24', '#c2452f', '#f2766b'] : ['#fde3dc', '#f6ad98', '#e0623f', '#b3261e'],
           amarelo: e ? '#E3B341' : '#B7860B', laranja: e ? '#F08A3C' : '#D2600F', vermelho: e ? '#F2766B' : '#B3261E',
-          faixa: e ? 'rgba(242,118,107,.16)' : 'rgba(179,38,30,.10)', curto: e ? 'rgba(227,179,65,.14)' : 'rgba(183,134,11,.10)'};
+          escolhida: e ? 'rgba(242,118,107,.34)' : 'rgba(179,38,30,.24)', faixa: e ? 'rgba(242,118,107,.16)' : 'rgba(179,38,30,.10)', curto: e ? 'rgba(227,179,65,.14)' : 'rgba(183,134,11,.10)'};
 }
 const refDia = iso => D.calor.referencia.valores[+iso.slice(5, 7) - 1];
 function ondasDe(min) { return D.calor.episodios.filter(e => e.dias >= (min || D.calor.dias_onda)); }
@@ -898,6 +969,11 @@ python painel/gerar_dados_html.py</pre>
             <button type="button" class="btn icone peq" id="calor-ano-ant" aria-label="Ano anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
             <span class="valor num" id="calor-ano-valor" aria-live="polite"></span>
             <button type="button" class="btn icone peq" id="calor-ano-prox" aria-label="Próximo ano"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div></div></div>
+        <div class="onda-nav" role="group" aria-label="Ondas de calor">
+          <button type="button" class="btn icone peq" id="onda-ant" aria-label="Onda anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+          <span class="onda-txt" id="onda-txt" aria-live="polite"></span>
+          <button type="button" class="btn icone peq" id="onda-prox" aria-label="Próxima onda"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+          <button type="button" class="btn peq" id="onda-todas">Ver o ano inteiro</button></div>
         ${cartaoGrafico('g-calor-ano', 'Temperatura máxima e internações por dia', '<span class="info" id="info-calor-ano"></span>', 'zoom amplia exporta', '')}
       </div>
       <div class="bloco grade">
@@ -911,8 +987,12 @@ python painel/gerar_dados_html.py</pre>
         <div class="bloco"><div class="tabela" tabindex="0" id="t-defas" aria-label="Razão de taxas acumulada"></div><p class="nota" id="nota-defas"></p></div>
       </div>
       <details class="caixa"><summary>Como foi calculado e limitações</summary><ul class="glossario" id="calor-metodo"></ul></details>`;
-    $('calor-ano-ant').addEventListener('click', () => { S.anoCalor--; calorAno(); escreverURL(); });
-    $('calor-ano-prox').addEventListener('click', () => { S.anoCalor++; calorAno(); escreverURL(); });
+    $('calor-ano-ant').addEventListener('click', () => { S.onda = null; S.anoCalor--; calorAno(); escreverURL(); });
+    $('calor-ano-prox').addEventListener('click', () => { S.onda = null; S.anoCalor++; calorAno(); escreverURL(); });
+    $('onda-ant').addEventListener('click', () => escolherOnda(vizinhaOnda(-1)));
+    $('onda-prox').addEventListener('click', () => escolherOnda(vizinhaOnda(1)));
+    $('onda-todas').addEventListener('click', () => escolherOnda(null));
+    $('t-ondas').addEventListener('click', e => { const b = e.target.closest('[data-onda]'); if (!b) return; escolherOnda(+b.dataset.onda); document.querySelector('.onda-nav').scrollIntoView({behavior: rolagem()}); });
     $('f-expo').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (!b) return; S.expo = b.dataset.ex; calorDefasagem(); escreverURL(); anunciar(`Exposição: ${EXPO[S.expo]}.`); });
     montarAcoes($('calor-conteudo'));
   }
@@ -950,7 +1030,7 @@ function calorFaixa() {
   $('info-calor-faixa').textContent = `${nf.format(dados.length)} dias com temperatura · ${nf.format(marcas.length)} em onda de calor`;
   const ch = grafico('g-calor-faixa');
   const inicioMes = MESES.map((m, j) => Math.round((Date.UTC(2015, j, 1) - Date.UTC(2015, 0, 1)) / 864e5));
-  ch.setOption(Object.assign(base(), {grid: {left: 44, right: 12, top: 26, bottom: 54},
+  aplicar(ch, Object.assign(base(), {grid: {left: 44, right: 12, top: 26, bottom: 54},
     tooltip: Object.assign(base().tooltip, {formatter: x => { const [, , v, d] = x.value; const i = datas.indexOf(d);
       return `<b>${dataBR(d)}</b><br>Máxima ${dec(C.tmax[i], 1)} °C · média do mês ${dec(refDia(d), 1)} °C<br>Diferença <b>${sinal(v)} °C</b>${emOnda.has(d) ? '<br>Dentro de onda de calor' : v >= C.limiar_c ? '<br>Dia quente' : ''}${C.fonte[i] === 1 ? '<br><span style="opacity:.75">Valor preenchido com outra estação</span>' : ''}`; }}),
     xAxis: {type: 'category', data: Array.from({length: 366}, (_, j) => j), axisTick: {show: false}, axisLine: {show: false}, splitLine: {show: false},
@@ -965,10 +1045,31 @@ function calorFaixa() {
              {type: 'custom', data: caixas, silent: true, z: 3, renderItem: (p, api) => {
                const a = api.coord([api.value(0), api.value(2)]), b = api.coord([api.value(1), api.value(2)]), w = api.size([1, 1]);
                return {type: 'rect', shape: {x: a[0] - w[0] / 2 - 1.5, y: a[1] - w[1] / 2 - 1, width: b[0] - a[0] + w[0] + 3, height: w[1] + 2, r: 2},
-                       style: {fill: 'none', stroke: cc.texto, lineWidth: 1.6}}; }}]}), true);
+                       style: {fill: 'none', stroke: cc.texto, lineWidth: 1.6}}; }}]}));
   ch.off('click');
-  ch.on('click', x => { if (x.seriesType === 'heatmap') { S.anoCalor = +x.value[3].slice(0, 4); calorAno(); escreverURL(); anunciar(`Ano ${S.anoCalor}.`); } });
+  ch.on('click', x => { if (x.seriesType === 'heatmap') { const d = x.value[3], k = ondasDe().findIndex(o => o.inicio <= d && o.fim >= d); S.anoCalor = +d.slice(0, 4); escolherOnda(k < 0 ? null : k); } });
   descrever('g-calor-faixa', `Faixas por ano, de ${anoMin()} a ${anoMax()}, com a diferença entre a máxima diária e a média do mês; ${ondasDe().length} ondas de calor, somando ${marcas.length} dias.`);
+}
+// Onda selecionada: o gráfico do ano aproxima o período dela (21 dias para cada lado)
+function vizinhaOnda(passo) {
+  const o = ondasDe();
+  if (S.onda != null) return Math.min(Math.max(S.onda + passo, 0), o.length - 1);
+  if (passo > 0) { const k = o.findIndex(e => +e.inicio.slice(0, 4) >= S.anoCalor); return k < 0 ? o.length - 1 : k; }
+  let k = -1; o.forEach((e, j) => { if (+e.inicio.slice(0, 4) <= S.anoCalor) k = j; }); return Math.max(k, 0);
+}
+function escolherOnda(k) {
+  const o = ondasDe();
+  S.onda = k != null && o[k] ? k : null;
+  if (S.onda != null) S.anoCalor = +o[k].inicio.slice(0, 4);
+  calorAno(); escreverURL();
+  if (S.onda == null) anunciar(`Ano ${S.anoCalor} inteiro.`);
+}
+function rotuloOnda() {
+  const o = ondasDe(), e = o[S.onda];
+  $('onda-txt').innerHTML = !o.length ? 'Nenhuma onda de calor no período.' : e ? `<b>Onda ${S.onda + 1} de ${o.length}</b> · ${dataBR(e.inicio)} a ${dataBR(e.fim)} · ${e.dias} dias · máxima de ${dec(e.tmax_max, 1)} °C` : `${o.length} ondas de calor. Use as setas para aproximar cada uma.`;
+  $('onda-ant').disabled = !o.length || S.onda === 0; $('onda-prox').disabled = !o.length || S.onda === o.length - 1;
+  $('onda-todas').hidden = !e;
+  document.querySelectorAll('#t-ondas [data-onda]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.onda === S.onda));
 }
 function mediaMovel(v, j) { const out = []; for (let i = 0; i < v.length; i++) { let s = 0, n = 0; for (let q = i - j; q <= i + j; q++) if (q >= 0 && q < v.length) { s += v[q]; n++; } out.push(+(s / n).toFixed(2)); } return out; }
 function calorAno() {
@@ -981,24 +1082,30 @@ function calorAno() {
   const tmax = idx.map(i => C.tmax[i]), lim = xs.map(d => +(refDia(d) + C.limiar_c).toFixed(2)), ref = xs.map(d => refDia(d));
   const R = D.series.corrigida.diario;
   const resp = mediaMovel(idx.map(i => R.resp[i]), 3), cardio = mediaMovel(idx.map(i => R.cardio[i]), 3);
+  const escolhida = S.onda == null ? null : ondasDe()[S.onda];
+  let zoom = {start: 0, end: 100};
+  if (escolhida) zoom = {startValue: Math.max(0, xs.indexOf(escolhida.inicio) - 21), endValue: Math.min(xs.length - 1, (xs.includes(escolhida.fim) ? xs.indexOf(escolhida.fim) : xs.length - 1) + 21)};
+  rotuloOnda();
   const eps = C.episodios.filter(e => +e.inicio.slice(0, 4) === a || +e.fim.slice(0, 4) === a);
-  const areas = eps.map(e => [{xAxis: e.inicio < `${a}-01-01` ? xs[0] : e.inicio, itemStyle: {color: e.dias >= C.dias_onda ? k.faixa : k.curto}}, {xAxis: e.fim > `${a}-12-31` ? xs[xs.length - 1] : e.fim}]);
+  const areas = eps.map(e => [{xAxis: e.inicio < `${a}-01-01` ? xs[0] : e.inicio, itemStyle: {color: e.dias >= C.dias_onda ? (e === escolhida ? k.escolhida : k.faixa) : k.curto}}, {xAxis: e.fim > `${a}-12-31` ? xs[xs.length - 1] : e.fim}]);
   const nO = eps.filter(e => e.dias >= C.dias_onda).length;
-  $('lead-calor-ano').textContent = `Temperatura máxima diária (INMET), média das máximas do mês e limiar de +${dec(C.limiar_c, 0)} °C; faixas vermelhas marcam ondas de calor e faixas amarelas, episódios curtos. Internações em média móvel de 7 dias, série corrigida.`;
+  $('lead-calor-ano').textContent = `Temperatura máxima diária (INMET), média das máximas do mês e limiar de +${dec(C.limiar_c, 0)} °C; faixas vermelhas marcam ondas de calor e faixas amarelas, episódios curtos. Internações em média móvel de 7 dias, série corrigida. Para aproximar, use a barra abaixo do gráfico ou Ctrl + rolagem.`;
   $('info-calor-ano').textContent = `${a} · ${nO} onda${nO === 1 ? '' : 's'} de calor · ${eps.length - nO} episódio${eps.length - nO === 1 ? '' : 's'} curto${eps.length - nO === 1 ? '' : 's'}`;
   const card = document.querySelector('[data-grafico="g-calor-ano"]'); if (card) card.dataset.titulo = `Temperatura máxima e internações por dia, ${a}`;
   const ch = grafico('g-calor-ano');
-  ch.setOption(Object.assign(base(), {grid: [{left: 50, right: 14, top: 40, height: '44%'}, {left: 50, right: 14, top: '64%', bottom: 46}],
+  aplicar(ch, Object.assign(base(), {grid: [{left: 50, right: 14, top: 56, height: '37%'}, {left: 50, right: 14, top: '60%', bottom: 70}],
     axisPointer: {link: [{xAxisIndex: 'all'}]},
     legend: {top: 0, left: 0, textStyle: {color: cc.texto2, fontSize: 11}, itemWidth: 16, itemHeight: 8},
     tooltip: Object.assign(base().tooltip, {trigger: 'axis', formatter: ps => { const d = ps[0].axisValue, i = datas.indexOf(d), e = eps.find(x => x.inicio <= d && x.fim >= d);
       return `<b>${dataBR(d)}</b><br>` + ps.map(p => `${p.marker}${p.seriesName}: <b>${p.value == null ? '–' : dec(p.value, p.seriesIndex < 3 ? 1 : 2)}</b>`).join('<br>') +
         `<br><span style="opacity:.8">Internações no dia: respiratórias ${R.resp[i]}, cardiovasculares ${R.cardio[i]}</span>` + (e ? `<br><b>${e.dias >= C.dias_onda ? 'Onda de calor' : 'Episódio curto'}</b> de ${e.dias} dias` : ''); }}),
     xAxis: [eixoX(cc, {type: 'category', data: xs, gridIndex: 0, axisLabel: {show: false}}),
-            eixoX(cc, {type: 'category', data: xs, gridIndex: 1, axisLabel: {color: cc.texto2, formatter: d => d.slice(8) === '01' ? MESES[+d.slice(5, 7) - 1] : '', interval: 0}})],
+            eixoX(cc, {type: 'category', data: xs, gridIndex: 1, axisLabel: {color: cc.texto2, formatter: d => d.slice(8) === '01' ? MESES[+d.slice(5, 7) - 1] : escolhida && /[05]$/.test(d) && d.slice(8) !== '30' ? d.slice(8) : '', interval: 0}})],
     yAxis: [eixoY(cc, {gridIndex: 0, scale: true, axisLabel: {color: cc.texto2, formatter: v => `${v} °C`}}),
             eixoY(cc, {gridIndex: 1, min: 0, name: 'internações/dia', nameTextStyle: {color: cc.texto2, align: 'left', padding: [0, 0, 0, -30]}, axisLabel: {color: cc.texto2, formatter: v => dec(v, v < 10 ? 1 : 0)}})],
-    dataZoom: [{type: 'inside', xAxisIndex: [0, 1]}],
+    dataZoom: [Object.assign({type: 'inside', xAxisIndex: [0, 1], zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false, moveOnMouseMove: false, preventDefaultMouseMove: false}, zoom),
+      Object.assign({type: 'slider', xAxisIndex: [0, 1], height: 20, bottom: 12, showDataShadow: false, brushSelect: false, borderColor: cc.linha, textStyle: {color: cc.texto2}, labelFormatter: (v, d) => d ? dataBR(d).slice(0, 5) : '',
+        fillerColor: escuro() ? 'rgba(143,153,255,.14)' : 'rgba(29,78,216,.08)', handleStyle: {color: cc.cartao, borderColor: cc.forte}}, zoom)],
     series: [
       {name: 'Máxima do dia', type: 'line', data: tmax, symbol: 'none', connectNulls: false, lineStyle: {width: 1.4, color: k.quente}, itemStyle: {color: k.quente},
        markArea: {silent: true, data: areas}},
@@ -1007,19 +1114,19 @@ function calorAno() {
       {name: 'Respiratórias (7 dias)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: resp, symbol: 'none', lineStyle: {width: 1.6, color: cc.resp}, itemStyle: {color: cc.resp},
        markArea: {silent: true, data: areas}},
       {name: 'Cardiovasculares (7 dias)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: cardio, symbol: 'none', lineStyle: {width: 1.6, color: cc.cardio, type: [6, 3]}, itemStyle: {color: cc.cardio}}
-    ]}), true);
+    ]}));
   descrever('g-calor-ano', `Em ${a}: temperatura máxima diária com o limiar de dia quente e as internações respiratórias e cardiovasculares em média móvel de 7 dias; ${nO} onda(s) de calor e ${eps.length - nO} episódio(s) curto(s).`);
 }
 function calorAnos() {
   const C = D.calor, cc = cores(), k = coresCalor(), anos = D.anos.map(String);
   const s = ['amarelo', 'laranja', 'vermelho'].map(n => ({name: NIVEL[n], type: 'bar', stack: 'n', data: anos.map(a => C.por_ano[a][n]),
     itemStyle: {color: k[n], borderColor: cc.cartao, borderWidth: 1}, barMaxWidth: 26, emphasis: {focus: 'series'}}));
-  grafico('g-calor-anos').setOption(Object.assign(base(), {grid: {left: 34, right: 8, top: 44, bottom: 26},
+  aplicar(grafico('g-calor-anos'), Object.assign(base(), {grid: {left: 34, right: 8, top: 44, bottom: 26},
     legend: {top: 0, left: 0, textStyle: {color: cc.texto2, fontSize: 11}, itemWidth: 12, itemHeight: 10},
     tooltip: Object.assign(base().tooltip, {trigger: 'axis', formatter: ps => `<b>${ps[0].axisValue}</b><br>` + ps.map(p => `${p.marker}${p.seriesName}: <b>${p.value}</b>`).join('<br>') + `<br>Dias em onda de calor: ${C.por_ano[ps[0].axisValue].dias_em_onda}`}),
-    xAxis: eixoX(cc, {type: 'category', data: anos}), yAxis: eixoY(cc, {minInterval: 1}), series: s}), true);
+    xAxis: eixoX(cc, {type: 'category', data: anos}), yAxis: eixoY(cc, {minInterval: 1}), series: s}));
   grafico('g-calor-anos').off('click');
-  grafico('g-calor-anos').on('click', p => { S.anoCalor = +p.name; calorAno(); escreverURL(); });
+  grafico('g-calor-anos').on('click', p => { S.anoCalor = +p.name; escolherOnda(null); });
   descrever('g-calor-anos', 'Barras empilhadas com o número de episódios por ano: ' + anos.map(a => `${a}: ${C.por_ano[a].vermelho} onda(s)`).join('; ') + '.');
 }
 function calorTabela() {
@@ -1029,6 +1136,7 @@ function calorTabela() {
     ondas.map(e => [dataBR(e.inicio), dataBR(e.fim), e.dias, dec(e.tmax_max, 1), `${sinal(e.excesso_max)} °C`, oe(e, 'resp'), oe(e, 'cardio')]),
     `Internações da onda até ${C.defasagem_max} dias depois (observadas) e as esperadas pela média diária dos dias não expostos do mesmo mês e ano.`)
     : '<p class="nota">Nenhuma onda de calor de 5 dias ou mais no período.</p>';
+  $('t-ondas').querySelectorAll('tbody th').forEach((th, k) => { th.innerHTML = `<button type="button" class="elo" data-onda="${k}" aria-pressed="${S.onda === k}" aria-label="Aproximar a onda de ${th.textContent}">${th.textContent}</button>`; });
 }
 function calorDefasagem() {
   const C = D.calor, cc = cores(), k = coresCalor();
@@ -1044,7 +1152,7 @@ function calorDefasagem() {
   gs.forEach(g => {
     const L = M[g].lags, cor = g === 'cardiorresp' ? cc.texto : cc[g];
     const maxY = Math.max(1.5, ...L.map(l => l[3])), minY = Math.min(0.67, ...L.map(l => l[2]));
-    grafico('df-' + g).setOption(Object.assign(base(), {grid: {left: 44, right: 10, top: 16, bottom: 40},
+    aplicar(grafico('df-' + g), Object.assign(base(), {grid: {left: 44, right: 10, top: 16, bottom: 40},
       tooltip: Object.assign(base().tooltip, {trigger: 'axis', formatter: ps => { const l = L[ps[0].dataIndex];
         return `<b>Defasagem de ${l[0]} dia${l[0] === 1 ? '' : 's'}</b><br>RR ${dec(l[1], 2)} (IC 95% ${dec(l[2], 2)} a ${dec(l[3], 2)})<br>p ${fp(l[4])} · ${nf.format(l[5])} dias expostos`; }}),
       xAxis: eixoX(cc, {type: 'category', data: L.map(l => String(l[0])), name: 'dias depois da exposição', nameLocation: 'middle', nameGap: 26, nameTextStyle: {color: cc.texto2}}),
@@ -1057,7 +1165,7 @@ function calorDefasagem() {
              {type: 'line', shape: {x1: y[0] - w, y1: y[1], x2: y[0] + w, y2: y[1]}, style: {stroke: cor, lineWidth: 1.4}}]}; }},
         {name: 'RR', type: 'scatter', data: L.map(l => l[1]), symbol: g === 'cardiorresp' ? 'diamond' : SIMBOLO[g], symbolSize: 9, itemStyle: {color: cor}, z: 3,
          markLine: {silent: true, symbol: 'none', label: {show: false}, lineStyle: {color: cc.texto2, type: 'dashed', width: 1}, data: [{yAxis: 1}]}}
-      ]}), true);
+      ]}));
     const a = M[g].acumulado;
     descrever('df-' + g, `${DESF[g]}: razão de taxas por defasagem de 0 a ${C.defasagem_max} dias; acumulada ${dec(a.rr, 2)} (IC 95% ${dec(a.inf, 2)} a ${dec(a.sup, 2)}).`);
   });
@@ -1152,13 +1260,29 @@ function copiar(texto, alvo, ok) {
 }
 
 // ── Eventos ─────────────────────────────────────────────────────────────────
+function irParaBloco(id) {
+  const el = $(id); if (!el) return;
+  const d = el.querySelector(':scope > details'); if (d) d.open = true;
+  el.scrollIntoView({behavior: rolagem()});
+}
+// Índice de Dados e método: marca o bloco que está sendo lido
+function acompanharIndice() {
+  if (!window.IntersectionObserver) return;
+  const elos = new Map([...document.querySelectorAll('.indice a')].map(a => [a.getAttribute('href').slice(1), a])), vis = new Set();
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => e.isIntersecting ? vis.add(e.target.id) : vis.delete(e.target.id));
+    const atual = [...elos.keys()].find(id => vis.has(id));
+    if (atual) elos.forEach((a, id) => id === atual ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  }, {rootMargin: '-80px 0px -55% 0px'});
+  elos.forEach((_, id) => { if ($(id)) io.observe($(id)); });
+}
 function irPara(aba) { if (S.aba === aba) { desenhar(); return; } mostrarAba(aba, true); }
 function ligarEventos() {
   addEventListener('hashchange', () => {
     const antes = S.aba; lerURL();
-    if (S.aba !== antes) mostrarAba(S.aba, true); else desenhar();
-    const h = location.hash.slice(1).split('?')[0];
-    if (h.startsWith('dm-') && $(h)) $(h).scrollIntoView({behavior: MOV.reduzido() ? 'auto' : 'smooth'});
+    const nova = S.aba, h = location.hash.slice(1).split('?')[0];
+    const rolar = () => { if (h.startsWith('dm-')) irParaBloco(h); };
+    if (nova !== antes) { S.aba = antes; mostrarAba(nova, true, rolar); } else { desenhar(); rolar(); }
   });
   const abas = [...document.querySelectorAll('#abas [role=tab]')];
   abas.forEach((t, k) => {
@@ -1173,11 +1297,10 @@ function ligarEventos() {
     });
   });
   document.querySelectorAll('[data-ir]').forEach(a => a.addEventListener('click', e => {
-    e.preventDefault(); mostrarAba('dados', false);
-    requestAnimationFrame(() => $(a.dataset.ir).scrollIntoView({behavior: MOV.reduzido() ? 'auto' : 'smooth'}));
+    e.preventDefault(); mostrarAba('dados', false, () => requestAnimationFrame(() => irParaBloco(a.dataset.ir)));
   }));
   document.querySelectorAll('.indice a').forEach(a => a.addEventListener('click', e => {
-    e.preventDefault(); $(a.getAttribute('href').slice(1)).scrollIntoView({behavior: MOV.reduzido() ? 'auto' : 'smooth'});
+    e.preventDefault(); irParaBloco(a.getAttribute('href').slice(1));
   }));
   $('f-grupos').addEventListener('click', e => {
     const b = e.target.closest('[data-g]'); if (!b) return;
@@ -1193,6 +1316,20 @@ function ligarEventos() {
     desenhar();
     const novo = document.querySelector(`[data-kpi="${g}"]`); if (novo) novo.focus();
   });
+  $('f-estacao').addEventListener('click', e => {
+    const b = e.target.closest('[data-est]'); if (!b) return;
+    const k = +b.dataset.est; S.estacao = S.estacao === k ? null : k;
+    sazonalidade(); escreverURL(); document.querySelector(`[data-est="${k}"]`).focus();
+  });
+  $('f-reta').addEventListener('change', e => { alternarReta(e.target.checked); anunciar(S.reta ? 'Reta de Theil-Sen visível.' : 'Reta de Theil-Sen escondida.'); });
+  // ajuda: cursor e foco pelo CSS; o toque precisa do clique, porque nem todo navegador foca botões
+  const fecharAjudas = menos => document.querySelectorAll('.ajuda.aberta').forEach(b => { if (b !== menos) b.classList.remove('aberta'); });
+  document.addEventListener('click', e => { const b = e.target.closest('.ajuda'); fecharAjudas(b); if (b) b.classList.toggle('aberta'); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; fecharAjudas(); if (document.activeElement.classList.contains('ajuda')) document.activeElement.blur(); });
+  if (window.matchMedia) matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', desenhar);
+  acompanharIndice();
+  // O zoom interno do ECharts cancela a rolagem mesmo sem Ctrl; sem Ctrl, o gráfico não recebe o evento.
+  document.addEventListener('wheel', e => { if (!e.ctrlKey && e.target.closest && e.target.closest('.graf')) e.stopPropagation(); }, {capture: true, passive: true});
   $('f-ini').addEventListener('change', e => { definirPeriodo(e.target.value, S.fim, true); desenhar(); });
   $('f-fim').addEventListener('change', e => { definirPeriodo(S.ini, e.target.value, true); desenhar(); });
   $('f-atalhos').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { definirPeriodo(+b.dataset.a, +b.dataset.b, true); desenhar(); } });
@@ -1240,7 +1377,7 @@ function ligarEventos() {
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-acao]'); if (!b) return;
     const id = b.dataset.alvo, acao = b.dataset.acao;
-    if (acao === 'zoom' && graficos[id]) { graficos[id].dispatchAction({type: 'dataZoom', start: 0, end: 100}); if (id === 'g-mensal') S.zoom = null; anunciar('Zoom restaurado.'); }
+    if (acao === 'zoom' && graficos[id]) { graficos[id].dispatchAction({type: 'dataZoom', start: 0, end: 100}); if (id === 'g-mensal') S.zoom = null; if (id === 'g-calor-ano' && S.onda != null) escolherOnda(null); anunciar('Zoom restaurado.'); }
     if (acao === 'amplia') ampliar(id, b);
     if (acao === 'png' || acao === 'svg') exportar(id === 'g-ampliado' ? 'g-ampliado' : id, acao);
   });
@@ -1250,7 +1387,7 @@ function ligarEventos() {
   $('ampliar').addEventListener('click', e => { if (e.target === $('ampliar')) fecharDialogo(); });
   $('ampliar').addEventListener('keydown', e => { if (e.key === 'Escape' && typeof $('ampliar').close !== 'function') fecharDialogo(); });
   // tema
-  document.querySelectorAll('[data-tema]').forEach(b => b.addEventListener('click', () => { aplicarTema(b.dataset.tema, true); desenhar(); }));
+  document.querySelectorAll('button[data-tema]').forEach(b => b.addEventListener('click', () => { aplicarTema(b.dataset.tema, true); desenhar(); }));
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.tema === 'auto') { aplicarTema('auto'); desenhar(); } });
   let espera;
   addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => { redimensionar(); moverIndicador(); }, 120); });
@@ -1260,6 +1397,7 @@ function ligarEventos() {
 function iniciar() {
   let t = 'auto'; try { t = localStorage.getItem('tema') || 'auto'; } catch (e) { /* sem armazenamento */ }
   aplicarTema(t, false);
+  if (document.startViewTransition) document.documentElement.classList.add('vt');
   fetch('dados.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
     if (j.versao_esquema !== 5) throw new Error('dados.json de versão inesperada');
     D = j;
