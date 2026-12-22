@@ -60,6 +60,11 @@ diarreicas, todas no segundo semestre. Ver [documentacao/METODOLOGIA.md](documen
 - [Licenças](documentacao/LICENCAS.md) · [Uso no artigo (JHI)](documentacao/JHI.md) ·
   [Decisões pendentes](documentacao/DECISOES_PENDENTES.md) · [Registro de alterações](CHANGELOG.md)
 
+## Licenças
+
+Código sob a licença MIT (`LICENSE`); dados derivados sob CC BY 4.0 (`LICENSE-DADOS.md`). Fonte dos
+dados: SIH/SUS, Ministério da Saúde/DATASUS.
+
 ## Como citar
 
 Ver [CITATION.cff](CITATION.cff). Ainda sem DOI.

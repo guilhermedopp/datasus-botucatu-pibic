@@ -7,7 +7,9 @@ authors:
     given-names: "Guilherme de Oliveira Pontes"
 repository-code: "https://github.com/guilhermedopp/datasus-botucatu-pibic"
 url: "https://guilhermedopp.github.io/datasus-botucatu-pibic/"
-license: MIT
+license:
+  - MIT
+  - CC-BY-4.0
 version: "coleta-2026-12-22"
 date-released: "2026-12-22"
 keywords:
