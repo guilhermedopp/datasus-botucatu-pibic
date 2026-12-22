@@ -5,7 +5,12 @@ dependência, Hirsch e Slack, 1984, e correções do teste anual para autocorrel
 Não faz parte do pipeline: precisa de scipy e pymannkendall, que o painel não usa.
     pip install scipy pymannkendall
     python validacao/conferencia_independente.py > validacao/conferencia_independente.txt
+
+Também grava validacao/mk_anual_corrigido.json com o p do Mann-Kendall anual sob cada correção
+para autocorrelação. O painel mostra esses valores só como análise de sensibilidade (decisão 4
+de documentacao/DECISOES_PENDENTES.md), porque com 11 anos as correções discordam muito.
 """
+import json
 import os
 import sys
 
@@ -17,7 +22,10 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RAIZ, "painel"))
 import analise as an  # noqa: E402
 
+corrigido = {"origem": "pymannkendall " + pmk.__version__ + " (validacao/conferencia_independente.py)",
+              "cenario": "série completa 2015-2025", "series": {}}
 for serie in ("corrigida", "original"):
+    corrigido["series"][serie] = {}
     d = an.carregar_serie(os.path.join(RAIZ, "dados", serie))
     t = an.totais_anuais(d)
     m = an.totais_mensais(d)
@@ -52,5 +60,11 @@ for serie in ("corrigida", "original"):
                                           ("pré-branqueamento", pmk.pre_whitening_modification_test),
                                           ("sem tendência + pré-branq.", pmk.trend_free_pre_whitening_modification_test))}
         print("   MK anual, p por correção: " + "; ".join(f"{k} {v:.4f}" for k, v in r.items()))
+        corrigido["series"][serie][g] = {
+            "hamed_rao": round(float(r["Hamed-Rao"]), 4), "yue_wang": round(float(r["Yue-Wang"]), 4),
+            "pre_branqueamento": round(float(r["pré-branqueamento"]), 4),
+            "pre_branqueamento_sem_tendencia": round(float(r["sem tendência + pré-branq."]), 4)}
     print()
+with open(os.path.join(RAIZ, "validacao", "mk_anual_corrigido.json"), "w", encoding="utf-8") as f:
+    json.dump(corrigido, f, ensure_ascii=False, indent=1)
 print("Todas as conferências passaram.")

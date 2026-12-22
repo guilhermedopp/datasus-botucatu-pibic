@@ -21,8 +21,10 @@
    nunca foi enviado ao SIH.
 8. **Testes de tendência.** Com 11 anos, o Mann-Kendall anual tem pouco poder. Os testes supõem
    independência; há autocorrelação positiva entre anos seguidos nas respiratórias e cardiovasculares
-   (≈0,58) e entre meses seguidos. O intervalo de Sen pode ficar estreito demais e o p do teste sazonal
-   original, pequeno demais (ver o teste com dependência).
+   (≈0,58) e entre meses seguidos. O teste sazonal principal leva em conta a dependência entre meses,
+   mas o intervalo de Sen dos totais anuais supõe anos independentes e pode ficar estreito demais. As
+   correções do teste anual para autocorrelação discordam muito com 11 anos e ficam só como sensibilidade.
+   A escolha da análise principal (teste com dependência e Holm) foi feita depois de observar os dados.
 9. **Dias com contagem elevada.** O modelo de Poisson com a média do mês não considera dia da semana,
    sobredispersão nem dependência entre dias; com milhares de dias testados, parte das sinalizações é
    esperada só pelo acaso. Não identifica surtos.

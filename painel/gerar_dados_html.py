@@ -8,7 +8,13 @@ Lê as duas séries (dados/original e dados/corrigida). A principal é a corrigi
 fica no JSON para comparação. A saída é determinística: rodar duas vezes com os mesmos dados
 gera arquivos idênticos (não há data de geração; a versão vem de dados/corrigida/coleta_versao.json).
 
-Esquema do JSON (versão 2):
+Análise principal (desde a versão 3 do esquema, decisão da orientação registrada em
+documentacao/DECISOES_PENDENTES.md): Mann-Kendall anual com Theil-Sen e IC de Sen; Mann-Kendall
+sazonal com dependência entre meses (Hirsch e Slack, 1984) com Theil-Sen sazonal; Holm nos 6 testes
+(3 anuais e 3 sazonais com dependência) da série completa. O Mann-Kendall sazonal supondo meses
+independentes (Hirsch et al., 1982), usado no relatório final, continua no JSON e é mostrado ao lado.
+
+Esquema do JSON (versão 3):
   versao_esquema, versao_dados, data_coleta, ultima_competencia, cobertura_janela, fonte,
   inicio, fim, anos, meses, serie_principal, grupos, cenarios,
   series.<original|corrigida>.diario.<grupo>        contagem por dia (com zeros), desde `inicio`
@@ -16,7 +22,10 @@ Esquema do JSON (versão 2):
   series.<serie>.estatisticas.<cenario>.<grupo>      análises principais e complementares
   series.<serie>.elevados.<grupo>                    dias com contagem elevada (Poisson)
   series.<serie>.diagnostico_elevados.<grupo>        sinalizações esperadas ao acaso, dispersão
-  series.<serie>.holm                                p ajustado por Holm (complementar)
+  series.<serie>.holm                                p ajustado por Holm: <g>_anual e <g>_sazonal
+                                                     (sazonal = com dependência), série completa
+  mk_anual_corrigido                                 p do MK anual com correções para
+                                                     autocorrelação (sensibilidade; de validacao/)
   comparacao                                         original x corrigida
 """
 import argparse
@@ -71,13 +80,13 @@ def estatisticas(an, sub):
         out[g] = {
             "anos": [int(a) for a in anual.index],
             "totais": [int(v) for v in x],
-            # análise principal (a mesma do relatório final e do painel até 898008d)
+            # análise principal: mk (anual), mk_sazonal_dependencia (sazonal) e theil_sen_ic.
+            # mk_sazonal (meses independentes) é a do relatório final, mostrada ao lado
             "mk": {"n": mk["n"], "S": r(mk["S"], 0), "tau": r(mk["tau"]), "z": r(mk["Z"]),
                    "p": rp(mk["p"]), "theil_sen": r(mk["theil_sen"], 2),
                    "intercepto": r(mk["intercepto"], 2)},
             "mk_sazonal": {"S": r(saz["S"], 0), "z": r(saz["Z"]), "p": rp(saz["p"]),
                            "theil_sen": r(saz["theil_sen"], 2)},
-            # complementares
             "theil_sen_ic": {"inf": r(ic["ic_inf"], 2), "sup": r(ic["ic_sup"], 2), "nivel": 0.95},
             "mk_sazonal_dependencia": {"z": r(dep["Z"]), "p": rp(dep["p"]),
                                        "var_S": r(dep["var_S"], 1),
@@ -110,7 +119,10 @@ def gerar(an, raiz):
     d = series["corrigida"]
     anos = sorted(d.index.year.unique().tolist())
     saida = {
-        "versao_esquema": 2,
+        "versao_esquema": 3,
+        "analise_principal": {"anual": "mk", "sazonal": "mk_sazonal_dependencia",
+                              "relatorio_final_sazonal": "mk_sazonal",
+                              "holm": "6 testes da série completa: 3 anuais e 3 sazonais com dependência"},
         "versao_dados": versao["versao"],
         "data_coleta": versao["data_da_coleta"][:10],
         "ultima_competencia": versao["ultima_competencia"],
@@ -137,7 +149,7 @@ def gerar(an, raiz):
         familia = {}
         for g in GRUPOS:
             familia[f"{g}_anual"] = est["completa"][g]["mk"]["p"]
-            familia[f"{g}_sazonal"] = est["completa"][g]["mk_sazonal"]["p"]
+            familia[f"{g}_sazonal"] = est["completa"][g]["mk_sazonal_dependencia"]["p"]
         holm = {k: rp(v) for k, v in an.holm(familia).items()}
         elevados, diag = {}, {}
         for g in GRUPOS:
@@ -159,6 +171,10 @@ def gerar(an, raiz):
             "diagnostico_elevados": diag,
         }
 
+    arq = os.path.join(raiz, "validacao", "mk_anual_corrigido.json")
+    if os.path.exists(arq):
+        with open(arq, encoding="utf-8") as f:
+            saida["mk_anual_corrigido"] = json.load(f)
     comp = an.comparar_series(series["original"], d)
     po = an.perfil_sazonal(series["original"].reindex(d.index).fillna(0))
     pc = an.perfil_sazonal(d)
@@ -233,20 +249,20 @@ def exportar(saida, series, an, pasta):
                     [s, c, periodo, g, "Mann-Kendall anual", "principal", e["mk"]["n"], e["mk"]["S"],
                      e["mk"]["tau"], e["mk"]["z"], e["mk"]["p"], h_a, e["mk"]["theil_sen"],
                      e["theil_sen_ic"]["inf"], e["theil_sen_ic"]["sup"], "internações/ano"],
-                    [s, c, periodo, g, "Mann-Kendall sazonal (Hirsch et al., 1982)", "principal",
-                     len(e["anos"]) * 12, e["mk_sazonal"]["S"], None, e["mk_sazonal"]["z"],
-                     e["mk_sazonal"]["p"], h_s, e["mk_sazonal"]["theil_sen"],
-                     e["theil_sen_sazonal_ic"]["inf"], e["theil_sen_sazonal_ic"]["sup"],
-                     "internações/mês, por ano"],
                     [s, c, periodo, g, "Mann-Kendall sazonal com dependência (Hirsch e Slack, 1984)",
-                     "complementar", len(e["anos"]) * 12, e["mk_sazonal"]["S"], None,
-                     e["mk_sazonal_dependencia"]["z"], e["mk_sazonal_dependencia"]["p"], None,
+                     "principal", len(e["anos"]) * 12, e["mk_sazonal"]["S"], None,
+                     e["mk_sazonal_dependencia"]["z"], e["mk_sazonal_dependencia"]["p"], h_s,
                      e["mk_sazonal"]["theil_sen"], e["theil_sen_sazonal_ic_dependencia"]["inf"],
                      e["theil_sen_sazonal_ic_dependencia"]["sup"], "internações/mês, por ano"],
+                    [s, c, periodo, g, "Mann-Kendall sazonal supondo meses independentes (Hirsch et al., 1982)",
+                     "relatório final", len(e["anos"]) * 12, e["mk_sazonal"]["S"], None,
+                     e["mk_sazonal"]["z"], e["mk_sazonal"]["p"], None, e["mk_sazonal"]["theil_sen"],
+                     e["theil_sen_sazonal_ic"]["inf"], e["theil_sen_sazonal_ic"]["sup"],
+                     "internações/mês, por ano"],
                 ]
     escrever_csv(os.path.join(pasta, "estatisticas.csv"),
                  ["serie", "cenario", "periodo", "grupo", "teste", "tipo", "n", "S", "tau", "z", "p",
-                  "p_holm_complementar", "theil_sen", "ic95_inf", "ic95_sup", "unidade_inclinacao"],
+                  "p_holm", "theil_sen", "ic95_inf", "ic95_sup", "unidade_inclinacao"],
                  linhas)
     linhas = []
     co = an.comparar_series(series["original"], series["corrigida"])
@@ -273,8 +289,10 @@ def exportar(saida, series, an, pasta):
             "sazonalidade.csv": "média de internações por dia em cada mês do ano (com zeros), "
                                 "mínimo e máximo das médias anuais e seus anos; e a média só dos "
                                 "dias com internação, como no relatório final",
-            "estatisticas.csv": "Mann-Kendall, Theil-Sen e intervalos; tipo = principal ou "
-                                "complementar; p_holm_complementar só na série completa",
+            "estatisticas.csv": "Mann-Kendall, Theil-Sen e intervalos; tipo = principal (anual e "
+                                "sazonal com dependência) ou relatório final (sazonal supondo "
+                                "meses independentes); p_holm só na série completa, nos 6 testes "
+                                "principais",
             "comparacao_extratores.csv": "total por mês nas duas séries e a diferença",
         },
     }

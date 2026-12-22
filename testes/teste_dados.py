@@ -170,6 +170,9 @@ def teste_estatisticas_complementares():
     dep = an.mann_kendall_sazonal_dependencia(m["resp"])
     assert round(dep["p"], 4) == 0.0094 and dep["var_S"] > dep["var_S_independente"]
     assert round(an.mann_kendall_sazonal_dependencia(m["cardio"])["p"], 3) == 0.088
+    # família principal do Holm: 3 anuais + 3 sazonais com dependência (série completa)
+    H = json_painel()["series"]["corrigida"]["holm"]
+    assert H["resp_sazonal"] == 0.0565 and H["resp_anual"] == 0.4339 and H["cardio_sazonal"] == 0.4339
     # Holm: nunca menor que o p original, e monótono
     h = an.holm({"a": 0.01, "b": 0.04, "c": 0.03})
     assert h == {"a": 0.03, "c": 0.06, "b": 0.06}
@@ -185,7 +188,7 @@ def teste_estatisticas_complementares():
 # ── JSON e exportações ─────────────────────────────────────────────────────────
 def teste_formato_do_json():
     j = json_painel()
-    assert j["versao_esquema"] == 2 and j["serie_principal"] == "corrigida"
+    assert j["versao_esquema"] == 3 and j["serie_principal"] == "corrigida"
     assert j["versao_dados"] == "coleta-2026-12-22" and j["ultima_competencia"] == "2026-10"
     assert j["cobertura_janela"]["2025"] == 10 and j["cobertura_janela"]["2024"] == 12
     assert len(j["meses"]) == 132 and j["anos"] == list(range(2015, 2026))

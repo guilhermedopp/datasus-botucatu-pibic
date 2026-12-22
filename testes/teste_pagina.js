@@ -162,7 +162,7 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   clicar(d, doc.querySelector('#f-mapa [data-m="cardio"]')); await espera(80);
   ok(/Cardiovasculares/.test(txt(d, '#info-mapa')), 'troca do grupo do mapa');
   clicar(d, doc.getElementById('aba-tendencias')); await espera(150);
-  ok(/Análise principal/.test(txt(d, '#t-mk')) && /complementares/.test(txt(d, '#t-comp')) && /Sem 2025/.test(txt(d, '#t-sens')), 'tendências separam principal, complementar e sensibilidade');
+  ok(/Análise principal/.test(txt(d, '#t-mk')) && /sensibilidade do teste anual/.test(txt(d, '#t-comp')) && /Holm/.test(txt(d, '#t-mk')) && /Sem 2025/.test(txt(d, '#t-sens')), 'tendências separam principal, complementar e sensibilidade');
   ok(/0,58/.test(txt(d, '#nota-comp')) && /estreito demais/.test(txt(d, '#nota-comp')), 'ressalva do IC com a autocorrelação');
   ok(!doc.querySelector('#tendencias .sig, #tendencias .positivo, #tendencias .negativo'), 'sem cores de significância');
   ok(/não testa se existe sazonalidade/.test(txt(d, '#tendencias')), 'explica o que o MK sazonal testa');

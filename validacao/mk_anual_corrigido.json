@@ -1,0 +1,46 @@
+{
+ "origem": "pymannkendall 1.4.3 (validacao/conferencia_independente.py)",
+ "cenario": "série completa 2015-2025",
+ "series": {
+  "corrigida": {
+   "resp": {
+    "hamed_rao": 0.0247,
+    "yue_wang": 0.0005,
+    "pre_branqueamento": 0.4743,
+    "pre_branqueamento_sem_tendencia": 0.2105
+   },
+   "cardio": {
+    "hamed_rao": 0.3502,
+    "yue_wang": 0.1345,
+    "pre_branqueamento": 0.2105,
+    "pre_branqueamento_sem_tendencia": 0.2105
+   },
+   "diarreicas": {
+    "hamed_rao": 0.9378,
+    "yue_wang": 0.8983,
+    "pre_branqueamento": 0.4743,
+    "pre_branqueamento_sem_tendencia": 0.4743
+   }
+  },
+  "original": {
+   "resp": {
+    "hamed_rao": 0.0259,
+    "yue_wang": 0.0007,
+    "pre_branqueamento": 0.4743,
+    "pre_branqueamento_sem_tendencia": 0.1074
+   },
+   "cardio": {
+    "hamed_rao": 0.5334,
+    "yue_wang": 0.3143,
+    "pre_branqueamento": 0.1524,
+    "pre_branqueamento_sem_tendencia": 0.1074
+   },
+   "diarreicas": {
+    "hamed_rao": 0.8148,
+    "yue_wang": 0.7052,
+    "pre_branqueamento": 0.4743,
+    "pre_branqueamento_sem_tendencia": 0.3711
+   }
+  }
+ }
+}

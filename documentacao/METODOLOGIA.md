@@ -51,37 +51,52 @@ cardiovasculares: 601 em dezembro, 312 em novembro, 248 em outubro, 100 em setem
 corrigida tem menos internações que a original. A diferença é recuperação de registros, não variação
 temporal das internações. Fonte: `docs/exportacoes/comparacao_extratores.csv`.
 
-## 4. Análises principais (mantidas do relatório final)
+## 4. Análise principal
+
+Decisão registrada em 22/12/2026 (`documentacao/DECISOES_PENDENTES.md`), numa revisão do método feita
+**depois de observar os dados**. Até a versão `31ef47a` a análise principal era a do relatório final
+(Mann-Kendall sazonal supondo meses independentes, sem ajuste para testes múltiplos).
 
 - **Perfil sazonal descritivo:** média de internações por dia em cada mês do ano, com zeros; faixa entre
   a menor e a maior média mensal dos anos. Não há teste de presença de sazonalidade.
 - **Mann-Kendall anual** sobre os totais anuais, com correção de empates e correção de continuidade;
   tau = S / [n(n−1)/2]; p bicaudal pela aproximação normal.
-- **Inclinação de Theil-Sen** (mediana das inclinações entre pares) e intercepto de Conover.
-- **Mann-Kendall sazonal** (Hirsch, Slack e Smith, 1982) sobre os totais mensais: soma dos S de cada
-  mês, variância supondo meses independentes; inclinação sazonal de Theil-Sen em internações por mês, por ano.
+- **Inclinação de Theil-Sen** (mediana das inclinações entre pares) e intercepto de Conover, com
+  **intervalo de confiança de 95% pelo método de Sen (1968)**. O intervalo supõe anos independentes; há
+  correlação de ≈0,58 entre anos seguidos nas respiratórias e cardiovasculares, então ele pode estar
+  estreito demais. A ressalva acompanha o intervalo no painel e deve acompanhá-lo no artigo.
+- **Mann-Kendall sazonal com dependência entre meses** (Hirsch e Slack, 1984) sobre os totais mensais:
+  soma dos S de cada mês, variância com as covariâncias entre os meses estimadas pelos postos; inclinação
+  sazonal de Theil-Sen em internações por mês, por ano, com intervalo que usa a mesma variância.
+- **Ajuste de Holm** na família de 6 testes da série completa: 3 Mann-Kendall anuais e 3 sazonais com
+  dependência.
+- **Ao lado, para comparação com o relatório final:** Mann-Kendall sazonal supondo meses independentes
+  (Hirsch, Slack e Smith, 1982).
 - **Dias com contagem elevada:** para cada dia, limiar de Poisson com média igual à média diária do mesmo
-  mês e ano; sinaliza contagem ≥ menor k com P(X ≥ k) ≤ 0,01.
+  mês e ano; sinaliza contagem ≥ menor k com P(X ≥ k) ≤ 0,01. Recurso visual do painel, não resultado.
 
-## 5. Análises complementares (22/12/2026; ainda não adotadas como principais)
+Resultados da série corrigida completa (`docs/exportacoes/estatisticas.csv`):
+
+| Grupo | MK anual p (Holm) | Theil-Sen anual (IC 95%) | MK sazonal com dependência p (Holm) | Sazonal supondo independência p |
+|---|---|---|---|---|
+| Respiratórias | 0,087 (0,434) | 59,9 (−28,0 a 99,9)/ano | 0,0094 (0,057) | 6,6 × 10⁻¹¹ |
+| Cardiovasculares | 0,350 (1) | 8,0 (−5,8 a 30,5)/ano | 0,088 (0,434) | 0,0059 |
+| Diarreicas | 0,938 (1) | 0,1 (−4,0 a 3,5)/ano | 0,781 (1) | 0,644 |
+
+## 5. Outras análises
 
 Implementadas em `painel/analise.py` e conferidas contra `scipy.stats.theilslopes` e `pymannkendall`
 (`validacao/conferencia_independente.py`):
 
 - **Autocorrelação:** lag 1 dos totais anuais (com o limite aproximado ±1,96/√n) e correlação de Pearson
   entre anos seguidos; autocorrelação dos resíduos mensais depois de tirar a média de cada mês.
-- **Intervalo de confiança de 95% de Theil-Sen** pelo método de Sen (1968). Supõe observações
-  independentes; com autocorrelação positiva pode ficar estreito demais.
-- **Mann-Kendall sazonal com dependência entre meses** (Hirsch e Slack, 1984): mesmo S, variância com as
-  covariâncias entre os meses estimadas pelos postos.
-- **Ajuste de Holm** da família de 6 testes principais da série completa (3 anuais e 3 sazonais).
+- **Mann-Kendall anual com correções para autocorrelação** (Hamed e Rao; Yue e Wang; pré-branqueamento),
+  calculadas com `pymannkendall` em `validacao/` e gravadas em `validacao/mk_anual_corrigido.json`. Com
+  11 anos elas discordam muito entre si (respiratórias: p 0,025, 0,0005 e 0,47), então ficam **só como
+  análise de sensibilidade**, sem entrar no resultado.
 - **Diagnóstico dos dias com contagem elevada:** número de dias que o modelo sinalizaria só pelo acaso
   (soma de P(X ≥ limiar) em todos os dias) e razão variância/média dentro de cada mês.
 - **Sensibilidade:** sem 2020–2021, sem 2025, e série original × corrigida.
-
-Essas análises foram acrescentadas depois de observar os dados, a partir de uma revisão do método; não
-foram planejadas antes da análise. Resultados em `docs/exportacoes/estatisticas.csv` e no
-`validacao/conferencia_independente.txt`.
 
 ## 6. Recortes
 

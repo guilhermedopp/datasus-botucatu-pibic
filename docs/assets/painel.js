@@ -784,7 +784,7 @@ function zeros(anos) {
 // ── Tendências ──────────────────────────────────────────────────────────────
 function tendencias() {
   const c = cores(), gs = sel();
-  $('lead-tend').textContent = `Totais anuais (${rotCenario()}, série ${S.serie}) e reta de Theil-Sen tracejada. Os testes usam a série completa ou o cenário de sensibilidade marcado nos filtros, não o período selecionado. A análise principal é a do relatório final; as complementares estão separadas até decisão da orientação.`;
+  $('lead-tend').textContent = `Totais anuais (${rotCenario()}, série ${S.serie}) e reta de Theil-Sen tracejada. Os testes usam a série completa ou o cenário de sensibilidade marcado nos filtros, não o período selecionado. Análise principal: Mann-Kendall anual e Mann-Kendall sazonal com dependência entre meses, com ajuste de Holm nos 6 testes; o sazonal supondo meses independentes, usado no relatório final, aparece ao lado.`;
   if (!gs.length) { vazio('g-tend'); $('t-mk').innerHTML = $('t-comp').innerHTML = $('t-sens').innerHTML = ''; return; }
   if ($('g-tend').children.length !== gs.length || gs.some(g => !$('td-' + g)))
     $('g-tend').innerHTML = gs.map(g => `<div class="cartao" data-grafico="td-${g}" data-titulo="Tendência anual · ${NOME[g]}">
@@ -794,8 +794,8 @@ function tendencias() {
     const e = est()[g], mk = e.mk;
     $('tn-' + g).innerHTML = `<div><small>Inclinação de Theil-Sen</small><b class="num">${sinal(mk.theil_sen)}/ano</b><small>IC 95% ${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}<sup>*</sup></small></div>
       <div><small>Mann-Kendall anual</small><b class="num">p ${fp(mk.p)}</b><small>tau ${dec(mk.tau, 3)} · ${mk.n} anos</small></div>
-      <div><small>Mann-Kendall sazonal</small><b class="num">p ${fp(e.mk_sazonal.p)}</b><small>${sinal(e.mk_sazonal.theil_sen)} internações/mês por ano</small></div>
-      <div><small>Sazonal com dependência <span class="selo comp">complementar</span></small><b class="num">p ${fp(e.mk_sazonal_dependencia.p)}</b><small>Hirsch e Slack (1984)</small></div>`;
+      <div><small>Mann-Kendall sazonal com dependência</small><b class="num">p ${fp(e.mk_sazonal_dependencia.p)}</b><small>${sinal(e.mk_sazonal.theil_sen)} internações/mês por ano</small></div>
+      <div><small>Ajustado por Holm${S.semCovid ? '' : ' (6 testes)'}</small><b class="num">${S.semCovid ? '–' : `anual ${fp(SR().holm[g + '_anual'])}`}</b><small>${S.semCovid ? 'só na série completa' : `sazonal ${fp(SR().holm[g + '_sazonal'])}`}</small></div>`;
     grafico('td-' + g).setOption(Object.assign(base(), {grid: {left: 46, right: 10, top: 26, bottom: 26},
       legend: {top: 0, right: 0, textStyle: {color: c.texto2, fontSize: 11}, itemWidth: 18, itemHeight: 8},
       tooltip: Object.assign(base().tooltip, {trigger: 'axis', valueFormatter: v => v == null ? '–' : nf.format(Math.round(v))}),
@@ -806,24 +806,31 @@ function tendencias() {
       ]}), true);
     descrever('td-' + g, `${NOME[g]}: totais anuais de ${e.anos[0]} a ${e.anos[e.anos.length - 1]} e reta de Theil-Sen com inclinação de ${dec(mk.theil_sen)} internações por ano; Mann-Kendall anual p ${fp(mk.p)}.`);
   });
-  const H = SR().holm;
-  $('t-mk').innerHTML = tabelaHTML(['Doença', 'Teste', 'Período', 'Tau', 'Valor-p', 'Inclinação de Theil-Sen'],
+  const H = SR().holm, semH = S.semCovid, MC = D.mk_anual_corrigido;
+  $('t-mk').innerHTML = tabelaHTML(['Doença', 'Teste', 'Período', 'Tau', 'Valor-p', 'p ajustado (Holm)', 'Inclinação de Theil-Sen (IC 95%)'],
     gs.flatMap(g => { const e = est()[g]; return [
-      [NOME[g], `Mann-Kendall anual (n = ${e.mk.n} anos)`, rotCenario(), dec(e.mk.tau, 3), fp(e.mk.p), `${dec(e.mk.theil_sen)} internações/ano`],
-      ['', 'Mann-Kendall sazonal (Hirsch et al., 1982)', rotCenario(), '–', fp(e.mk_sazonal.p), `${dec(e.mk_sazonal.theil_sen, 2)} internações/mês, por ano`]]; }),
+      [NOME[g], `Mann-Kendall anual (n = ${e.mk.n} anos)`, rotCenario(), dec(e.mk.tau, 3), fp(e.mk.p), semH ? '–' : fp(H[g + '_anual']),
+        `${dec(e.mk.theil_sen)} (${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)})* internações/ano`],
+      ['', 'Mann-Kendall sazonal com dependência (Hirsch e Slack, 1984)', rotCenario(), '–', fp(e.mk_sazonal_dependencia.p), semH ? '–' : fp(H[g + '_sazonal']),
+        `${dec(e.mk_sazonal.theil_sen, 2)} (${dec(e.theil_sen_sazonal_ic_dependencia.inf, 2)} a ${dec(e.theil_sen_sazonal_ic_dependencia.sup, 2)}) internações/mês, por ano`],
+      ['', 'Sazonal supondo meses independentes (Hirsch et al., 1982; relatório final)', rotCenario(), '–', fp(e.mk_sazonal.p), '–',
+        `${dec(e.mk_sazonal.theil_sen, 2)} (${dec(e.theil_sen_sazonal_ic.inf, 2)} a ${dec(e.theil_sen_sazonal_ic.sup, 2)}) internações/mês, por ano`]]; }),
     `Análise principal <span class="selo">série ${S.serie}</span>`, true);
-  $('t-comp').innerHTML = tabelaHTML(['Doença', 'IC 95% Theil-Sen anual*', 'Correlação entre anos seguidos', 'Autocorrelação dos resíduos mensais (lag 1)', 'MK sazonal com dependência: p', 'IC 95% Theil-Sen sazonal com dependência', ...(S.semCovid ? [] : ['Holm (6 testes): anual; sazonal'])],
-    gs.map(g => { const e = est()[g]; return [NOME[g], `${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}`, dec(e.autocorrelacao_anual.pearson_anos_seguidos, 2),
-      dec(e.autocorrelacao_mensal.lag1, 2), fp(e.mk_sazonal_dependencia.p), `${dec(e.theil_sen_sazonal_ic_dependencia.inf, 2)} a ${dec(e.theil_sen_sazonal_ic_dependencia.sup, 2)}`,
-      ...(S.semCovid ? [] : [`${fp(H[g + '_anual'])}; ${fp(H[g + '_sazonal'])}`])]; }),
-    `Análises complementares <span class="selo comp">não adotadas como principais</span> <span class="selo">${rotCenario()}</span>`, true);
+  const temMC = MC && !S.semCovid && MC.series[S.serie];
+  $('t-comp').innerHTML = tabelaHTML(['Doença', 'Correlação entre anos seguidos', 'Autocorrelação dos resíduos mensais (lag 1)',
+      ...(temMC ? ['MK anual corrigido: Hamed-Rao', 'Yue-Wang', 'Pré-branqueamento'] : [])],
+    gs.map(g => { const e = est()[g], m = temMC ? MC.series[S.serie][g] : null; return [NOME[g], dec(e.autocorrelacao_anual.pearson_anos_seguidos, 2),
+      dec(e.autocorrelacao_mensal.lag1, 2), ...(m ? [fp(m.hamed_rao), fp(m.yue_wang), fp(m.pre_branqueamento)] : [])]; }),
+    `Autocorrelação e sensibilidade do teste anual <span class="selo comp">não usadas como resultado</span> <span class="selo">${rotCenario()}</span>`, true);
   $('nota-comp').innerHTML = `* O intervalo de Sen supõe anos independentes. Na série corrigida completa, a correlação entre anos seguidos é de ${dec(D.series.corrigida.estatisticas.completa.resp.autocorrelacao_anual.pearson_anos_seguidos, 2)} nas respiratórias e
     ${dec(D.series.corrigida.estatisticas.completa.cardio.autocorrelacao_anual.pearson_anos_seguidos, 2)} nas cardiovasculares, então o intervalo pode estar estreito demais; com 11 anos essa correlação também é muito incerta (limite aproximado de ±${dec(D.series.corrigida.estatisticas.completa.resp.autocorrelacao_anual.limite_95, 2)}).
-    O teste sazonal com dependência inclui a correlação entre os meses, que é alta nos resíduos mensais. O Holm ajusta os 6 testes principais da série completa (3 anuais e 3 sazonais).
-    Estas análises foram acrescentadas depois de observar os dados, numa revisão do método.`;
+    O teste sazonal principal inclui a correlação entre os meses, que é alta nos resíduos mensais; o intervalo sazonal da tabela principal também.
+    O Holm ajusta os 6 testes principais da série completa (3 anuais e 3 sazonais com dependência).
+    As correções do Mann-Kendall anual para autocorrelação (calculadas com pymannkendall em <code>validacao/</code>) discordam muito entre si com 11 anos, por isso ficam só como sensibilidade.
+    A escolha do teste sazonal com dependência e do Holm como análise principal foi feita depois de observar os dados, numa revisão do método.`;
   const cen = SR().estatisticas, outra = S.serie === 'corrigida' ? 'original' : 'corrigida';
-  const linha = (g, e, rot, nome) => [nome, rot, `${dec(e.mk.theil_sen)} (${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)})`, fp(e.mk.p), fp(e.mk_sazonal.p), fp(e.mk_sazonal_dependencia.p)];
-  $('t-sens').innerHTML = tabelaHTML(['Doença', 'Cenário', 'Theil-Sen anual (IC 95%)', 'p anual', 'p sazonal', 'p sazonal com dependência'],
+  const linha = (g, e, rot, nome) => [nome, rot, `${dec(e.mk.theil_sen)} (${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)})`, fp(e.mk.p), fp(e.mk_sazonal_dependencia.p), fp(e.mk_sazonal.p)];
+  $('t-sens').innerHTML = tabelaHTML(['Doença', 'Cenário', 'Theil-Sen anual (IC 95%)', 'p anual', 'p sazonal com dependência', 'p sazonal supondo independência'],
     gs.flatMap(g => [linha(g, cen.completa[g], 'Série completa (principal)', NOME[g]), linha(g, cen.sem_2020_2021[g], 'Sem 2020–2021', ''),
       linha(g, cen.sem_2025[g], 'Sem 2025', ''), linha(g, D.series[outra].estatisticas.completa[g], `Série ${outra}, completa`, '')]),
     `Análises de sensibilidade <span class="selo">série ${S.serie}</span>`, true);
@@ -842,7 +849,7 @@ const EXPORTACOES = [
   ['internacoes_mensais.csv', 'Total por mês'],
   ['internacoes_anuais.csv', 'Total por ano'],
   ['sazonalidade.csv', 'Média de internações por dia em cada mês do ano, mínimo, máximo e anos, com e sem zeros, por cenário'],
-  ['estatisticas.csv', 'Mann-Kendall, Theil-Sen e intervalos, principais e complementares, por cenário'],
+  ['estatisticas.csv', 'Mann-Kendall, Theil-Sen, intervalos e Holm, principais e do relatório final, por cenário'],
   ['comparacao_extratores.csv', 'Total por mês nas versões original e corrigida e a diferença'],
   ['metadados.json', 'Versão, data da coleta, fonte, período, unidade e descrição de cada arquivo'],
 ];
@@ -864,7 +871,7 @@ function dadosMetodo() {
   $('disponiveis').innerHTML = `<ul>
     <li><b>Série corrigida</b> (principal), versão ${esc(D.versao_dados)}: contagem diária de ${dataBR(D.inicio)} a ${dataBR(D.fim)} nos três grupos, com zeros.</li>
     <li><b>Série original</b>, do extrator do relatório final, só para comparação.</li>
-    <li><b>Resultados estatísticos</b> das análises principais, complementares e de sensibilidade (cenários: série completa, sem 2020–2021, sem 2025).</li>
+    <li><b>Resultados estatísticos</b> das análises principais, da sazonal supondo independência (relatório final) e de sensibilidade (cenários: série completa, sem 2020–2021, sem 2025).</li>
     <li><b>Registro da coleta:</b> arquivos RD lidos, ausentes (${D.arquivos_ausentes.map(esc).join(', ') || 'nenhum'}) e cobertura da janela posterior de cada ano, em
       <a href="${REPO}/blob/main/dados/corrigida/coleta_versao.json">coleta_versao.json</a>.</li>
     <li>Os dados publicados são agregados por dia, sem identificação de pacientes.</li></ul>`;
@@ -1001,7 +1008,7 @@ function iniciar() {
   let t = 'auto'; try { t = localStorage.getItem('tema') || 'auto'; } catch (e) { /* sem armazenamento */ }
   aplicarTema(t, false);
   fetch('dados.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
-    if (j.versao_esquema !== 2) throw new Error('dados.json de versão inesperada');
+    if (j.versao_esquema !== 3) throw new Error('dados.json de versão inesperada');
     D = j;
     datas = Calc.datas(D.inicio, D.series.corrigida.diario.resp.length);
     S.ini = anoMin(); S.fim = anoMax(); S.ano = anoMax();

@@ -15,7 +15,7 @@
   })();
 </script>
 <link rel="preload" href="assets/vendor/fontes/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/painel.css?v=3">
+<link rel="stylesheet" href="assets/painel.css?v=4">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -197,7 +197,7 @@
         <li><b>Mann-Kendall</b>Verifica se os valores tendem a subir ou descer ao longo do tempo, sem supor uma reta. Usa só a ordem dos valores.</li>
         <li><b>Tau</b>Vai de −1 a 1: proporção de pares de anos que sobem menos a dos que descem. Perto de 0, sem direção clara.</li>
         <li><b>Valor-p</b>Probabilidade de uma tendência tão forte aparecer se não houvesse tendência e as observações fossem independentes. Não é a probabilidade de a tendência existir. Com 11 anos o teste anual tem pouco poder: p acima de 0,05 não prova ausência de tendência.</li>
-        <li><b>Mann-Kendall sazonal</b>Compara cada mês só com o mesmo mês dos outros anos e soma os resultados. Avalia tendência levando em conta o ciclo sazonal; não testa se existe sazonalidade.</li>
+        <li><b>Mann-Kendall sazonal</b>Compara cada mês só com o mesmo mês dos outros anos e soma os resultados. Avalia tendência levando em conta o ciclo sazonal; não testa se existe sazonalidade. A versão com dependência (Hirsch e Slack) leva em conta que meses vizinhos se parecem, o que dá p maiores e mais honestos quando há autocorrelação.</li>
         <li><b>Inclinação de Theil-Sen</b>Mediana das inclinações entre todos os pares de anos, em internações por ano (no sazonal, por mês, a cada ano). É a reta tracejada.</li>
         <li><b>Intervalo de confiança (95%)</b>Faixa de inclinações compatíveis com os dados pelo método de Sen. Supõe anos independentes; com autocorrelação positiva pode ficar estreito demais.</li>
         <li><b>Autocorrelação</b>Semelhança entre um valor e o seguinte. Quando é positiva, os testes que supõem independência tendem a dar p menor e intervalos mais estreitos do que deveriam.</li>
@@ -251,8 +251,8 @@
           <li><b>Grupos:</b> J00–J99 (respiratórias), I00–I99 (cardiovasculares), A00–A09 (diarreicas e infecciosas intestinais).</li>
           <li><b>Exclusões:</b> AIH de continuação de longa permanência (<code>IDENT = 5</code>) e AIH repetida (mesmo <code>N_AIH</code>); na coleta de referência nenhuma foi encontrada.</li>
           <li><b>Sazonalidade:</b> descritiva (média de internações por dia em cada mês, com zeros); não há teste da presença de sazonalidade.</li>
-          <li><b>Tendência (análise principal):</b> Mann-Kendall com correção de empates e inclinação de Theil-Sen sobre os totais anuais; Mann-Kendall sazonal (Hirsch et al., 1982) sobre os totais mensais.</li>
-          <li><b>Análises complementares</b> (acrescentadas depois de observar os dados, em revisão do método, e ainda não adotadas como principais): autocorrelação, Mann-Kendall sazonal com dependência entre meses (Hirsch e Slack, 1984), intervalos de Sen, ajuste de Holm e diagnóstico das sinalizações de Poisson.</li>
+          <li><b>Tendência (análise principal):</b> Mann-Kendall com correção de empates e inclinação de Theil-Sen (com intervalo de Sen) sobre os totais anuais; Mann-Kendall sazonal com dependência entre meses (Hirsch e Slack, 1984) sobre os totais mensais; ajuste de Holm nos 6 testes da série completa. Esta escolha foi feita numa revisão do método, depois de observar os dados.</li>
+          <li><b>Relatório final e sensibilidade:</b> o Mann-Kendall sazonal supondo meses independentes (Hirsch et al., 1982), usado no relatório final, aparece ao lado. As correções do Mann-Kendall anual para autocorrelação ficam só como sensibilidade, porque discordam muito entre si com 11 anos. A autocorrelação e o diagnóstico das sinalizações de Poisson também são mostrados.</li>
           <li><b>Sensibilidade:</b> sem 2020–2021, sem 2025 e série original.</li>
           <li><a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/METODOLOGIA.md">Metodologia completa</a>.</li></ul></div>
         <div class="dm-bloco" id="dm-definicoes"><h3>Definições</h3><ul>
@@ -311,7 +311,7 @@ python -m http.server -d docs 8000</pre>
   <span>Código MIT · <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic">GitHub</a></span></div></footer>
 
 <script src="assets/vendor/echarts/echarts.min.js?v=5.5.1"></script>
-<script src="assets/calculos.js?v=3"></script>
-<script src="assets/painel.js?v=3"></script>
+<script src="assets/calculos.js?v=4"></script>
+<script src="assets/painel.js?v=4"></script>
 </body>
 </html>

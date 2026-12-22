@@ -1,5 +1,21 @@
 # Registro de alterações
 
+## 2026-12-22 · Decisões de método
+
+Decididas com o autor depois da revisão, e aplicadas depois de observar os dados
+(`documentacao/DECISOES_PENDENTES.md`).
+
+- Análise principal de tendência: Mann-Kendall anual com Theil-Sen e IC de Sen (com a ressalva sobre
+  autocorrelação), Mann-Kendall sazonal com dependência entre meses (Hirsch e Slack, 1984) e ajuste de
+  Holm nos 6 testes da série completa. O sazonal supondo meses independentes, do relatório final,
+  aparece ao lado. Com o Holm, o p sazonal das respiratórias passa de 0,0094 para 0,057.
+- Mann-Kendall anual com correções para autocorrelação só como sensibilidade (tabela no painel).
+- `dados.json` passa à versão 3 do esquema; `estatisticas.csv` tem `tipo` = principal ou relatório
+  final e a coluna `p_holm`.
+- Série diária pública só com o total de cada grupo; faixa etária e subgrupo em
+  `internacoes_mensal_detalhado.csv`.
+- Licenças: MIT para o código, CC BY 4.0 para os dados derivados.
+
 ## 2026-12-22 · Redesign do painel
 
 Sem mudança nos dados nem nas estatísticas (dados.json ganhou só a quantidade de arquivos RD e a
