@@ -223,3 +223,216 @@ def taxas_por_faixa(faixas_diario: pd.DataFrame, pop: pd.DataFrame, grupo: str) 
                            "populacao": habitantes,
                            "taxa_100mil": c / habitantes * 1e5 if habitantes and habitantes > 0 else np.nan})
     return pd.DataFrame(linhas)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Análises complementares (22/12/2026). Não substituem as análises acima, que são as do
+# relatório final e do painel até o commit 898008d; ficam separadas e identificadas como
+# complementares até a orientação decidir se alguma vira análise principal.
+# Conferidas contra scipy.stats.theilslopes e pymannkendall (validacao/conferencia_independente.py).
+# ══════════════════════════════════════════════════════════════════════════════
+Z_975 = 1.959963984540054  # quantil 97,5% da normal padrão
+
+
+def autocorrelacao(x, lags=(1,)) -> dict:
+    """Autocorrelação amostral (estimador usual: covariância defasada sobre a variância total,
+    ambas em torno da média). Também devolve o limite aproximado ±1,96/√n, abaixo do qual a
+    autocorrelação não se distingue de zero. Com poucos pontos (11 anos) o estimador é instável."""
+    x = np.asarray(x, dtype=float)
+    x = x[~np.isnan(x)]
+    n = len(x)
+    xm = x - x.mean()
+    den = float((xm ** 2).sum())
+    out = {"n": n, "limite_95": Z_975 / math.sqrt(n) if n else float("nan")}
+    for k in lags:
+        out[k] = float((xm[:-k] * xm[k:]).sum() / den) if den > 0 and n > k else float("nan")
+    return out
+
+
+def correlacao_anos_seguidos(x) -> float:
+    """Correlação de Pearson entre cada ano e o seguinte (pares x[t], x[t+1])."""
+    x = np.asarray(x, dtype=float)
+    return float(np.corrcoef(x[:-1], x[1:])[0, 1])
+
+
+def residuos_sazonais(mensal: pd.Series) -> pd.Series:
+    """Totais mensais menos a média do mesmo mês do ano (tira o ciclo sazonal médio),
+    na ordem do tempo. Usado só para medir a autocorrelação entre meses seguidos."""
+    m = mensal.sort_index()
+    return m - m.groupby(level="mes").transform("mean")
+
+
+def theil_sen_ic(x, t=None, nivel: float = 0.95) -> dict:
+    """Inclinação de Theil-Sen com intervalo de confiança pelo método de Sen (1968), o mesmo de
+    scipy.stats.theilslopes: usa a variância de S do Mann-Kendall (com empates) para escolher as
+    posições na lista ordenada de inclinações. Supõe observações independentes; com
+    autocorrelação positiva o intervalo tende a ficar estreito demais."""
+    x = np.asarray(x, dtype=float)
+    t = np.arange(len(x), dtype=float) if t is None else np.asarray(t, dtype=float)
+    ok = ~np.isnan(x)
+    x, t = x[ok], t[ok]
+    inc = np.sort([(x[j] - x[i]) / (t[j] - t[i])
+                   for i in range(len(x)) for j in range(i + 1, len(x)) if t[j] != t[i]])
+    b = float(np.median(inc))
+    _, var = _s_e_var(x)
+    z = _z_bicaudal(nivel)
+    nt = len(inc)
+    ru = int(np.round((nt + z * math.sqrt(var)) / 2.0)) + 1
+    rl = int(np.round((nt - z * math.sqrt(var)) / 2.0))
+    ru = min(ru, nt) - 1
+    rl = max(rl, 1) - 1
+    return {"inclinacao": b, "ic_inf": float(inc[rl]), "ic_sup": float(inc[ru]), "nivel": nivel,
+            "pares": nt}
+
+
+def _z_bicaudal(nivel: float) -> float:
+    """Quantil da normal padrão para um intervalo bicaudal (inversa por bissecção com erfc,
+    para não depender do scipy)."""
+    alvo = 1 - nivel  # P(|Z| > z)
+    lo, hi = 0.0, 10.0
+    for _ in range(200):
+        meio = (lo + hi) / 2
+        if math.erfc(meio / math.sqrt(2)) > alvo:
+            lo = meio
+        else:
+            hi = meio
+    return (lo + hi) / 2
+
+
+def _postos(x):
+    """Posto de cada valor (empates recebem o posto médio), como em Hirsch e Slack (1984)."""
+    x = np.asarray(x, dtype=float)
+    return np.array([(len(x) + 1 + np.sign(x[j] - x).sum()) / 2 for j in range(len(x))])
+
+
+def _k_concordancia(x, z):
+    k = 0.0
+    for i in range(len(x) - 1):
+        k += np.sign((x[i + 1:] - x[i]) * (z[i + 1:] - z[i])).sum()
+    return k
+
+
+def mann_kendall_sazonal_dependencia(mensal: pd.Series) -> dict:
+    """Mann-Kendall sazonal com correção para dependência entre os meses (Hirsch e Slack, 1984).
+    S é o mesmo do teste sazonal de Hirsch et al. (1982); a variância passa a incluir as
+    covariâncias entre os S de meses diferentes, estimadas pelos postos dentro de cada mês.
+    Exige a mesma quantidade de anos em todos os meses (sem falhas)."""
+    tabela = mensal.unstack("mes").sort_index()
+    if tabela.isna().any().any():
+        raise ValueError("O teste com dependência exige todos os meses em todos os anos.")
+    x = tabela.to_numpy(dtype=float)  # anos × meses
+    n, c = x.shape
+    s = sum(_s_e_var(x[:, i])[0] for i in range(c))
+    postos = [_postos(x[:, i]) for i in range(c)]
+    gama = np.empty((c, c))
+    for i in range(c):
+        for j in range(i + 1):
+            k = _k_concordancia(x[:, i], x[:, j])
+            gama[i, j] = gama[j, i] = (k + 4 * float((postos[i] * postos[j]).sum()) - n * (n + 1) ** 2) / 3
+    var = float(gama.sum())
+    z, p = _z_p(s, var)
+    return {"S": s, "var_S": var, "Z": z, "p": p,
+            "var_S_independente": float(sum(_s_e_var(x[:, i])[1] for i in range(c)))}
+
+
+def theil_sen_sazonal_ic(mensal: pd.Series, nivel: float = 0.95, dependencia: bool = False) -> dict:
+    """Inclinação de Theil-Sen sazonal (mediana das inclinações dentro de cada mês, em
+    internações por mês, por ano) com intervalo pelo método de Sen usando a variância do teste
+    sazonal: a de Hirsch et al. (1982), que supõe independência, ou a de Hirsch e Slack (1984)."""
+    inclinacoes = []
+    for _, serie in mensal.groupby(level="mes"):
+        anos = serie.index.get_level_values("ano").to_numpy(dtype=float)
+        v = serie.to_numpy(dtype=float)
+        inclinacoes += [(v[j] - v[i]) / (anos[j] - anos[i])
+                        for i in range(len(v)) for j in range(i + 1, len(v))]
+    inc = np.sort(inclinacoes)
+    var = (mann_kendall_sazonal_dependencia(mensal)["var_S"] if dependencia
+           else sum(_s_e_var(serie.to_numpy(dtype=float))[1] for _, serie in mensal.groupby(level="mes")))
+    z = _z_bicaudal(nivel)
+    nt = len(inc)
+    ru = min(int(np.round((nt + z * math.sqrt(var)) / 2.0)) + 1, nt) - 1
+    rl = max(int(np.round((nt - z * math.sqrt(var)) / 2.0)), 1) - 1
+    return {"inclinacao": float(np.median(inc)), "ic_inf": float(inc[rl]), "ic_sup": float(inc[ru]),
+            "nivel": nivel}
+
+
+def holm(pvalores: dict) -> dict:
+    """Ajuste de Holm (1979) para uma família de testes: {nome: p} -> {nome: p ajustado}."""
+    itens = sorted(pvalores.items(), key=lambda kv: kv[1])
+    m = len(itens)
+    ajustado, maximo = {}, 0.0
+    for i, (nome, p) in enumerate(itens):
+        maximo = max(maximo, min(1.0, (m - i) * p))
+        ajustado[nome] = maximo
+    return ajustado
+
+
+# ── Dias com contagem elevada: detalhes e diagnóstico ─────────────────────────
+def p_cauda_poisson(k: int, lam: float) -> float:
+    """P(X >= k) com X ~ Poisson(lam)."""
+    if k <= 0:
+        return 1.0
+    if lam <= 0:
+        return 0.0
+    termo, acumulada = math.exp(-lam), 0.0
+    for i in range(k):
+        acumulada += termo
+        termo *= lam / (i + 1)
+    return max(0.0, 1.0 - acumulada)
+
+
+def sinalizacoes_esperadas_ao_acaso(serie: pd.Series, alfa: float = 0.01) -> float:
+    """Quantos dias seriam sinalizados só pelo acaso se as contagens seguissem exatamente o modelo
+    (Poisson com a média do mês): soma, em todos os dias, de P(X >= limiar | média do mês).
+    Mostra o efeito de testar milhares de dias com o mesmo limiar (multiplicidade)."""
+    at = dias_atipicos(serie, alfa)
+    total = 0.0
+    for lam, k in zip(at["lam"], at["limiar"]):
+        total += p_cauda_poisson(int(max(k, 1)), float(lam))
+    return total
+
+
+def dispersao_mensal(serie: pd.Series) -> float:
+    """Média, entre os meses (ano × mês), da razão variância/média das contagens diárias.
+    Perto de 1 é compatível com Poisson; acima de 1 indica sobredispersão, que faz o limiar de
+    Poisson sinalizar dias demais."""
+    g = serie.groupby([serie.index.year, serie.index.month])
+    media, var = g.mean(), g.var(ddof=1)
+    ok = media > 0
+    return float((var[ok] / media[ok]).mean())
+
+
+# ── Comparação entre a série original e a corrigida ───────────────────────────
+def comparar_series(original: pd.DataFrame, corrigida: pd.DataFrame) -> dict:
+    """Diferenças da série corrigida em relação à original: total, por ano, por mês do calendário
+    (jan–dez somando os anos) e por mês de cada ano. Diferença = corrigida - original."""
+    o = original.reindex(corrigida.index).fillna(0)
+    dif = corrigida - o
+    out = {"total": {}, "por_ano": {}, "por_mes_do_ano": {}, "por_mes": {}}
+    for g in corrigida.columns:
+        to, tc = int(o[g].sum()), int(corrigida[g].sum())
+        out["total"][g] = {"original": to, "corrigida": tc, "diferenca": tc - to,
+                           "diferenca_pct": (tc - to) / to * 100 if to else float("nan"),
+                           "dias_corrigida_menor": int((dif[g] < 0).sum())}
+        ao = o[g].groupby(o.index.year).sum()
+        ac = corrigida[g].groupby(corrigida.index.year).sum()
+        out["por_ano"][g] = pd.DataFrame({"original": ao, "corrigida": ac, "diferenca": ac - ao})
+        mo = dif[g].groupby(dif.index.month).sum()
+        out["por_mes_do_ano"][g] = mo
+        out["por_mes"][g] = pd.DataFrame({
+            "original": o[g].groupby([o.index.year, o.index.month]).sum(),
+            "corrigida": corrigida[g].groupby([corrigida.index.year, corrigida.index.month]).sum()})
+    return out
+
+
+def anos_dos_extremos(diario: pd.DataFrame) -> dict:
+    """Para cada grupo e mês do ano, o ano com a menor e o ano com a maior média diária
+    (mesma conta do perfil sazonal, com zeros). Empate: fica o primeiro ano."""
+    mensal = diario.groupby([diario.index.year, diario.index.month]).mean()
+    mensal.index.names = ["ano", "mes"]
+    out = {}
+    for g in diario.columns:
+        m = mensal[g].unstack("ano")
+        out[g] = {"ano_min": [int(m.loc[k].idxmin()) for k in m.index],
+                  "ano_max": [int(m.loc[k].idxmax()) for k in m.index]}
+    return out

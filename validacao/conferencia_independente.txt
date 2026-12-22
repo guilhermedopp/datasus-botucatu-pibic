@@ -1,0 +1,29 @@
+=== Série corrigida (2015-2025) ===
+resp: Theil-Sen 59.86/ano, IC95% Sen -28.00 a 99.86 (scipy igual)
+   r(ano, ano seguinte) Pearson 0.582; autocorrelação lag 1 0.522 (limite ±0.591)
+   MK sazonal: p 6.58e-11; com dependência (Hirsch-Slack) p 0.0094 (pymannkendall sem correção de continuidade: 0.0092); var S 12474 vs 1972 supondo independência
+   MK anual, p por correção: original 0.0868; Hamed-Rao 0.0247; Yue-Wang 0.0005; pré-branqueamento 0.4743; sem tendência + pré-branq. 0.2105
+cardio: Theil-Sen 8.00/ano, IC95% Sen -5.83 a 30.50 (scipy igual)
+   r(ano, ano seguinte) Pearson 0.579; autocorrelação lag 1 0.420 (limite ±0.591)
+   MK sazonal: p 0.00593; com dependência (Hirsch-Slack) p 0.0876 (pymannkendall sem correção de continuidade: 0.0850); var S 5100 vs 1966 supondo independência
+   MK anual, p por correção: original 0.3502; Hamed-Rao 0.3502; Yue-Wang 0.1345; pré-branqueamento 0.2105; sem tendência + pré-branq. 0.2105
+diarreicas: Theil-Sen 0.14/ano, IC95% Sen -4.00 a 3.50 (scipy igual)
+   r(ano, ano seguinte) Pearson 0.282; autocorrelação lag 1 0.263 (limite ±0.591)
+   MK sazonal: p 0.644; com dependência (Hirsch-Slack) p 0.7809 (pymannkendall sem correção de continuidade: 0.7703); var S 5172 vs 1870 supondo independência
+   MK anual, p por correção: original 0.9378; Hamed-Rao 0.9378; Yue-Wang 0.8983; pré-branqueamento 0.4743; sem tendência + pré-branq. 0.4743
+
+=== Série original (2015-2025) ===
+resp: Theil-Sen 56.80/ano, IC95% Sen -13.50 a 95.00 (scipy igual)
+   r(ano, ano seguinte) Pearson 0.582; autocorrelação lag 1 0.526 (limite ±0.591)
+   MK sazonal: p 6.84e-10; com dependência (Hirsch-Slack) p 0.0101 (pymannkendall sem correção de continuidade: 0.0098); var S 11334 vs 1972 supondo independência
+   MK anual, p por correção: original 0.0868; Hamed-Rao 0.0259; Yue-Wang 0.0007; pré-branqueamento 0.4743; sem tendência + pré-branq. 0.1074
+cardio: Theil-Sen 10.67/ano, IC95% Sen -12.86 a 36.88 (scipy igual)
+   r(ano, ano seguinte) Pearson 0.611; autocorrelação lag 1 0.379 (limite ±0.591)
+   MK sazonal: p 0.0168; com dependência (Hirsch-Slack) p 0.1700 (pymannkendall sem correção de continuidade: 0.1660); var S 5968 vs 1964 supondo independência
+   MK anual, p por correção: original 0.5334; Hamed-Rao 0.5334; Yue-Wang 0.3143; pré-branqueamento 0.1524; sem tendência + pré-branq. 0.1074
+diarreicas: Theil-Sen 0.50/ano, IC95% Sen -4.00 a 3.80 (scipy igual)
+   r(ano, ano seguinte) Pearson 0.308; autocorrelação lag 1 0.289 (limite ±0.591)
+   MK sazonal: p 0.694; com dependência (Hirsch-Slack) p 0.8221 (pymannkendall sem correção de continuidade: 0.8119); var S 5719 vs 1863 supondo independência
+   MK anual, p por correção: original 0.8148; Hamed-Rao 0.8148; Yue-Wang 0.7052; pré-branqueamento 0.4743; sem tendência + pré-branq. 0.3711
+
+Todas as conferências passaram.
