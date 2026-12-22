@@ -488,7 +488,7 @@ function comparacao() {
   });
   grafico('g-cmp-saz').setOption(Object.assign(base(), {grid: {left: 42, right: 8, top: 14, bottom: 26},
     tooltip: Object.assign(base().tooltip, {trigger: 'axis', valueFormatter: v => dec(v, 2) + ' por dia'}),
-    xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}), yAxis: eixoY(c, {axisLabel: {color: c.texto2, formatter: v => dec(v, 1)}}), series: sz}), true);
+    xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}), yAxis: eixoY(c, {axisLabel: {color: c.texto2, formatter: v => v === 0 ? '0' : dec(v, 1)}}), series: sz}), true);
   const soma = a => a.reduce((x, y) => x + y, 0);
   const pctDez = g => { const r = C.recuperadas_por_mes_do_ano[g]; const t = soma(r); return t ? Math.round(r[11] / t * 100) : 0; };
   $('cmp-nota').innerHTML = `Barras claras e linhas pontilhadas: versão original; escuras e contínuas: corrigida. Série completa (${anoMin()}–${anoMax()}), não muda com o período.
@@ -572,7 +572,7 @@ function calendario() {
         {type: 'scatter', coordinateSystem: 'calendar', data: S.elevados ? el.map(a => [a[0], a[1]]) : [], symbol: 'circle', symbolSize: 11, silent: true, z: 3,
          itemStyle: {color: 'transparent', borderColor: c.texto, borderWidth: 1.6}},
         {type: 'scatter', coordinateSystem: 'calendar', data: +S.dia.slice(0, 4) === S.ano ? [[S.dia, 0]] : [], symbol: 'rect', symbolSize: [16, 16], silent: true, z: 4,
-         itemStyle: {color: 'transparent', borderColor: c.destaque, borderWidth: 2.2}}
+         itemStyle: {color: 'transparent', borderColor: c.texto, borderWidth: 2.4}}
       ]}), true);
     ch.off('click');
     ch.on('click', x => { if (x.seriesType === 'heatmap') { S.dia = x.value[0]; calendario(); escreverURL(); } });
@@ -694,7 +694,7 @@ function sazonalidade() {
           `<span style="color:${c.texto2}">mínimo ${dec(s.min[k], 2)} (${s.amin[k]}) · máximo ${dec(s.max[k], 2)} (${s.amax[k]})</span>`;
       }}),
       xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}),
-      yAxis: eixoY(c, {name: 'internações/dia', nameTextStyle: {color: c.texto2, align: 'left', padding: [0, 0, 0, -30]}, axisLabel: {color: c.texto2, formatter: v => dec(v, v < 1 ? 2 : 1)}}),
+      yAxis: eixoY(c, {name: 'internações/dia', nameTextStyle: {color: c.texto2, align: 'left', padding: [0, 0, 0, -30]}, axisLabel: {color: c.texto2, formatter: v => v === 0 ? '0' : dec(v, v < 1 ? 2 : 1)}}),
       series: [
         {name: 'mínimo', type: 'line', data: s.min, stack: 'faixa', symbol: 'none', lineStyle: {opacity: 0}, silent: true, tooltip: {show: false}},
         {name: 'faixa mínimo–máximo', type: 'line', data: s.max.map((v, k) => v - s.min[k]), stack: 'faixa', symbol: 'none', lineStyle: {opacity: 0}, silent: true, areaStyle: {color: c[g], opacity: 0.15}},
@@ -773,7 +773,7 @@ function zeros(anos) {
     grafico('zr-' + g).setOption(Object.assign(base(), {grid: {left: 38, right: 8, top: 30, bottom: 24},
       legend: {top: 0, right: 0, textStyle: {color: c.texto2, fontSize: 11}, itemWidth: 16, itemHeight: 8},
       tooltip: Object.assign(base().tooltip, {trigger: 'axis', valueFormatter: v => dec(v, 2) + ' por dia'}),
-      xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}), yAxis: eixoY(c, {min: 0, axisLabel: {color: c.texto2, formatter: v => dec(v, v < 1 ? 2 : 1)}}),
+      xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}), yAxis: eixoY(c, {min: 0, axisLabel: {color: c.texto2, formatter: v => v === 0 ? '0' : dec(v, v < 1 ? 2 : 1)}}),
       series: [{name: 'com zeros (painel)', type: 'line', data: com, symbol: SIMBOLO[g], symbolSize: 5, lineStyle: {color: c[g], width: 2}, itemStyle: {color: c[g]}},
                {name: 'só dias com registro (relatório)', type: 'line', data: sem, symbol: SIMBOLO[g], symbolSize: 5, lineStyle: {color: c[g], width: 1.6, type: 'dotted'}, itemStyle: {color: c.cartao, borderColor: c[g]}}]}), true);
     descrever('zr-' + g, `${NOME[g]}: média anual de ${dec(com.reduce((a, b) => a + b, 0) / 12, 2)} por dia contando zeros, contra ${dec(sem.reduce((a, b) => a + b, 0) / 12, 2)} só com os dias com registro.`);

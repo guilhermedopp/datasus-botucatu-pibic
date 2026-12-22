@@ -27,6 +27,8 @@ lista de ausentes).
 - Acessibilidade: descrições textuais dos gráficos atualizadas com os filtros, tabelas alternativas,
   foco visível, navegação por teclado, avisos para leitores de tela, movimento reduzido; contraste
   conferido em `validacao/contraste.py`. Animações de 550 ms só no primeiro carregamento.
+- Ajustes depois da conferência no ar: cabeçalho mais baixo, contorno do dia selecionado no
+  calendário com a cor do texto (visível sobre o azul escuro) e eixo começando em "0" em vez de "0,00".
 
 ## 2026-12-22 · Revisão científica e de reprodutibilidade
 
