@@ -1,5 +1,33 @@
 # Registro de alterações
 
+## 2026-12-22 · Redesign do painel
+
+Sem mudança nos dados nem nas estatísticas (dados.json ganhou só a quantidade de arquivos RD e a
+lista de ausentes).
+
+- Página reorganizada em `docs/index.html`, `docs/assets/painel.css`, `painel.js` e `calculos.js`
+  (somas e médias de período, testadas contra o Python). ECharts e fontes hospedados localmente.
+- Cabeçalho compacto, tema claro, escuro ou automático, navegação fixa com indicador da aba, estado
+  completo na URL e botão para copiar o link da visualização.
+- Filtros: doenças, ano inicial e final com validação, atalhos de período, série, sensibilidade sem
+  2020–2021, filtros ativos e restauração; recolhidos no celular.
+- Cartões clicáveis (mostram só o grupo; elevação de 2 px, sem zoom); tendência em bloco separado com
+  o cenário do teste.
+- Gráficos: marcadores por doença além da cor, destaque da série sob o cursor, zoom com Ctrl + rolagem e
+  restauração, ampliação em tela cheia, exportação PNG e SVG com título, fonte, período e versão;
+  clique num mês ou ano abre o calendário; escala própria ou comum nos anuais.
+- Calendário: navegação por ano, mês e data, dia selecionado sincronizado entre os grupos, grade do mês
+  navegável pelo teclado (também no celular), gráfico diário, rampas do tema escuro corrigidas.
+- Sazonalidade calculada para o período selecionado, com anos dos extremos, mapa de calor com destaque
+  de linha e coluna e contraste automático dos números, comparação com e sem zeros em gráficos.
+- Tendências em cartões com inclinação, IC e testes; tabelas principal, complementar e de
+  sensibilidade; glossário.
+- Dados e método em blocos com índice, exportações, fluxograma, reprodutibilidade, referências e
+  citação com cópia.
+- Acessibilidade: descrições textuais dos gráficos atualizadas com os filtros, tabelas alternativas,
+  foco visível, navegação por teclado, avisos para leitores de tela, movimento reduzido; contraste
+  conferido em `validacao/contraste.py`. Animações de 550 ms só no primeiro carregamento.
+
 ## 2026-12-22 · Revisão científica e de reprodutibilidade
 
 Versão de dados: coleta-2026-12-22 (sem nova coleta). Referência anterior: commit `898008d`.

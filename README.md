@@ -23,7 +23,8 @@ dados/
   corrigida/     série do extrator corrigido (principal), coleta e versão da coleta
 painel/          analise.py (contas), gerar_dados_html.py (dados.json e CSV), gerar_fluxograma.py,
                  dashboard.py (painel Streamlit), teste_painel.py
-docs/            painel em HTML para o GitHub Pages: index.html, dados.json, exportacoes/, assets/
+docs/            painel em HTML para o GitHub Pages: index.html, dados.json, exportacoes/,
+                 assets/ (painel.css, painel.js, calculos.js, fluxograma e vendor/ com ECharts e fontes)
 testes/          testes dos dados, das estatísticas, do JSON e da página
 validacao/       versão de referência e conferência independente das estatísticas
 documentacao/    metodologia, limitações, dicionário, reprodução, ambiente, licenças, JHI, decisões pendentes

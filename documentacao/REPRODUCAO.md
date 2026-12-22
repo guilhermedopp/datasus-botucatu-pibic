@@ -31,11 +31,18 @@ python testes/teste_dados.py           # totais de referência, agregações, es
 python painel/teste_painel.py          # funções e painel Streamlit (precisa de streamlit)
 ```
 
-Teste da página sem navegador (opcional; precisa de Node 18+):
+Teste da página sem navegador (opcional; precisa de Node 18+). Abre as cinco abas, usa filtros,
+calendário, ampliação e exportação, e confere as contas da página contra as exportações do Python:
 
 ```
 npm install --prefix /tmp/ferramentas jsdom@24 echarts@5.5.1
 NODE_PATH=/tmp/ferramentas/node_modules node testes/teste_pagina.js
+```
+
+Contraste das cores do painel (WCAG):
+
+```
+python validacao/contraste.py
 ```
 
 Conferência independente das estatísticas complementares (opcional):
