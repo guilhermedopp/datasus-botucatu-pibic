@@ -13,22 +13,27 @@ streamlit run dashboard.py    # abre no navegador
 
 Funciona de qualquer pasta: os dados ficam em `dados/`, ao lado do `dashboard.py`.
 
-## Abas
+## O que tem
 
-- **Calendário:** os calendários anuais, o detalhe do dia e a linha do mês do painel
-  original. Agora os dias sem internação entram como zero, e o dia atípico (✕) é o que passa
-  do limiar de Poisson com a média diária do mesmo mês e ano (probabilidade ≤ 1%). A regra
-  antiga (média + 2 desvios dos dias com internação) não funcionava para as diarreicas.
-- **Sazonalidade:** média diária por mês contando os zeros, faixa entre o menor e o maior ano,
-  mapa ano × mês e comparação com o cálculo do relatório (sem zeros).
-- **Tendências:** totais anuais com Mann-Kendall e reta de Theil-Sen (os mesmos números do
-  relatório na série original), Mann-Kendall sazonal nos totais mensais e opção de tirar
-  2020–2021.
-- **Taxas por faixa etária:** por 100 mil habitantes, com Mann-Kendall em cada faixa. Fica
-  bloqueada, explicando o que falta, até existirem `dados/corrigida/internacoes_diario.csv`
-  (extrator novo) e `dados/populacao_botucatu.csv` (colunas `ano;faixa;populacao`, faixa =
-  `menor5`, `5a64`, `65mais` ou `total`; estimativas do DATASUS/IBGE).
-- **Sobre os dados:** fonte, recortes e resumo da série.
+- **Cabeçalho e filtros numa linha:** doenças (botões), período (anos), "Sem 2020–21" e série
+  original/corrigida. Valem para todas as abas e empilham no celular.
+- **Visão geral:** um cartão por doença com o total do período, a tendência (Theil-Sen e p do
+  Mann-Kendall, colorida só quando p < 0,05) e uma minicurva dos totais mensais; gráfico mensal
+  com zoom (barra deslizante e botões 1 ano / 3 anos / Tudo) e a faixa da COVID marcada; totais
+  anuais com escala própria por doença.
+- **Calendário:** um calendário por doença no ano escolhido, com zeros em cinza, dias atípicos
+  (✕, limiar de Poisson com a média do mês, chance ≤ 1%) e a estação do ano. Clicar num dia mostra
+  o detalhe e a linha do mês.
+- **Sazonalidade:** média diária por mês contando os zeros, com a faixa entre o menor e o maior
+  ano; mapa ano × mês; comparação com o cálculo do relatório (sem zeros).
+- **Tendências:** totais anuais com a reta de Theil-Sen e tabela do Mann-Kendall anual e sazonal.
+- **Taxas por idade:** por 100 mil habitantes, liberada quando existirem
+  `dados/corrigida/internacoes_diario.csv` (extrator novo) e `dados/populacao_botucatu.csv`
+  (`ano;faixa;populacao`, faixa = `menor5`, `5a64`, `65mais` ou `total`).
+- **Dados e método:** tabela por dia, mês ou ano para baixar em CSV e o resumo do método.
+
+Cores: azul (respiratórias), laranja (cardiovasculares) e verde-água (diarreicas), de uma paleta
+testada para daltonismo, com tons próprios para o tema claro e o escuro do Streamlit.
 
 ## Dados
 

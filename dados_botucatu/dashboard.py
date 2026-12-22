@@ -1,7 +1,7 @@
 """Painel de internações (SIH/DATASUS) de residentes de Botucatu/SP, 2015-2025.
 
 Rodar:  streamlit run dashboard.py
-(funciona de qualquer pasta; os dados ficam em dados/ ao lado deste arquivo)
+(funciona de qualquer pasta; os dados ficam ao lado deste arquivo ou em dados/)
 """
 import glob
 import os
@@ -9,7 +9,6 @@ from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
@@ -23,42 +22,85 @@ ARQ_FAIXAS = os.path.join(PASTA_CORRIGIDA, "internacoes_diario.csv")
 ARQ_POP = os.path.join(BASE, "dados", "populacao_botucatu.csv")
 ALFA = 0.01  # nível do limiar de Poisson para dia atípico
 
-st.set_page_config(page_title="Painel Epidemiológico - Botucatu", layout="wide")
-st.title("Painel de Internações DATASUS — Botucatu")
+st.set_page_config(page_title="Internações em Botucatu · SIH/DATASUS", page_icon="🏥",
+                   layout="wide", initial_sidebar_state="collapsed")
 
-GRUPOS = list(an.GRUPOS)  # diarreicas, cardio, resp
-CFG = {
-    "diarreicas": {
-        "nome": an.GRUPOS["diarreicas"], "label": "Diarreicas", "icone": "🦠",
-        "cor": [[0, '#fff5eb'], [0.25, '#fdd0a2'], [0.5, '#fd8d3c'], [0.75, '#e6550d'], [1, '#7f2704']],
-        "cor_linha": "#e6550d",
-    },
-    "cardio": {
-        "nome": an.GRUPOS["cardio"], "label": "Cardiovasculares", "icone": "🫀",
-        "cor": [[0, '#f7f4f9'], [0.25, '#d4b9da'], [0.5, '#df65b0'], [0.75, '#ce1256'], [1, '#67001f']],
-        "cor_linha": "#ce1256",
-    },
-    "resp": {
-        "nome": an.GRUPOS["resp"], "label": "Respiratórias", "icone": "🫁",
-        "cor": [[0, '#f7fbff'], [0.25, '#bdd7e7'], [0.5, '#6baed6'], [0.75, '#2171b5'], [1, '#08306b']],
-        "cor_linha": "#2171b5",
-    },
+# ── Tema e cores ───────────────────────────────────────────────────────────────
+# Cores por doença: as 3 primeiras posições de uma paleta categórica validada para
+# daltonismo (azul, laranja, verde-água), com tons próprios para o modo claro e o escuro.
+# A cor segue a doença, nunca a posição: filtrar não repinta as que ficam.
+ESCURO = getattr(getattr(st.context, "theme", None), "type", "light") == "dark"
+COR = ({"resp": "#338ced", "cardio": "#e76624", "diarreicas": "#00a888"} if ESCURO else
+       {"resp": "#257de0", "cardio": "#f47230", "diarreicas": "#00b894"})
+# Escala sequencial de uma só cor por doença (claro = pouco, escuro = muito)
+RAMPA = {
+    "resp": ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"],
+    "cardio": ["#fde3d3", "#f9b48c", "#f47230", "#c4521a", "#7f3210"],
+    "diarreicas": ["#ccf3ea", "#7fdcc7", "#00b894", "#008a6f", "#005a48"],
 }
-COR_LINHA = {CFG[g]["label"]: CFG[g]["cor_linha"] for g in GRUPOS}
+ZERO = "#2b2d31" if ESCURO else "#eef0f3"   # célula de dia sem internação
+GRADE = "rgba(255,255,255,0.08)" if ESCURO else "rgba(0,0,0,0.07)"
+TEXTO_2 = "#9c9c9c" if ESCURO else "#666666"
+MARCA_X = "#f5f5f5" if ESCURO else "#111111"
+
+ORDEM = ["resp", "cardio", "diarreicas"]  # ordem de exibição
+NOME = {"resp": "Respiratórias", "cardio": "Cardiovasculares", "diarreicas": "Diarreicas"}
+CID = {"resp": "J00–J99", "cardio": "I00–I99", "diarreicas": "A00–A09"}
+ICONE = {"resp": "🫁", "cardio": "🫀", "diarreicas": "🦠"}
 
 DIAS_PT = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 MESES_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
-
-# Estações do hemisfério Sul (datas aproximadas fixas)
-_CINZA_ESTACAO = 'rgba(120,120,120,0.12)'
-ESTACOES = [
-    {'nome': 'Verão',     'cor': _CINZA_ESTACAO, 'solida': '#e6960a', 'ini': (1, 1),   'fim': (3, 20)},
-    {'nome': 'Outono',    'cor': _CINZA_ESTACAO, 'solida': '#a0522d', 'ini': (3, 20),  'fim': (6, 21)},
-    {'nome': 'Inverno',   'cor': _CINZA_ESTACAO, 'solida': '#4682b4', 'ini': (6, 21),  'fim': (9, 22)},
-    {'nome': 'Primavera', 'cor': _CINZA_ESTACAO, 'solida': '#2e8b2e', 'ini': (9, 22),  'fim': (12, 21)},
-    {'nome': 'Verão',     'cor': _CINZA_ESTACAO, 'solida': '#e6960a', 'ini': (12, 21), 'fim': (12, 31)},
+ESTACOES = [  # hemisfério Sul, datas aproximadas
+    {'nome': 'Verão', 'cor': '#e6960a', 'ini': (1, 1), 'fim': (3, 20)},
+    {'nome': 'Outono', 'cor': '#a0522d', 'ini': (3, 20), 'fim': (6, 21)},
+    {'nome': 'Inverno', 'cor': '#4682b4', 'ini': (6, 21), 'fim': (9, 22)},
+    {'nome': 'Primavera', 'cor': '#2e8b2e', 'ini': (9, 22), 'fim': (12, 21)},
+    {'nome': 'Verão', 'cor': '#e6960a', 'ini': (12, 21), 'fim': (12, 31)},
 ]
-ESTACAO_COR = {e['nome']: e['solida'] for e in ESTACOES}
+
+st.markdown(f"""
+<style>
+.block-container {{padding-top: 1.6rem; max-width: 1400px;}}
+.hero {{border-radius: 14px; padding: 1.2rem 1.4rem; margin-bottom: .6rem;
+        background: linear-gradient(120deg, rgba(37,125,224,.14), rgba(0,184,148,.10) 60%, rgba(244,114,48,.10));
+        border: 1px solid rgba(127,127,127,.18);}}
+.hero h1 {{font-size: clamp(1.35rem, 2.6vw, 2rem); margin: 0 0 .25rem 0; padding: 0;}}
+.hero p {{margin: 0; opacity: .8; font-size: .95rem;}}
+.chips {{margin-top: .6rem; display: flex; flex-wrap: wrap; gap: .4rem;}}
+.chip {{display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .6rem;
+        border-radius: 999px; font-size: .82rem; border: 1px solid rgba(127,127,127,.25);}}
+.dot {{width: .6rem; height: .6rem; border-radius: 50%; display: inline-block;}}
+.nota {{font-size: .82rem; color: {TEXTO_2}; margin-top: -.4rem;}}
+</style>
+""", unsafe_allow_html=True)
+
+CONFIG_GRAF = {"displaylogo": False, "locale": "pt-BR",
+               "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
+
+
+def layout_base(fig: go.Figure, altura: int, legenda: bool = True) -> go.Figure:
+    """Aparência comum: fundo transparente, grade discreta, números em pt-BR."""
+    fig.update_layout(
+        height=altura, margin=dict(l=10, r=10, t=40, b=10), separators=",.",
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        hoverlabel=dict(font_size=13), showlegend=legenda,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+    )
+    fig.update_xaxes(showgrid=False, zeroline=False)
+    fig.update_yaxes(gridcolor=GRADE, zeroline=False, rangemode="tozero")
+    return fig
+
+
+def milhar(n) -> str:
+    return f"{int(n):,}".replace(",", ".")
+
+
+def dec(x: float, casas: int = 1) -> str:
+    return f"{x:.{casas}f}".replace(".", ",")
+
+
+def fmt_p(p: float) -> str:
+    return "< 0,001" if p < 0.001 else dec(p, 3)
 
 
 # ── Dados ──────────────────────────────────────────────────────────────────────
@@ -67,48 +109,128 @@ def carregar(pasta: str) -> pd.DataFrame:
     return an.carregar_serie(pasta)
 
 
-def carregar_extras():
-    return an.carregar_faixas(ARQ_FAIXAS), an.carregar_populacao(ARQ_POP)
-
-
-SERIES = {"Original (relatório, extrator antigo)": PASTA_ORIGINAL}
+SERIES = {"Original": PASTA_ORIGINAL}
 if glob.glob(os.path.join(PASTA_CORRIGIDA, "botucatu_*.csv")):
-    SERIES["Corrigida (extrator novo)"] = PASTA_CORRIGIDA
+    SERIES["Corrigida"] = PASTA_CORRIGIDA
 
-st.sidebar.header("Filtros")
-nome_serie = st.sidebar.radio("Série de dados:", list(SERIES))
-if len(SERIES) == 1:
-    st.sidebar.caption("A série corrigida aparece aqui quando os CSVs do extrator novo "
-                       "forem colocados em `dados/corrigida/`.")
-diario = carregar(SERIES[nome_serie])
-if diario.empty:
-    st.error(f"Nenhum arquivo botucatu_ANO.csv encontrado em {SERIES[nome_serie]}.")
+base_original = carregar(PASTA_ORIGINAL)
+if base_original.empty:
+    st.error(f"Nenhum arquivo botucatu_ANO.csv encontrado em {PASTA_ORIGINAL}.")
     st.stop()
-serie_original = SERIES[nome_serie] == PASTA_ORIGINAL
 
-anos = sorted(diario.index.year.unique())
-ESCALA = {g: max(int(diario[g].max()), 1) for g in GRUPOS}
+# ── Cabeçalho ──────────────────────────────────────────────────────────────────
+anos_todos = sorted(base_original.index.year.unique())
+chips = "".join(f'<span class="chip"><span class="dot" style="background:{COR[g]}"></span>'
+                f'{NOME[g]} ({CID[g]})</span>' for g in ORDEM)
+st.markdown(f"""
+<div class="hero">
+  <h1>Internações hospitalares em Botucatu/SP</h1>
+  <p>Residentes de Botucatu internados pelo SUS · SIH/DATASUS · {anos_todos[0]}–{anos_todos[-1]} ·
+     diagnóstico principal · Projeto PIBIC/CNPq (INPE)</p>
+  <div class="chips">{chips}</div>
+</div>
+""", unsafe_allow_html=True)
 
-if "ano" not in st.session_state or st.session_state.ano not in anos:
-    st.session_state.ano = anos[-1]
-if "data_sel" not in st.session_state or st.session_state.data_sel.year not in anos:
-    st.session_state.data_sel = date(st.session_state.ano, 1, 1)
+# ── Filtros (uma linha acima de tudo; empilham no celular) ─────────────────────
+f1, f2, f3, f4 = st.columns([2.2, 3, 1.4, 1.4], vertical_alignment="bottom")
+grupos_sel = f1.pills("Doenças", ORDEM, selection_mode="multi", default=ORDEM,
+                      format_func=lambda g: f"{ICONE[g]} {NOME[g]}", key="grupos")
+nome_serie = f4.segmented_control(
+    "Série", list(SERIES), default="Original", key="serie",
+    help="Original: extrator antigo, usado no relatório (perde internações do fim de cada ano). "
+         "Corrigida: extrator novo; aparece quando os CSVs dele estiverem em dados/corrigida/.")
+nome_serie = nome_serie or "Original"
+diario_total = carregar(SERIES[nome_serie])
+anos_serie = sorted(diario_total.index.year.unique())
+ini, fim = f2.select_slider("Período", options=anos_serie,
+                            value=(anos_serie[0], anos_serie[-1]), key="periodo")
+sem_covid = f3.toggle("Sem 2020–21", key="covid",
+                      help="Tira 2020 e 2021 (pandemia de COVID-19) das contas de "
+                           "sazonalidade e tendência.")
 
-ano_sb = st.sidebar.selectbox("Ano do calendário:", anos, index=anos.index(st.session_state.ano))
-if ano_sb != st.session_state.ano:
-    st.session_state.ano = ano_sb
-    st.session_state.data_sel = date(ano_sb, 1, 1)
-    st.rerun()
-ano = st.session_state.ano
-data_sel = st.session_state.data_sel
-st.sidebar.markdown(f"**Data selecionada:**  \n{data_sel.strftime('%d/%m/%Y')}  \n"
-                    f"{DIAS_PT[data_sel.weekday()]}, {MESES_PT[data_sel.month - 1]}")
-st.sidebar.caption("Clique em uma célula do calendário para selecionar a data.")
+if not grupos_sel:
+    st.info("Escolha pelo menos uma doença.")
+    st.stop()
+grupos_sel = [g for g in ORDEM if g in grupos_sel]
+anos_sel = [a for a in anos_serie if ini <= a <= fim]
+anos_conta = [a for a in anos_sel if not (sem_covid and a in an.ANOS_COVID)]
+diario = diario_total[diario_total.index.year.isin(anos_sel)]
+diario_conta = diario_total[diario_total.index.year.isin(anos_conta)]
+serie_original = nome_serie == "Original"
 
 if serie_original:
-    st.warning("Série original: o extrator antigo lia só os arquivos do próprio ano e perde "
-               "parte das internações do fim de cada ano (nenhum registro depois de 29/12). "
-               "Novembro e dezembro aparecem abaixo do real em todas as abas.", icon="⚠️")
+    st.caption("⚠️ Série original: o extrator antigo perde parte das internações do fim de "
+               "cada ano (nenhum registro depois de 29/12), então novembro e dezembro aparecem "
+               "abaixo do real.")
+
+
+# ── Visão geral ────────────────────────────────────────────────────────────────
+def cartoes():
+    mensal = an.totais_mensais(diario)
+    anual = an.totais_anuais(diario_conta)
+    perfil = an.perfil_sazonal(diario_conta) if anos_conta else None
+    for col, g in zip(st.columns(len(grupos_sel)), grupos_sel):
+        delta, cor_delta = None, "off"
+        if len(anual) > 2:
+            mk = an.mann_kendall(anual[g].values, anual.index.values)
+            delta = f"{dec(mk['theil_sen'])} por ano (p {fmt_p(mk['p'])})"
+            cor_delta = "inverse" if mk["p"] < 0.05 else "off"
+        with col:
+            st.metric(
+                label=f"{ICONE[g]} {NOME[g]} · {ini}–{fim}", value=milhar(diario[g].sum()),
+                delta=delta, delta_color=cor_delta, border=True,
+                chart_data=mensal[g].tolist(), chart_type="area",
+                help="Total de internações no período. Abaixo do número: tendência anual pela "
+                     "inclinação de Theil-Sen e p do Mann-Kendall (colorido só quando p < 0,05). "
+                     "O gráfico mostra os totais de cada mês.")
+            nota = f"{dec(diario[g].mean(), 2)} por dia, contando os dias sem internação"
+            if perfil is not None:
+                nota += f" · pico em {MESES_PT[int(perfil[(g, 'media')].idxmax()) - 1].lower()}"
+            st.markdown(f'<div class="nota">{nota}</div>', unsafe_allow_html=True)
+
+
+def aba_visao_geral():
+    cartoes()
+    st.markdown("#### Internações por mês")
+    mensal = an.totais_mensais(diario)
+    datas = pd.to_datetime(dict(year=mensal.index.get_level_values("ano"),
+                                month=mensal.index.get_level_values("mes"), day=1))
+    fig = go.Figure()
+    for g in grupos_sel:
+        fig.add_trace(go.Scatter(x=datas, y=mensal[g].values, name=NOME[g], mode="lines",
+                                 line=dict(color=COR[g], width=2),
+                                 hovertemplate=f"{NOME[g]}: %{{y}}<extra></extra>"))
+    if ini <= 2021 and fim >= 2020:
+        fig.add_vrect(x0="2020-03-01", x1="2021-12-31", fillcolor="rgba(127,127,127,.12)",
+                      line_width=0, layer="below")
+        fig.add_annotation(x="2021-01-15", y=1, yref="paper", text="COVID-19", showarrow=False,
+                           font=dict(size=11, color=TEXTO_2), yanchor="bottom")
+    layout_base(fig, 430)
+    fig.update_layout(hovermode="x unified")
+    fig.update_xaxes(
+        hoverformat="%m/%Y", rangeslider=dict(visible=True, thickness=0.07),
+        rangeselector=dict(buttons=[
+            dict(count=1, label="1 ano", step="year", stepmode="backward"),
+            dict(count=3, label="3 anos", step="year", stepmode="backward"),
+            dict(step="all", label="Tudo")]))
+    fig.update_yaxes(title_text="internações no mês")
+    st.plotly_chart(fig, width="stretch", config=CONFIG_GRAF)
+    st.caption("Arraste a barra de baixo ou use os botões para aproximar um trecho. "
+               "Clique no nome de uma doença na legenda para escondê-la.")
+
+    st.markdown("#### Total por ano")
+    anual = an.totais_anuais(diario)
+    fig2 = make_subplots(rows=1, cols=len(grupos_sel), subplot_titles=[NOME[g] for g in grupos_sel])
+    for i, g in enumerate(grupos_sel, start=1):
+        fig2.add_trace(go.Bar(x=anual.index, y=anual[g], marker=dict(color=COR[g], cornerradius=4),
+                              hovertemplate="%{x}: %{y} internações<extra></extra>",
+                              showlegend=False), row=1, col=i)
+        fig2.update_xaxes(dtick=2 if len(anual) > 6 else 1, row=1, col=i)
+    layout_base(fig2, 300, legenda=False)
+    fig2.update_layout(bargap=0.25)
+    st.plotly_chart(fig2, width="stretch", config=CONFIG_GRAF)
+    st.caption("Cada doença tem a própria escala, porque as diarreicas são cerca de 40 vezes "
+               "menos frequentes.")
 
 
 # ── Calendário ─────────────────────────────────────────────────────────────────
@@ -124,364 +246,293 @@ def col_row_para_data(col: int, row: int, ano: int, fdow: int):
     return None
 
 
-def montar_calendario(atip: pd.DataFrame, ano: int, label: str):
-    """Matriz 7 × semanas do ano. `atip` vem de an.dias_atipicos (série com zeros)."""
+def heatmap_ano(atip: pd.DataFrame, ano: int, g: str, teto: int, data_dest: date | None):
     fdow = date(ano, 1, 1).weekday()
     a = atip[atip.index.year == ano]
-    dia_do_ano = (a.index - pd.Timestamp(f"{ano}-01-01")).days
-    cols = (dia_do_ano + fdow) // 7
+    cols = ((a.index - pd.Timestamp(f"{ano}-01-01")).days + fdow) // 7
     rows = a.index.dayofweek
     n_cols = int(cols.max()) + 1
-    matriz = np.full((7, n_cols), np.nan)
-    texto = np.full((7, n_cols), '', dtype=object)
-    outliers = []
+    z = np.full((7, n_cols), np.nan)
+    texto = np.full((7, n_cols), "", dtype=object)
+    ox, oy, otx = [], [], []
     for (d, r), c, row in zip(a.iterrows(), cols, rows):
-        val = int(r['valor'])
-        ds = d.strftime('%d/%m/%Y')
-        nota = ''
-        if r['atipico']:
-            nota = (f"<br>⚠️ Dia atípico: esperado {r['lam']:.2f}/dia neste mês; "
+        v = int(r["valor"])
+        nota = ""
+        if r["atipico"]:
+            nota = (f"<br>⚠️ acima do esperado: média do mês {dec(r['lam'], 2)}/dia, "
                     f"limiar ≥ {int(r['limiar'])}")
-            outliers.append((c, row, val, ds))
-        matriz[row][c] = val
-        texto[row][c] = f"<b>{ds}</b> ({DIAS_PT[row]}, {MESES_PT[d.month - 1]})<br>{label}: {val}{nota}"
-    tick_vals, tick_texts = [], []
-    for m in range(1, 13):
-        doa = (pd.Timestamp(ano, m, 1) - pd.Timestamp(f"{ano}-01-01")).days
-        tick_vals.append((doa + fdow) // 7)
-        tick_texts.append(f"<b>{MESES_PT[m - 1]}</b>")
-    return matriz, texto, outliers, tick_vals, tick_texts, fdow, n_cols
+            ox.append(c)
+            oy.append(row)
+            otx.append(f"{d:%d/%m/%Y}: {v} internações")
+        z[row][c] = v
+        texto[row][c] = f"<b>{d:%d/%m/%Y}</b> ({DIAS_PT[row]})<br>{NOME[g]}: {v}{nota}"
 
-
-def criar_heatmap_ano(atip: pd.DataFrame, ano: int, g: str, data_dest: date | None = None):
-    cfg = CFG[g]
-    label = f"{cfg['icone']} {cfg['label']}"
-    matriz, texto, outliers, tick_vals, tick_texts, fdow, n_cols = montar_calendario(atip, ano, label)
-    fig = go.Figure()
-    fig.add_shape(type='rect', x0=-0.5, x1=n_cols - 0.5, y0=4.5, y1=6.5,
-                  fillcolor='rgba(0,0,0,0.05)', line_width=0, layer='below')
-    fig.add_trace(go.Heatmap(
-        z=matriz, text=texto, hovertemplate="%{text}<extra></extra>",
-        colorscale=cfg['cor'], showscale=True, zmin=0, zmax=ESCALA[g], xgap=2, ygap=2,
-        colorbar=dict(title=dict(text="Casos", font=dict(size=10, color='black')),
-                      thickness=12, len=0.78, tickfont=dict(size=9, color='black')),
-    ))
-    if outliers:
-        fig.add_trace(go.Scatter(
-            x=[o[0] for o in outliers], y=[o[1] for o in outliers], mode='markers',
-            marker=dict(symbol='x', size=9, color='white', line=dict(color='black', width=1.5)),
-            text=[f"⚠️ {o[3]}: {o[2]} internações" for o in outliers],
-            hovertemplate="%{text}<extra>Dia atípico</extra>", showlegend=False,
-        ))
-    sc_x, sc_y, sc_text = [], [], []
-    for ri in range(7):
-        for ci in range(n_cols):
-            if not np.isnan(matriz[ri][ci]):
-                sc_x.append(ci)
-                sc_y.append(ri)
-                sc_text.append(texto[ri][ci])
-    fig.add_trace(go.Scatter(x=sc_x, y=sc_y, mode='markers',
-                             marker=dict(size=14, color='rgba(0,0,0,0)', line=dict(width=0)),
-                             text=sc_text, hovertemplate="%{text}<extra></extra>", showlegend=False))
-    rotulos = {}
-    for est in ESTACOES:
-        c_ini = data_para_col(date(ano, *est['ini']), ano, fdow)
-        c_fim = min(data_para_col(date(ano, *est['fim']), ano, fdow), n_cols - 0.5)
-        fig.add_shape(type='rect', x0=c_ini - 0.5, x1=c_fim, y0=-0.5, y1=6.5,
-                      fillcolor=est['cor'], line=dict(color=est['solida'], width=3), layer='above')
-        if est['nome'] not in rotulos or c_fim - c_ini > rotulos[est['nome']][1] - rotulos[est['nome']][0]:
-            rotulos[est['nome']] = (c_ini, c_fim, est['solida'])
-    for nome, (x_ini, x_fim, solida) in rotulos.items():
-        fig.add_annotation(x=(x_ini + x_fim) / 2, y=7.5, text=f"<b>{nome}</b>", showarrow=False,
-                           font=dict(size=11, color='white'), bgcolor=solida, bordercolor=solida,
-                           borderwidth=1, borderpad=3, xanchor='center', yanchor='top')
-    for col_ini in tick_vals[1:]:
-        fig.add_shape(type='line', x0=col_ini - 0.5, x1=col_ini - 0.5, y0=-0.5, y1=6.5,
-                      line=dict(color='rgba(0,0,0,0.30)', width=1, dash='dot'), layer='above')
+    r = RAMPA[g]
+    escala = [[0, ZERO], [1e-6, r[0]]] + [[k / (len(r) - 1), r[k]] for k in range(1, len(r))]
+    fig = go.Figure(go.Heatmap(
+        z=z, text=texto, hovertemplate="%{text}<extra></extra>", colorscale=escala,
+        zmin=0, zmax=teto, xgap=3, ygap=3, showscale=True,
+        colorbar=dict(title=dict(text="casos", font=dict(size=10)), thickness=10, len=0.8)))
+    if ox:
+        fig.add_trace(go.Scatter(x=ox, y=oy, mode="markers", text=otx, showlegend=False,
+                                 marker=dict(symbol="x-thin", size=10, line=dict(width=2.5, color=MARCA_X)),
+                                 hovertemplate="⚠️ %{text}<extra>dia atípico</extra>"))
+    # alvo invisível maior que a célula, para o clique selecionar a data
+    yy, xx = np.where(~np.isnan(z))
+    fig.add_trace(go.Scatter(x=xx, y=yy, mode="markers", showlegend=False, hoverinfo="skip",
+                             marker=dict(size=16, color="rgba(0,0,0,0)")))
+    for est in ESTACOES:  # faixa da estação acima do calendário
+        c0 = data_para_col(date(ano, *est["ini"]), ano, fdow)
+        c1 = min(data_para_col(date(ano, *est["fim"]), ano, fdow), n_cols - 0.5)
+        fig.add_shape(type="line", x0=c0 - 0.5, x1=c1, y0=-0.85, y1=-0.85,
+                      line=dict(color=est["cor"], width=5))
+    for est in ESTACOES[:4]:
+        c0 = data_para_col(date(ano, *est["ini"]), ano, fdow)
+        c1 = data_para_col(date(ano, *est["fim"]), ano, fdow)
+        fig.add_annotation(x=(c0 + c1) / 2, y=-1.45, text=est["nome"], showarrow=False,
+                           font=dict(size=10, color=est["cor"]))
+    tick_vals = [((pd.Timestamp(ano, m, 1) - pd.Timestamp(f"{ano}-01-01")).days + fdow) // 7
+                 for m in range(1, 13)]
     if data_dest is not None and data_dest.year == ano:
         c_d = ((data_dest - date(ano, 1, 1)).days + fdow) // 7
         r_d = data_dest.weekday()
-        fig.add_shape(type='rect', x0=c_d - 0.5, x1=c_d + 0.5, y0=r_d - 0.5, y1=r_d + 0.5,
-                      line=dict(color='gold', width=3), layer='above')
+        fig.add_shape(type="rect", x0=c_d - 0.5, x1=c_d + 0.5, y0=r_d - 0.5, y1=r_d + 0.5,
+                      line=dict(color="gold", width=3))
     fig.update_layout(
-        height=248, margin=dict(l=46, r=70, t=34, b=46),
-        xaxis=dict(tickmode='array', tickvals=tick_vals, ticktext=tick_texts, side='top',
-                   tickfont=dict(size=12, color='black'), showgrid=False, range=[-0.5, n_cols - 0.5]),
-        yaxis=dict(tickmode='array', tickvals=list(range(7)),
-                   ticktext=[f"<b>{d}</b>" if i >= 5 else d for i, d in enumerate(DIAS_PT)],
-                   autorange='reversed', tickfont=dict(size=11, color='black'), showgrid=False,
-                   range=[7.6, -0.5]),
-        plot_bgcolor='#f0f2f6', paper_bgcolor='white', dragmode=False, clickmode='event+select',
+        height=250, margin=dict(l=10, r=10, t=10, b=30), separators=",.",
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        dragmode=False, clickmode="event+select", showlegend=False,
+        xaxis=dict(tickmode="array", tickvals=tick_vals, ticktext=MESES_PT, showgrid=False,
+                   zeroline=False, range=[-0.5, n_cols - 0.5], fixedrange=True),
+        yaxis=dict(tickmode="array", tickvals=list(range(7)), ticktext=DIAS_PT, showgrid=False,
+                   zeroline=False, range=[6.6, -1.8], fixedrange=True),
     )
     return fig
 
 
 def aba_calendario():
-    st.subheader(f"Calendário de Internações — {ano}")
-    st.caption(
-        "Clique em qualquer célula para selecionar a data.  \n"
-        f"✕ = dia atípico: contagem acima do esperado pela distribuição de Poisson, com a média "
-        f"diária do mesmo mês e ano (probabilidade ≤ {ALFA:.0%} de ocorrer por acaso)  •  "
-        "linhas pontilhadas = início de cada mês  •  faixa cinza em **Sáb/Dom** = fim de semana  •  "
-        "borda colorida = estação do ano."
-    )
-    st.caption("A escala de cor de cada doença é fixa para todos os anos (teto = maior valor "
-               "diário da série), para que a mesma cor represente sempre a mesma intensidade.")
-    st.markdown("**Estações do ano (hemisfério Sul):** " + " &nbsp;&nbsp; ".join(
-        f'<span style="background:{cor};color:white;padding:2px 8px;border-radius:4px;'
-        f'font-size:0.85em;font-weight:600;">{nome}</span>' for nome, cor in ESTACAO_COR.items()),
-        unsafe_allow_html=True)
-
-    for g in GRUPOS:
-        cfg = CFG[g]
-        atip = an.dias_atipicos(diario[g], ALFA)
-        n_atip = int(atip.loc[atip.index.year == ano, 'atipico'].sum())
-        st.markdown(f"##### {cfg['icone']} {cfg['nome']} — {n_atip} dia(s) atípico(s) em {ano}")
-        event = st.plotly_chart(
-            criar_heatmap_ano(atip, ano, g, st.session_state.data_sel),
-            on_select="rerun", key=f"cal_{g}_{ano}", selection_mode="points",
-            config={'displaylogo': False, 'scrollZoom': False,
-                    'modeBarButtonsToRemove': ['zoom2d', 'pan2d', 'zoomIn2d', 'zoomOut2d',
-                                               'autoScale2d', 'lasso2d', 'toImage']},
-        )
-        if event and event.selection and event.selection.points:
-            pt = event.selection.points[0]
-            col_c = pt.get('x') if isinstance(pt, dict) else getattr(pt, 'x', None)
-            row_c = pt.get('y') if isinstance(pt, dict) else getattr(pt, 'y', None)
-            if col_c is not None and row_c is not None:
-                nova = col_row_para_data(int(round(col_c)), int(round(row_c)), ano,
-                                         date(ano, 1, 1).weekday())
+    c1, c2 = st.columns([1, 3], vertical_alignment="bottom")
+    ano = c1.selectbox("Ano", anos_sel[::-1], key="ano_cal")
+    if "data_sel" not in st.session_state or st.session_state.data_sel.year != ano:
+        st.session_state.data_sel = date(ano, 1, 1)
+    c2.caption("Cada quadrado é um dia; quanto mais escuro, mais internações. Cinza = nenhuma. "
+               f"✕ = dia atípico: acima do que a distribuição de Poisson espera com a média "
+               f"daquele mês (chance ≤ {ALFA:.0%}). Clique num dia para ver o detalhe abaixo. "
+               "A barra colorida em cima marca a estação do ano.")
+    for g in grupos_sel:
+        atip = an.dias_atipicos(diario_total[g], ALFA)
+        n = int(atip.loc[atip.index.year == ano, "atipico"].sum())
+        total = diario_total.loc[diario_total.index.year == ano, g].sum()
+        st.markdown(f"**{ICONE[g]} {NOME[g]}** · {milhar(total)} internações em {ano} · "
+                    f"{n} dia(s) atípico(s)")
+        ev = st.plotly_chart(
+            heatmap_ano(atip, ano, g, max(int(diario_total[g].max()), 1), st.session_state.data_sel),
+            on_select="rerun", selection_mode="points", key=f"cal_{g}_{ano}",
+            config={"displaylogo": False, "displayModeBar": False})
+        if ev and ev.selection and ev.selection.points:
+            pt = ev.selection.points[0]
+            x = pt.get("x") if isinstance(pt, dict) else getattr(pt, "x", None)
+            y = pt.get("y") if isinstance(pt, dict) else getattr(pt, "y", None)
+            if x is not None and y is not None:
+                nova = col_row_para_data(int(round(x)), int(round(y)), ano, date(ano, 1, 1).weekday())
                 if nova and nova != st.session_state.data_sel:
                     st.session_state.data_sel = nova
                     st.rerun()
 
-    st.divider()
     d = st.session_state.data_sel
-    st.subheader(f"Internações em {d.strftime('%d/%m/%Y')} ({DIAS_PT[d.weekday()]})")
-    linha = diario.loc[pd.Timestamp(d)]
-    media_mes = diario[(diario.index.year == d.year) & (diario.index.month == d.month)].mean()
-    for col_st, g in zip(st.columns(3), GRUPOS):
-        col_st.metric(label=f"{CFG[g]['icone']} {CFG[g]['label']}", value=int(linha[g]),
-                      delta=f"{linha[g] - media_mes[g]:+.1f} vs média do mês", delta_color="off")
-
-    st.divider()
-    st.subheader(f"Internações diárias — {MESES_PT[d.month - 1]}/{d.year}")
-    mes = diario[(diario.index.year == d.year) & (diario.index.month == d.month)]
-    longo = (mes.rename(columns={g: CFG[g]['label'] for g in GRUPOS})
-             .rename_axis("Dia").reset_index()
-             .melt(id_vars="Dia", var_name="Doença", value_name="Internações"))
-    fig_m = px.line(longo, x="Dia", y="Internações", color="Doença", markers=True,
-                    color_discrete_map=COR_LINHA)
-    fig_m.add_vline(x=pd.Timestamp(d), line_width=2, line_dash='dash', line_color='goldenrod')
-    fig_m.update_layout(legend=dict(orientation='h', yanchor='bottom', y=1.02, xanchor='right', x=1))
-    st.plotly_chart(fig_m, width='stretch')
-    st.caption("Os dias sem internação aparecem como zero na linha.")
+    st.markdown(f"#### {DIAS_PT[d.weekday()]}, {d:%d/%m/%Y}")
+    linha = diario_total.loc[pd.Timestamp(d)]
+    mes = diario_total[(diario_total.index.year == d.year) & (diario_total.index.month == d.month)]
+    for col, g in zip(st.columns(len(grupos_sel)), grupos_sel):
+        col.metric(f"{ICONE[g]} {NOME[g]}", int(linha[g]), border=True,
+                   delta=f"{dec(linha[g] - mes[g].mean())} vs. média do mês", delta_color="off")
+    fig = go.Figure()
+    for g in grupos_sel:
+        fig.add_trace(go.Scatter(x=mes.index, y=mes[g], name=NOME[g], mode="lines+markers",
+                                 line=dict(color=COR[g], width=2), marker=dict(size=8),
+                                 hovertemplate=f"{NOME[g]}: %{{y}}<extra></extra>"))
+    fig.add_vline(x=pd.Timestamp(d), line_width=2, line_dash="dot", line_color="goldenrod")
+    layout_base(fig, 300)
+    fig.update_layout(hovermode="x unified",
+                      title=dict(text=f"{MESES_PT[d.month - 1]}/{d.year}, dia a dia", font=dict(size=14)))
+    fig.update_xaxes(hoverformat="%d/%m")
+    st.plotly_chart(fig, width="stretch", config=CONFIG_GRAF)
 
 
 # ── Sazonalidade ───────────────────────────────────────────────────────────────
-def filtro_anos(chave: str) -> list[int]:
-    c1, c2 = st.columns([3, 1])
-    ini, fim = c1.select_slider("Anos:", options=anos, value=(anos[0], anos[-1]), key=f"anos_{chave}")
-    sem_covid = c2.checkbox("Excluir 2020–2021 (COVID)", key=f"covid_{chave}")
-    sel = [a for a in anos if ini <= a <= fim and not (sem_covid and a in an.ANOS_COVID)]
-    if len(sel) < 2:
-        st.info("Escolha pelo menos 2 anos.")
-        return None
-    return sel
-
-
 def aba_sazonalidade():
-    st.subheader("Perfil sazonal: média diária de internações por mês")
-    st.caption("Média de todos os dias de cada mês nos anos escolhidos, contando os dias sem "
-               "internação como zero. A faixa sombreada vai do ano com a menor à do ano com a "
-               "maior média naquele mês.")
-    sel = filtro_anos("saz")
-    if sel is None:
+    if len(anos_conta) < 2:
+        st.info("Escolha um período com pelo menos 2 anos.")
         return
-    perfil = an.perfil_sazonal(diario, sel)
-    fig = make_subplots(rows=1, cols=3, subplot_titles=[CFG[g]['label'] for g in GRUPOS])
-    for i, g in enumerate(GRUPOS, start=1):
-        cor = CFG[g]['cor_linha']
-        x = [MESES_PT[m - 1] for m in perfil.index]
-        fig.add_trace(go.Scatter(x=x + x[::-1],
-                                 y=list(perfil[(g, 'max_anos')]) + list(perfil[(g, 'min_anos')])[::-1],
-                                 fill='toself', fillcolor=cor, opacity=0.15, line=dict(width=0),
-                                 hoverinfo='skip', showlegend=False), row=1, col=i)
-        fig.add_trace(go.Scatter(x=x, y=perfil[(g, 'media')], mode='lines+markers',
-                                 line=dict(color=cor, width=3), name=CFG[g]['label'],
-                                 hovertemplate="%{x}: %{y:.2f} internações/dia<extra></extra>",
-                                 showlegend=False), row=1, col=i)
-        fig.update_yaxes(title_text="internações/dia" if i == 1 else None, rangemode='tozero',
-                         row=1, col=i)
-    fig.update_layout(height=380, margin=dict(t=40, b=20))
-    st.plotly_chart(fig, width='stretch')
+    st.caption("Média de internações por dia em cada mês, somando os anos escolhidos e contando "
+               "os dias sem internação como zero. A faixa vai do ano com a menor à do ano com a "
+               "maior média naquele mês.")
+    perfil = an.perfil_sazonal(diario_conta)
+    fig = make_subplots(rows=1, cols=len(grupos_sel), subplot_titles=[NOME[g] for g in grupos_sel])
+    for i, g in enumerate(grupos_sel, start=1):
+        fig.add_trace(go.Scatter(x=MESES_PT + MESES_PT[::-1],
+                                 y=list(perfil[(g, "max_anos")]) + list(perfil[(g, "min_anos")])[::-1],
+                                 fill="toself", fillcolor=COR[g], opacity=0.15, line=dict(width=0),
+                                 hoverinfo="skip", showlegend=False), row=1, col=i)
+        fig.add_trace(go.Scatter(
+            x=MESES_PT, y=perfil[(g, "media")], mode="lines+markers", showlegend=False,
+            line=dict(color=COR[g], width=2), marker=dict(size=8),
+            customdata=np.stack([perfil[(g, "min_anos")], perfil[(g, "max_anos")]], axis=1),
+            hovertemplate="%{x}: %{y:.2f} por dia<br>entre %{customdata[0]:.2f} e "
+                          "%{customdata[1]:.2f} nos anos<extra></extra>"), row=1, col=i)
+    layout_base(fig, 360, legenda=False)
+    fig.update_yaxes(title_text="internações por dia", row=1, col=1)
+    st.plotly_chart(fig, width="stretch", config=CONFIG_GRAF)
 
-    tabela = pd.DataFrame({CFG[g]['label']: perfil[(g, 'media')] for g in GRUPOS})
-    tabela.index = MESES_PT
-    st.dataframe(tabela.style.format("{:.2f}"), width='stretch')
+    st.markdown("#### Cada mês de cada ano")
+    g = st.segmented_control("Doença", grupos_sel, default=grupos_sel[0], key="g_mapa",
+                             format_func=lambda k: f"{ICONE[k]} {NOME[k]}") or grupos_sel[0]
+    mapa = diario_conta[g].groupby([diario_conta.index.year, diario_conta.index.month]).mean().unstack()
+    r = RAMPA[g]
+    fig_h = go.Figure(go.Heatmap(
+        z=mapa.values, x=MESES_PT, y=[str(a) for a in mapa.index], xgap=2, ygap=2,
+        colorscale=[[k / (len(r) - 1), c] for k, c in enumerate(r)],
+        text=np.vectorize(lambda v: dec(v, 1))(mapa.values), texttemplate="%{text}",
+        hovertemplate="%{x}/%{y}: %{z:.2f} internações por dia<extra></extra>",
+        colorbar=dict(title=dict(text="por dia", font=dict(size=10)), thickness=10)))
+    layout_base(fig_h, 70 + 30 * len(mapa), legenda=False)
+    fig_h.update_yaxes(autorange="reversed", showgrid=False, rangemode="normal")
+    st.plotly_chart(fig_h, width="stretch", config=CONFIG_GRAF)
 
-    st.markdown("##### Mês a mês em cada ano")
-    g = st.selectbox("Doença:", GRUPOS, format_func=lambda k: CFG[k]['label'], index=2, key="g_mapa")
-    d = diario[diario.index.year.isin(sel)]
-    mapa = d[g].groupby([d.index.year, d.index.month]).mean().unstack()
-    fig_h = px.imshow(mapa.values, x=MESES_PT, y=[str(a) for a in mapa.index], aspect='auto',
-                      color_continuous_scale=[c[1] for c in CFG[g]['cor']],
-                      labels=dict(color="internações/dia"), text_auto='.1f')
-    fig_h.update_layout(height=60 + 32 * len(mapa), margin=dict(t=10, b=10))
-    st.plotly_chart(fig_h, width='stretch')
-
-    with st.expander("Comparação com o cálculo do relatório final (sem os dias com zero)"):
-        st.caption("O relatório calculou a média só dos dias que tiveram internação. Isso "
-                   "infla os valores, principalmente das diarreicas (91% dos dias têm zero).")
-        sz = an.perfil_sem_zeros(diario[diario.index.year.isin(sel)])
-        comp = pd.DataFrame({f"{CFG[g]['label']} {tipo}": col
-                             for g in GRUPOS
-                             for tipo, col in (("(com zeros)", perfil[(g, 'media')]),
-                                               ("(sem zeros)", sz[g]))})
+    with st.expander("Comparar com o cálculo do relatório final (sem os dias com zero)"):
+        st.caption("O relatório tirou da média os dias sem internação, o que infla os valores, "
+                   "principalmente das diarreicas (91% dos dias com zero).")
+        sz = an.perfil_sem_zeros(diario_conta)
+        comp = pd.DataFrame({f"{NOME[k]} {t}": c for k in grupos_sel
+                             for t, c in (("com zeros", perfil[(k, "media")]), ("sem zeros", sz[k]))})
         comp.index = MESES_PT
-        st.dataframe(comp.style.format("{:.2f}"), width='stretch')
+        st.dataframe(comp.style.format(lambda v: dec(v, 2)), width="stretch")
 
 
 # ── Tendências ─────────────────────────────────────────────────────────────────
-def milhar(n: int) -> str:
-    return f"{n:,}".replace(",", ".")
-
-
-def fmt_p(p: float) -> str:
-    return "< 0,001" if p < 0.001 else f"{p:.3f}".replace(".", ",")
-
-
 def aba_tendencias():
-    st.subheader("Tendência dos totais de internação")
-    st.caption("Mann-Kendall (com correção de empates) e inclinação de Theil-Sen. O teste anual "
-               "usa os totais de cada ano (n = número de anos). O teste sazonal (Hirsch et al., "
-               "1982) compara cada mês só com o mesmo mês dos outros anos, então usa os 12 meses "
-               "de cada ano sem misturar a sazonalidade com a tendência.")
-    sel = filtro_anos("tend")
-    if sel is None:
+    if len(anos_conta) < 3:
+        st.info("Escolha um período com pelo menos 3 anos.")
         return
-    d = diario[diario.index.year.isin(sel)]
-    anual = an.totais_anuais(d)
-    mensal = an.totais_mensais(d)
-
+    st.caption("Mann-Kendall (com correção de empates) e inclinação de Theil-Sen. O teste anual "
+               "usa o total de cada ano. O sazonal (Hirsch et al., 1982) compara cada mês só com "
+               "o mesmo mês dos outros anos.")
+    anual = an.totais_anuais(diario_conta)
+    mensal = an.totais_mensais(diario_conta)
+    fig = make_subplots(rows=1, cols=len(grupos_sel), subplot_titles=[NOME[g] for g in grupos_sel])
     linhas = []
-    fig = make_subplots(rows=1, cols=3, subplot_titles=[CFG[g]['label'] for g in GRUPOS])
-    for i, g in enumerate(GRUPOS, start=1):
+    for i, g in enumerate(grupos_sel, start=1):
         mk = an.mann_kendall(anual[g].values, anual.index.values)
         saz = an.mann_kendall_sazonal(mensal[g])
-        cor = CFG[g]['cor_linha']
-        fig.add_trace(go.Scatter(x=anual.index, y=anual[g], mode='lines+markers',
-                                 line=dict(color=cor, width=2), showlegend=False,
+        fig.add_trace(go.Scatter(x=anual.index, y=anual[g], mode="lines+markers", showlegend=False,
+                                 line=dict(color=COR[g], width=2), marker=dict(size=8),
                                  hovertemplate="%{x}: %{y} internações<extra></extra>"), row=1, col=i)
-        fig.add_trace(go.Scatter(x=anual.index, y=mk['intercepto'] + mk['theil_sen'] * anual.index,
-                                 mode='lines', line=dict(color='black', dash='dash', width=1.5),
-                                 showlegend=False, hoverinfo='skip'), row=1, col=i)
-        fig.update_xaxes(dtick=2, row=1, col=i)
-        linhas.append({
-            "Doença": CFG[g]['label'],
-            "n (anos)": mk['n'],
-            "Tau": round(mk['tau'], 3),
-            "p (anual)": fmt_p(mk['p']),
-            "Theil-Sen (internações/ano)": round(mk['theil_sen'], 1),
-            "p (sazonal)": fmt_p(saz['p']),
-            "Theil-Sen sazonal (internações/mês por ano)": round(saz['theil_sen'], 2),
-        })
-    fig.update_layout(height=360, margin=dict(t=40, b=20))
-    st.plotly_chart(fig, width='stretch')
-    st.caption("Linha tracejada = reta de Theil-Sen.")
-    st.dataframe(pd.DataFrame(linhas).set_index("Doença"), width='stretch')
-    st.caption("Com poucos anos o teste anual tem pouco poder; um p acima de 0,05 não mostra "
-               "ausência de tendência. O teste sazonal supõe meses independentes entre si; "
-               "autocorrelação entre meses seguidos pode deixar o p menor do que deveria.")
-    if serie_original:
-        st.caption("Na série original, o corte de dezembro tira uma parte parecida de todos os "
-                   "anos, então afeta pouco a tendência, mas reduz os totais.")
-
-    st.markdown("##### Totais mensais")
-    longo = (mensal.rename(columns={g: CFG[g]['label'] for g in GRUPOS}).reset_index())
-    longo["Mês"] = pd.to_datetime(dict(year=longo["ano"], month=longo["mes"], day=1))
-    longo = longo.drop(columns=["ano", "mes"]).melt(id_vars="Mês", var_name="Doença",
-                                                     value_name="Internações")
-    fig_m = px.line(longo, x="Mês", y="Internações", color="Doença", color_discrete_map=COR_LINHA)
-    fig_m.update_layout(legend=dict(orientation='h', yanchor='bottom', y=1.02, xanchor='right', x=1))
-    st.plotly_chart(fig_m, width='stretch')
-    st.download_button("Baixar totais anuais (CSV)", anual.to_csv(sep=";").encode("utf-8-sig"),
-                       file_name="totais_anuais.csv", mime="text/csv")
+        fig.add_trace(go.Scatter(x=anual.index, y=mk["intercepto"] + mk["theil_sen"] * anual.index,
+                                 mode="lines", showlegend=False, hoverinfo="skip",
+                                 line=dict(color=TEXTO_2, dash="dash", width=1.5)), row=1, col=i)
+        fig.update_xaxes(dtick=2 if len(anual) > 6 else 1, row=1, col=i)
+        linhas.append({"Doença": NOME[g], "Anos": mk["n"], "Tau": dec(mk["tau"], 3),
+                       "p (anual)": fmt_p(mk["p"]),
+                       "Theil-Sen (internações/ano)": dec(mk["theil_sen"]),
+                       "p (sazonal)": fmt_p(saz["p"]),
+                       "Theil-Sen sazonal (internações/mês, por ano)": dec(saz["theil_sen"], 2)})
+    layout_base(fig, 340, legenda=False)
+    st.plotly_chart(fig, width="stretch", config=CONFIG_GRAF)
+    st.caption("Linha tracejada: reta de Theil-Sen." +
+               (" Os anos 2020 e 2021 estão fora das contas." if sem_covid else ""))
+    st.dataframe(pd.DataFrame(linhas).set_index("Doença"), width="stretch")
+    st.caption("Com poucos anos o teste anual tem pouco poder: p acima de 0,05 não prova que não "
+               "há tendência. O teste sazonal supõe meses independentes; autocorrelação entre "
+               "meses seguidos pode deixar o p menor do que deveria.")
 
 
 # ── Taxas por faixa etária ─────────────────────────────────────────────────────
 def aba_taxas():
-    st.subheader("Internações por 100 mil habitantes, por faixa etária")
-    faixas, pop = carregar_extras()
+    faixas, pop = an.carregar_faixas(ARQ_FAIXAS), an.carregar_populacao(ARQ_POP)
     faltam = []
     if faixas is None:
-        faltam.append("`dados/corrigida/internacoes_diario.csv`, gerado pelo extrator novo "
-                      "(`01_internacoes_diarias.py`), que separa as internações por idade")
+        faltam.append("`dados/corrigida/internacoes_diario.csv`, gerado pelo extrator novo, "
+                      "que separa as internações por idade")
     if pop is None:
-        faltam.append("`dados/populacao_botucatu.csv`, com a população de Botucatu por ano e "
-                      "faixa etária, nas colunas `ano;faixa;populacao` (faixa = `menor5`, `5a64`, "
-                      "`65mais` ou `total`). Fonte sugerida: estimativas populacionais do "
-                      "DATASUS/IBGE por município e faixa etária")
+        faltam.append("`dados/populacao_botucatu.csv`, com a população de Botucatu por ano e faixa "
+                      "etária nas colunas `ano;faixa;populacao` (faixa = `menor5`, `5a64`, "
+                      "`65mais` ou `total`). Fonte sugerida: estimativas do DATASUS/IBGE")
     if faltam:
-        st.info("Esta aba precisa de dois arquivos que ainda não estão no painel:\n\n- "
-                + "\n- ".join(faltam)
-                + "\n\nOs CSVs do repositório só têm a contagem por dia, sem idade.")
+        st.info("Esta aba precisa de dois arquivos que ainda não estão no painel "
+                "(populacao_botucatu.csv e internacoes_diario.csv):\n\n- "
+                + "\n- ".join(faltam) + "\n\nOs CSVs atuais só têm a contagem por dia, sem idade.")
         return
-    g = st.selectbox("Doença:", GRUPOS, format_func=lambda k: CFG[k]['label'], index=2, key="g_taxa")
-    tx = an.taxas_por_faixa(faixas, pop, g)
-    if tx.empty or tx["taxa_100mil"].isna().all():
-        st.warning("Não há população informada para os anos e faixas desta série.")
+    g = st.segmented_control("Doença", grupos_sel, default=grupos_sel[0], key="g_taxa",
+                             format_func=lambda k: f"{ICONE[k]} {NOME[k]}") or grupos_sel[0]
+    tx = an.taxas_por_faixa(faixas[faixas.index.year.isin(anos_conta)], pop, g).dropna(
+        subset=["taxa_100mil"])
+    if tx.empty:
+        st.warning("Não há população informada para os anos e faixas escolhidos.")
         return
-    tx["Faixa"] = tx["faixa"].map({**an.FAIXAS, "total": "Total"})
-    fig = px.line(tx.dropna(subset=["taxa_100mil"]), x="ano", y="taxa_100mil", color="Faixa",
-                  markers=True, labels={"ano": "Ano", "taxa_100mil": "por 100 mil hab."})
-    st.plotly_chart(fig, width='stretch')
+    rot = {**an.FAIXAS, "total": "Total"}
+    fig = go.Figure()
+    for faixa, parte in tx.groupby("faixa", sort=False):
+        fig.add_trace(go.Scatter(x=parte["ano"], y=parte["taxa_100mil"], name=rot[faixa],
+                                 mode="lines+markers", line=dict(width=2), marker=dict(size=8),
+                                 hovertemplate=f"{rot[faixa]}: %{{y:.1f}} por 100 mil<extra></extra>"))
+    layout_base(fig, 380)
+    fig.update_layout(hovermode="x unified")
+    fig.update_yaxes(title_text="por 100 mil habitantes")
+    st.plotly_chart(fig, width="stretch", config=CONFIG_GRAF)
     linhas = []
-    for faixa, parte in tx.dropna(subset=["taxa_100mil"]).groupby("Faixa"):
+    for faixa, parte in tx.groupby("faixa", sort=False):
         mk = an.mann_kendall(parte["taxa_100mil"].values, parte["ano"].values)
-        linhas.append({"Faixa": faixa, "n (anos)": mk['n'], "Tau": round(mk['tau'], 3),
-                       "p": fmt_p(mk['p']), "Theil-Sen (por 100 mil/ano)": round(mk['theil_sen'], 1)})
-    st.dataframe(pd.DataFrame(linhas).set_index("Faixa"), width='stretch')
-    st.dataframe(tx.pivot_table(index="ano", columns="Faixa", values="taxa_100mil").round(1),
-                 width='stretch')
+        linhas.append({"Faixa": rot[faixa], "Anos": mk["n"], "Tau": dec(mk["tau"], 3),
+                       "p": fmt_p(mk["p"]), "Theil-Sen (por 100 mil/ano)": dec(mk["theil_sen"])})
+    st.dataframe(pd.DataFrame(linhas).set_index("Faixa"), width="stretch")
 
 
-# ── Sobre ──────────────────────────────────────────────────────────────────────
-def aba_sobre():
-    st.subheader("Sobre os dados")
+# ── Dados e método ─────────────────────────────────────────────────────────────
+def aba_dados():
+    nivel = st.segmented_control("Tabela", ["Por mês", "Por ano", "Por dia"], default="Por mês",
+                                 key="nivel") or "Por mês"
+    if nivel == "Por dia":
+        tab = diario[grupos_sel].copy()
+        tab.index = tab.index.strftime("%Y-%m-%d")
+    elif nivel == "Por ano":
+        tab = an.totais_anuais(diario)[grupos_sel]
+    else:
+        tab = an.totais_mensais(diario)[grupos_sel]
+        tab.index = [f"{a}-{m:02d}" for a, m in tab.index]
+    tab = tab.rename(columns=NOME)
+    st.dataframe(tab, width="stretch", height=360)
+    st.download_button("Baixar esta tabela (CSV)", tab.to_csv(sep=";").encode("utf-8-sig"),
+                       file_name=f"internacoes_botucatu_{nivel.split()[-1]}.csv", mime="text/csv")
     st.markdown(f"""
-- **Fonte:** SIH/SUS (DATASUS), arquivos RD de SP. Residentes de Botucatu/SP (`MUNIC_RES = 350750`),
-  diagnóstico principal (`DIAG_PRINC`), data de internação (`DT_INTER`).
+**Método**
+- **Fonte:** SIH/SUS (DATASUS), arquivos RD de SP; residentes de Botucatu (`MUNIC_RES = 350750`);
+  diagnóstico principal (`DIAG_PRINC`); data de internação (`DT_INTER`).
 - **Grupos:** A00–A09 (diarreicas e infecciosas intestinais), I00–I99 (cardiovasculares),
   J00–J99 (respiratórias).
-- **Série em uso:** {nome_serie}, {anos[0]}–{anos[-1]}, {milhar(len(diario))} dias
-  ({milhar(int(diario.sum().sum()))} internações).
-- **Dias sem internação:** entram como zero em todos os cálculos.
-- **Dia atípico:** contagem do dia ≥ menor valor k com P(X ≥ k) ≤ {ALFA:.0%}, X ~ Poisson(média
-  diária do mesmo mês e ano).
-- **Série original:** gerada pelo extrator antigo, que lia só os 12 arquivos do ano e perde
-  internações do fim de cada ano faturadas no ano seguinte. **Série corrigida:** extrator novo,
-  que lê até 12 meses depois e tira AIH de longa permanência e repetidas.
+- **Série em uso:** {nome_serie.lower()}, {anos_serie[0]}–{anos_serie[-1]},
+  {milhar(diario_total.sum().sum())} internações em {milhar(len(diario_total))} dias.
+- **Dias sem internação:** entram como zero em todas as contas.
+- **Dia atípico:** contagem ≥ menor k com P(X ≥ k) ≤ {ALFA:.0%}, X ~ Poisson(média diária do
+  mesmo mês e ano).
+- **Tendência:** Mann-Kendall com correção de empates e inclinação de Theil-Sen; versão sazonal
+  de Hirsch et al. (1982) nos totais mensais.
+- **Série original:** extrator antigo, que lia só os 12 arquivos do ano e perde internações do fim
+  de cada ano. **Série corrigida:** extrator novo, que lê até 12 meses depois e tira AIH de longa
+  permanência e repetidas.
 """)
-    resumo = pd.DataFrame({
-        "Internações": diario.sum(),
-        "Média por dia (com zeros)": diario.mean().round(2),
-        "Dias com zero (%)": ((diario == 0).mean() * 100).round(1),
-        "Último dia com registro": [diario.index[diario[g] > 0].max().strftime('%d/%m/%Y') for g in diario],
-    })
-    resumo.index = [CFG[g]['label'] for g in resumo.index]
-    st.dataframe(resumo, width='stretch')
 
 
-abas = st.tabs(["📅 Calendário", "📈 Sazonalidade", "📉 Tendências",
-                "👥 Taxas por faixa etária", "ℹ️ Sobre os dados"])
+abas = st.tabs(["📊 Visão geral", "📅 Calendário", "🍂 Sazonalidade", "📈 Tendências",
+                "👥 Taxas por idade", "🗂️ Dados e método"])
 with abas[0]:
-    aba_calendario()
+    aba_visao_geral()
 with abas[1]:
-    aba_sazonalidade()
+    aba_calendario()
 with abas[2]:
-    aba_tendencias()
+    aba_sazonalidade()
 with abas[3]:
-    aba_taxas()
+    aba_tendencias()
 with abas[4]:
-    aba_sobre()
+    aba_taxas()
+with abas[5]:
+    aba_dados()
