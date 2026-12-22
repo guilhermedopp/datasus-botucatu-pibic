@@ -25,7 +25,7 @@ A geração é determinística: com os mesmos dados, `dados.json` e os CSVs saem
 ## Testes
 
 ```
-python -m pytest                       # testes/ e extrator/ (17 testes)
+python -m pytest                       # testes/ e extrator/
 python extrator/teste_extrator.py      # extrator com dados inventados
 python testes/teste_dados.py           # totais de referência, agregações, estatísticas, JSON, CSV
 python painel/teste_painel.py          # funções e painel Streamlit (precisa de streamlit)
@@ -38,6 +38,23 @@ calendário, ampliação e exportação, e confere as contas da página contra a
 npm install --prefix /tmp/ferramentas jsdom@24 echarts@5.5.1
 NODE_PATH=/tmp/ferramentas/node_modules node testes/teste_pagina.js
 ```
+
+Com temperatura inventada, para testar a aba de ondas de calor (não grave em dados/clima/):
+
+```
+python testes/clima_sintetico.py /tmp/raiz_sintetica
+python painel/gerar_dados_html.py --raiz /tmp/raiz_sintetica --saida /tmp/raiz_sintetica/dados.json --exportacoes /tmp/raiz_sintetica/exp
+DADOS_SINTETICOS=/tmp/raiz_sintetica/dados.json NODE_PATH=/tmp/ferramentas/node_modules node testes/teste_pagina.js
+```
+
+## Ondas de calor (temperatura do INMET)
+
+```
+python clima/baixar_inmet.py           # ou: --bdmep arquivo.csv
+python painel/gerar_dados_html.py
+```
+
+Detalhes, escolha da estação e normal climatológica em [clima/LEIA-ME.md](../clima/LEIA-ME.md).
 
 Contraste das cores do painel (WCAG):
 

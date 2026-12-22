@@ -1,5 +1,22 @@
 # Registro de alterações
 
+## 2026-12-22 · Ondas de calor
+
+Sugestão da orientação: identificar as ondas de calor de Botucatu pelo critério do INMET e ver a
+relação com as internações cardiorrespiratórias, com defasagem.
+
+- `clima/baixar_inmet.py`: temperatura máxima diária do INMET (estação automática mais próxima com boa
+  cobertura, preenchimento com a segunda estação, ou arquivo do BDMEP), com versão e SHA-256.
+- `painel/ondas_calor.py`: dias quentes, ondas (5 dias ou mais) e episódios curtos; quasi-Poisson com
+  defasagens de 0 a 7 dias, estratos de ano e mês e dia da semana; observado e esperado por onda.
+- `dados.json` passa à versão 4 do esquema (chave `calor`); três exportações novas quando há temperatura.
+- Painel: aba Ondas de calor (faixa diária de 2015 a 2025, ano com temperatura e internações, episódios
+  por ano, tabela das ondas, razão de taxas por defasagem, método e limitações). Sem temperatura, a aba
+  explica como gerar os dados.
+- Testes com temperatura inventada (`testes/clima_sintetico.py`), conferência do modelo contra o
+  statsmodels e teste da aba na página.
+- Corrigido o link do GitHub no rodapé da página.
+
 ## 2026-12-22 · Decisões de método
 
 Decididas com o autor depois da revisão, e aplicadas depois de observar os dados

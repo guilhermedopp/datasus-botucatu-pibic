@@ -107,6 +107,32 @@ Implementadas em `painel/analise.py` e conferidas contra `scipy.stats.theilslope
 - **2025:** sujeito a revisão porque a janela posterior da coleta de referência teve 10 dos 12 meses
   (até a competência 2026-10). Não é um ano civil incompleto: todos os dias de 2025 estão na série.
 
+## 6a. Ondas de calor (exploratório)
+
+Código em `painel/ondas_calor.py`; temperatura em `clima/` (ver `clima/LEIA-ME.md`).
+
+- **Temperatura:** máxima diária de uma estação do INMET (a automática mais próxima de Botucatu com boa
+  cobertura, ou um arquivo diário do BDMEP), dia local UTC−3, mínimo de 18 horas válidas; dias sem dado
+  preenchidos com a segunda estação mais a diferença média do mês do ano, e marcados.
+- **Dia quente:** máxima do dia pelo menos 5 °C acima da temperatura máxima média do mês (média das
+  máximas diárias daquele mês do ano). Referência: média da própria estação em 2015–2025 ou, se fornecida,
+  a Normal Climatológica 1991–2020 do INMET (a outra entra como sensibilidade).
+- **Onda de calor:** pelo menos 5 dias quentes seguidos (definição do INMET citada pelo IEA/USP, 2025). Os
+  alertas do INMET vão por duração (2 a 3 dias amarelo, 3 a 5 laranja, mais de 5 vermelho); como as faixas
+  se sobrepõem, cada limite vai para a classe mais grave: 2 dias amarelo, 3–4 laranja, 5 ou mais onda de
+  calor. Um dia sem dado interrompe a sequência; um episódio que atravessa o ano conta no ano em que começa.
+- **Relação com as internações:** contagem diária de respiratórias, cardiovasculares e da soma das duas
+  (série corrigida), em regressão de Poisson com sobredispersão (quasi-Poisson; dispersão estimada pelo
+  qui-quadrado de Pearson, nunca abaixo de 1), com um coeficiente por defasagem de 0 a 7 dias da exposição,
+  estratos de ano e mês (desenho de estratos de tempo, que controla sazonalidade e tendência) e dia da
+  semana. Resultado: razão de taxas (RR) por defasagem e acumulada em 0–7 dias, com IC 95%. Duas exposições:
+  dia dentro de onda de calor e qualquer dia quente. Implementação própria (IRLS em numpy), igual ao
+  `statsmodels` nos testes.
+- **Observado e esperado:** para cada onda, internações do início até 7 dias depois do fim, contra o
+  esperado pela média diária dos dias não expostos do mesmo mês e ano.
+- **Interpretação:** exploratória. Poucas ondas dão intervalos largos; há 8 defasagens × 3 desfechos × 2
+  exposições sem ajuste para múltiplos testes; associação não é causa.
+
 ## 7. Software
 
 Python (pandas, numpy) para extração e análise; `painel/gerar_dados_html.py` grava `docs/dados.json` e
@@ -120,3 +146,6 @@ e soma. Versões em [AMBIENTE.md](AMBIENTE.md).
 - Sen PK. Estimates of the regression coefficient based on Kendall's tau. J Am Stat Assoc. 1968;63(324):1379-89.
 - Holm S. A simple sequentially rejective multiple test procedure. Scand J Stat. 1979;6(2):65-70.
 - Kendall MG. Rank correlation methods. 4th ed. London: Griffin; 1975.
+- Ferreira LS, Di Giulio GM, Chaves RB, Metzger JP, organizadores. Ondas de calor e soluções baseadas na natureza. São Paulo: IEA-USP; IPA-Semil; 2025. (Série Biota Síntese: Nota Técnico-Científica 6).
+- Instituto Nacional de Meteorologia (INMET). Glossário meteorológico: onda de calor. Brasília: INMET; [s.d.].
+- Armstrong BG, Gasparrini A, Tobias A. Conditional Poisson models: a flexible alternative to conditional logistic case cross-over analysis. BMC Med Res Methodol. 2014;14:122.

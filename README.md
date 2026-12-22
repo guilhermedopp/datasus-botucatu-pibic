@@ -17,11 +17,13 @@ Versão dos dados: **coleta-2026-12-22** (arquivos RD até a competência 2026-1
 ## Estrutura
 
 ```
+clima/          baixar_inmet.py (temperatura máxima diária do INMET para as ondas de calor), LEIA-ME.md
 extrator/        extrator.py (baixa os RD e gera a série diária), versao_coleta.py, comum.py, teste_extrator.py
 dados/
   original/      série do extrator do relatório final (só para comparação)
   corrigida/     série do extrator corrigido (principal), coleta e versão da coleta
-painel/          analise.py (contas), gerar_dados_html.py (dados.json e CSV), gerar_fluxograma.py,
+  clima/         temperatura diária do INMET (gerada por clima/baixar_inmet.py)
+painel/          analise.py (contas), ondas_calor.py (ondas de calor e defasagem), gerar_dados_html.py (dados.json e CSV), gerar_fluxograma.py,
                  dashboard.py (painel Streamlit), teste_painel.py
 docs/            painel em HTML para o GitHub Pages: index.html, dados.json, exportacoes/,
                  assets/ (painel.css, painel.js, calculos.js, fluxograma e vendor/ com ECharts e fontes)
@@ -43,6 +45,14 @@ python -m pytest                       # testes
 
 Nova coleta do DATASUS: `python extrator/extrator.py` (vários GB). Detalhes em
 [documentacao/REPRODUCAO.md](documentacao/REPRODUCAO.md).
+
+## Ondas de calor
+
+A aba **Ondas de calor** identifica as ondas pelo critério do INMET (5 dias seguidos ou mais com a
+máxima pelo menos 5 °C acima da média das máximas do mês) e relaciona com as internações respiratórias e
+cardiovasculares nos 0 a 7 dias seguintes (exploratório). Precisa da temperatura do INMET:
+`python clima/baixar_inmet.py` e depois `python painel/gerar_dados_html.py`. Ver
+[clima/LEIA-ME.md](clima/LEIA-ME.md).
 
 ## Série original e série corrigida
 

@@ -31,3 +31,9 @@
 10. **Comparação com o TabNet.** Os totais ainda não foram conferidos com o TabNet/DATASUS.
 11. **Duplicatas.** A remoção de AIH repetida usa só `N_AIH`; não houve registros repetidos na coleta de
     referência.
+12. **Ondas de calor.** A definição usa só a temperatura máxima de uma estação: umidade, temperatura
+    mínima (noites quentes), vento, radiação, poluição e queimadas não entram, e a estação pode estar a
+    dezenas de quilômetros do município. A referência (média do próprio período ou normal 1991–2020) muda
+    o número de ondas. Com poucas ondas, a análise com defasagem tem pouco poder; as internações não têm
+    faixa etária na série diária, e idosos e crianças, os mais sensíveis ao calor, não são analisados à
+    parte. É um estudo ecológico de série temporal: mostra associação, não causa.

@@ -62,9 +62,12 @@ CSV com separador vírgula, decimal ponto, UTF-8. Coluna `serie` = `corrigida` (
 | `estatisticas.csv` | `serie, cenario, periodo, grupo, teste, tipo (principal/complementar), n, S, tau, z, p, p_holm_complementar, theil_sen, ic95_inf, ic95_sup, unidade_inclinacao` |
 | `comparacao_extratores.csv` | `grupo, ano, mes, original, corrigida, diferenca` |
 | `metadados.json` | versão, data da coleta, fonte, unidade, descrição dos arquivos |
+| `temperatura_ondas_calor_diaria.csv` | `data, tmax, tmax_media_mes, limiar, diferenca_da_media, dia_quente (0/1), em_onda (0/1), fonte_tmax` (só quando há `dados/clima/`) |
+| `ondas_calor_episodios.csv` | `inicio, fim, dias, nivel (amarelo/laranja/vermelho), tmax_max, excesso_max, excesso_medio`, e nas ondas `<grupo>_observado, <grupo>_esperado` para `resp`, `cardio`, `cardiorresp` |
+| `ondas_calor_defasagem.csv` | `exposicao (onda/dia_quente), desfecho, defasagem (0–7 ou 0-7 acumulado), rr, ic95_inf, ic95_sup, p, dias_expostos` |
 
 Cenários: `completa` (2015–2025, principal), `sem_2020_2021` e `sem_2025` (sensibilidade).
 
 ## `docs/dados.json`
 
-Esquema descrito no início de `painel/gerar_dados_html.py` (versão 2).
+Esquema descrito no início de `painel/gerar_dados_html.py` (versão 4; `calor` traz as ondas de calor, ou `{"disponivel": false}` sem `dados/clima/`). Temperatura: `clima/LEIA-ME.md`.
