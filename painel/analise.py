@@ -59,10 +59,19 @@ def carregar_serie(pasta: str) -> pd.DataFrame:
 
 
 def carregar_faixas(caminho: str) -> pd.DataFrame | None:
-    """Lê internacoes_diario.csv do extrator novo (colunas resp_menor5, cardio_65mais...)."""
+    """Lê as contagens por faixa etária (colunas resp_menor5, cardio_65mais...).
+
+    Aceita internacoes_mensal_detalhado.csv (coluna `mes`, AAAA-MM; o arquivo público) ou a
+    versão diária completa que o extrator deixa em dados_brutos/ (coluna `data`). O índice é
+    uma data; as taxas somam por ano, então as duas servem."""
     if not os.path.exists(caminho):
         return None
-    return pd.read_csv(caminho, parse_dates=["data"]).set_index("data")
+    t = pd.read_csv(caminho)
+    if "mes" in t.columns:
+        t["data"] = pd.to_datetime(t.pop("mes") + "-01")
+    else:
+        t["data"] = pd.to_datetime(t["data"])
+    return t.set_index("data")
 
 
 def carregar_populacao(caminho: str) -> pd.DataFrame | None:

@@ -58,7 +58,11 @@ def dados_inventados(pasta):
             diario[f"{g}_{f}"] = rng.poisson(lam * frac, len(datas))
         diario[f"{g}_idade_ign"] = 0
         diario[f"{g}_total"] = diario[[f"{g}_menor5", f"{g}_5a64", f"{g}_65mais"]].sum(axis=1)
-    diario.to_csv(os.path.join(cor, "internacoes_diario.csv"))
+    diario[[f"{g}_total" for g in an.GRUPOS]].to_csv(os.path.join(cor, "internacoes_diario.csv"))
+    mensal = diario.groupby(diario.index.to_period("M")).sum()
+    mensal.index = mensal.index.astype(str)
+    mensal.index.name = "mes"
+    mensal.to_csv(os.path.join(cor, "internacoes_mensal_detalhado.csv"))
     longo = (diario[[f"{g}_total" for g in an.GRUPOS]]
              .rename(columns={f"{g}_total": n for g, n in an.GRUPOS.items()})
              .rename_axis("DATA_EXATA").reset_index()

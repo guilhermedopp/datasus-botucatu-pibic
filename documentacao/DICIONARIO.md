@@ -12,16 +12,30 @@ Separador `;`, UTF-8 com BOM. Só dias com pelo menos uma internação no grupo.
 
 ## `dados/corrigida/internacoes_diario.csv`
 
-Separador `,`. Uma linha por dia de 2015-01-01 a 2025-12-31 (4.018 dias), com zeros.
+Separador `,`. Uma linha por dia de 2015-01-01 a 2025-12-31 (4.018 dias), com zeros. Só o total de
+cada grupo: a faixa etária e o subgrupo diários não são publicados, porque têm muitas células de 1 ou 2
+internações (ver `internacoes_mensal_detalhado.csv`).
 
 | Coluna | Descrição |
 |---|---|
 | `data` | data de internação |
 | `<g>_total` | internações do grupo `g` (`resp`, `cardio`, `diarreicas`) |
+
+## `dados/corrigida/internacoes_mensal_detalhado.csv`
+
+Separador `,`. Uma linha por mês de 2015-01 a 2025-12 (132 meses), com zeros.
+
+| Coluna | Descrição |
+|---|---|
+| `mes` | mês de internação (AAAA-MM) |
+| `<g>_total` | internações do grupo `g` |
 | `<g>_menor5`, `<g>_5a64`, `<g>_65mais` | por faixa etária (anos completos, a partir de `IDADE` e `COD_IDADE`) |
 | `<g>_idade_ign` | idade inválida ou ausente |
 | `resp_iras_superiores` (J00–J06), `resp_influenza_pneumonia` (J09–J18), `resp_outras_iras_inferiores` (J20–J22), `resp_cronicas_inferiores` (J40–J47) | subgrupos respiratórios |
 | `cardio_hipertensivas` (I10–I15), `cardio_isquemicas` (I20–I25), `cardio_insuf_cardiaca` (I50), `cardio_cerebrovasculares` (I60–I69) | subgrupos cardiovasculares |
+
+A versão diária com faixa e subgrupo é gravada pelo extrator em `dados_brutos/internacoes_diario_detalhado.csv`,
+fora do git, para uso local.
 
 ## `dados/corrigida/internacoes_resumo_anual.csv`
 

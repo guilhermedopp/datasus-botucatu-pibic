@@ -18,7 +18,7 @@ import analise as an
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # raiz do repositório
 PASTA_ORIGINAL = an.pasta_original(RAIZ)
 PASTA_CORRIGIDA = os.path.join(RAIZ, "dados", "corrigida")
-ARQ_FAIXAS = os.path.join(PASTA_CORRIGIDA, "internacoes_diario.csv")
+ARQ_FAIXAS = os.path.join(PASTA_CORRIGIDA, "internacoes_mensal_detalhado.csv")
 ARQ_POP = os.path.join(RAIZ, "dados", "populacao_botucatu.csv")
 ALFA = 0.01  # nível do limiar de Poisson para dia atípico
 
@@ -451,7 +451,7 @@ def aba_taxas():
     faixas, pop = an.carregar_faixas(ARQ_FAIXAS), an.carregar_populacao(ARQ_POP)
     faltam = []
     if faixas is None:
-        faltam.append("`dados/corrigida/internacoes_diario.csv`, gerado pelo extrator novo, "
+        faltam.append("`dados/corrigida/internacoes_mensal_detalhado.csv`, gerado pelo extrator novo, "
                       "que separa as internações por idade")
     if pop is None:
         faltam.append("`dados/populacao_botucatu.csv`, com a população de Botucatu por ano e faixa "
@@ -459,7 +459,7 @@ def aba_taxas():
                       "`65mais` ou `total`). Fonte sugerida: estimativas do DATASUS/IBGE")
     if faltam:
         st.info("Esta aba precisa de dois arquivos que ainda não estão no painel "
-                "(populacao_botucatu.csv e internacoes_diario.csv):\n\n- "
+                "(populacao_botucatu.csv e internacoes_mensal_detalhado.csv):\n\n- "
                 + "\n- ".join(faltam) + "\n\nOs CSVs atuais só têm a contagem por dia, sem idade.")
         return
     g = st.segmented_control("Doença", grupos_sel, default=grupos_sel[0], key="g_taxa",

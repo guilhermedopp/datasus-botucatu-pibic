@@ -66,11 +66,20 @@ def teste_resumo_do_extrator_bate():
         assert (resumo[f"{g}_relatorio"] == an.totais_anuais(serie("original"))[g]).all(), g
 
 
-def teste_diario_com_faixas_bate_com_csvs_anuais():
+def teste_diario_publico_sem_faixa_e_mensal_por_faixa():
     d = serie("corrigida")
-    faixas = an.carregar_faixas(os.path.join(RAIZ, "dados", "corrigida", "internacoes_diario.csv"))
+    pasta = os.path.join(RAIZ, "dados", "corrigida")
+    diario = pd.read_csv(os.path.join(pasta, "internacoes_diario.csv"), parse_dates=["data"],
+                         index_col="data")
+    # o diário público só tem o total de cada grupo, sem faixa etária nem subgrupo
+    assert list(diario.columns) == [f"{g}_total" for g in GRUPOS]
     for g in GRUPOS:
-        assert (faixas[f"{g}_total"].reindex(d.index) == d[g]).all(), g
+        assert (diario[f"{g}_total"].reindex(d.index) == d[g]).all(), g
+    faixas = an.carregar_faixas(os.path.join(pasta, "internacoes_mensal_detalhado.csv"))
+    assert len(faixas) == 132
+    mensal = an.totais_mensais(d)
+    for g in GRUPOS:
+        assert faixas[f"{g}_total"].values.tolist() == mensal[g].values.tolist(), g
         soma = faixas[[f"{g}_menor5", f"{g}_5a64", f"{g}_65mais", f"{g}_idade_ign"]].sum(axis=1)
         assert (soma == faixas[f"{g}_total"]).all(), g
 

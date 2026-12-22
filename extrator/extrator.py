@@ -32,13 +32,15 @@ Uso (da raiz do repositório):
 Saídas em dados/corrigida/ (lidas pelos painéis):
   botucatu_{ANO}.csv                mesmo formato da série original
                                     (DATA_EXATA;GRUPO_DOENCA;Total_Internacoes_Dia)
-  internacoes_diario.csv            série diária com zeros, uma coluna por grupo/faixa/subgrupo
+  internacoes_diario.csv            série diária com zeros, só o total de cada grupo
+  internacoes_mensal_detalhado.csv  totais por mês, por grupo, faixa etária e subgrupo
   internacoes_resumo_anual.csv      totais anuais e diferença para o relatório final
   internacoes_coleta.json           data da coleta, arquivos usados (competência, tamanho, SHA-256),
                                     arquivos ausentes e cobertura da janela posterior de cada ano
   internacoes_defasagem.csv         internações por grupo, ano e meses entre internação e competência
 Em dados_brutos/ (fora do git):
   internacoes_registros.parquet     um registro por internação, para reusar sem baixar de novo
+  internacoes_diario_detalhado.csv  série diária por grupo, faixa etária e subgrupo (uso local)
 """
 import argparse
 import hashlib
@@ -336,6 +338,22 @@ def resumo(diario, df):
     return anual
 
 
+def gravar_series(diario, saida, sfx=""):
+    """Série diária pública só com o total de cada grupo; faixa etária e subgrupo só por mês.
+
+    Contagens diárias por faixa etária ou subgrupo têm muitas células de 1 ou 2 internações,
+    o que facilita reconhecer pacientes numa cidade pequena. A versão diária completa fica em
+    dados_brutos/ (fora do git), para uso local."""
+    diario[[f"{g}_total" for g in GRUPOS]].to_csv(
+        os.path.join(saida, f"internacoes_diario{sfx}.csv"), date_format="%Y-%m-%d")
+    mensal = diario.groupby(diario.index.to_period("M")).sum()
+    mensal.index = mensal.index.astype(str)
+    mensal.index.name = "mes"
+    mensal.to_csv(os.path.join(saida, f"internacoes_mensal_detalhado{sfx}.csv"))
+    os.makedirs(comum.PASTA_BRUTOS, exist_ok=True)
+    diario.to_csv(os.path.join(comum.PASTA_BRUTOS, f"internacoes_diario_detalhado{sfx}.csv"))
+
+
 def formato_repositorio(diario, pasta):
     """Grava os CSVs anuais no formato do GitHub (só dias com internação, como antes)."""
     os.makedirs(pasta, exist_ok=True)
@@ -380,7 +398,7 @@ def main():
     saida = comum.PASTA_SAIDA
     defasagem(df).to_csv(os.path.join(saida, f"internacoes_defasagem{sfx}.csv"), index=False)
     df.to_parquet(os.path.join(comum.PASTA_BRUTOS, f"internacoes_registros{sfx}.parquet"), index=False)
-    diario.to_csv(os.path.join(saida, f"internacoes_diario{sfx}.csv"))
+    gravar_series(diario, saida, sfx)
     anual.to_csv(os.path.join(saida, f"internacoes_resumo_anual{sfx}.csv"))
     formato_repositorio(diario, saida if not sfx else os.path.join(saida, f"formato{sfx}"))
     if len(municipios) > 1:
