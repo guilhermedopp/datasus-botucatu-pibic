@@ -1,5 +1,24 @@
 # Registro de alterações
 
+## 2026-12-22 · Painel: interação, movimento e acessibilidade
+
+Só a página muda: dados, estatísticas e exportações são os mesmos. Nenhuma biblioteca nova.
+
+- **Geral:** os gráficos são atualizados sem recriação (séries com id estável), então só o que mudou é
+  animado (500 ms na entrada, 280 ms nas atualizações). Troca de abas com a View Transitions API, com troca
+  direta quando o navegador não tem suporte. Com movimento reduzido, tudo é desligado, também se a
+  preferência mudar com a página aberta. Valores aparecem de imediato, sem contadores.
+- **Calendário:** a data sob o cursor é realçada nos três calendários; transição curta ao mudar dia, mês ou ano.
+- **Sazonalidade:** seletor de estação, que destaca a estação em todos os gráficos da aba e entra no endereço.
+- **Tendências:** controle da reta de Theil-Sen e explicação de cada estatística por cursor, toque ou teclado.
+- **Ondas de calor:** navegação entre as ondas, pela barra ou pela tabela, com aproximação do período; barra
+  de zoom no gráfico do ano.
+- **Dados e método:** o índice marca o bloco em leitura; etapas do pipeline e definições em blocos expansíveis.
+- **Correções:** clicar em qualquer ponto da página não fixa mais o tema (saía do automático sem o usuário
+  pedir) nem redesenha todos os gráficos; a rolagem da página não para mais sobre os gráficos com zoom; as barras de mínimo e máximo
+  do perfil sazonal não são mais cortadas no topo (o máximo do outono das respiratórias, 7,16, ficava fora do
+  eixo); no celular, a aba ativa aparece na tela e os botões dos cartões não se sobrepõem.
+
 ## 2026-12-22 · Barra Bonita com 6 ondas na comparação entre estações
 
 - `validacao/comparar_estacoes.py`: a linha de Barra Bonita (A741) usa a série com os dias sem dado

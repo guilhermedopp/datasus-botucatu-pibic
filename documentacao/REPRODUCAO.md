@@ -31,7 +31,7 @@ python testes/teste_dados.py           # totais de referência, agregações, es
 python painel/teste_painel.py          # funções e painel Streamlit (precisa de streamlit)
 ```
 
-Teste da página sem navegador (opcional; precisa de Node 18+). Abre as cinco abas, usa filtros,
+Teste da página sem navegador (opcional; precisa de Node 18+). Abre as seis abas, usa filtros,
 calendário, ampliação e exportação, e confere as contas da página contra as exportações do Python:
 
 ```

@@ -1,5 +1,5 @@
 /* Teste funcional do painel (docs/index.html) sem navegador, com jsdom.
-   Abre a página, percorre as cinco abas, usa filtros, calendário, ampliação e exportação SVG,
+   Abre a página, percorre as seis abas, usa filtros, calendário, ampliação e exportação SVG,
    confere que não há erro no console e que os números exibidos e as contas feitas na página
    (calculos.js e perfil sazonal) batem com dados.json e com as exportações do Python.
 
@@ -99,6 +99,9 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   ok(!doc.getElementById('f-serie') && !/original/i.test(txt(d, '#visao-geral')), 'sem seletor de série nem série original na visão geral');
   ok(doc.getElementById('g-mensal').getAttribute('aria-label').startsWith('Gráfico de linhas'), 'gráfico mensal com descrição textual');
   ok(doc.querySelectorAll('#tab-mensal tbody tr').length === 132, 'tabela alternativa do gráfico mensal com 132 meses');
+  ok(w.Painel.estado.tema === 'auto', 'tema automático por padrão');
+  clicar(d, doc.querySelector('h1')); await espera(50);
+  ok(w.Painel.estado.tema === 'auto' && w.localStorage.getItem('tema') === null, 'clicar na página não muda o tema');
   // clique no cartão: só este grupo, depois todos
   clicar(d, doc.querySelector('[data-kpi="cardio"]')); await espera(80);
   ok(w.Painel.estado.grupos.size === 1 && w.Painel.estado.grupos.has('cardio'), 'clique no cartão mostra só o grupo');
@@ -164,6 +167,12 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   ok(doc.querySelectorAll('#tab-mapa tbody tr').length === 11, 'tabela do mapa de calor');
   ok(/Verão/.test(txt(d, '#tab-mapa')) && /Primavera/.test(txt(d, '#tab-mapa')) && doc.querySelectorAll('#tab-mapa thead th').length === 5, 'mapa de calor por estação');
   ok(/21\/12 a 19\/03/.test(txt(d, '#lead-saz')), 'sazonalidade explica as datas das estações');
+  clicar(d, doc.querySelector('#f-estacao [data-est="1"]')); await espera(80);
+  ok(w.Painel.estado.estacao === 1 && /est=1/.test(w.location.hash) && /Outono/.test(txt(d, '#res-estacao')) && txt(d, '#res-estacao').includes('4,60'), 'seletor de estação com a média e URL');
+  clicar(d, doc.querySelector('#f-estacao [data-est="1"]')); await espera(80);
+  ok(w.Painel.estado.estacao === null, 'segundo clique tira o destaque da estação');
+  const eixo = w.echarts.getInstanceByDom(doc.getElementById('sz-resp')).getModel().getComponent('yAxis').axis.scale.getExtent();
+  ok(eixo[1] >= +saz.find(x => x.cenario === 'completa' && x.grupo === 'resp' && x.estacao === 'Outono').max_media_anual, 'eixo do perfil sazonal cobre o máximo anual');
   clicar(d, doc.querySelector('#f-mapa [data-m="cardio"]')); await espera(80);
   ok(/Cardiovasculares/.test(txt(d, '#info-mapa')), 'troca do grupo do mapa');
   clicar(d, doc.getElementById('aba-tendencias')); await espera(150);
@@ -171,10 +180,28 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   ok(/0,58/.test(txt(d, '#nota-comp')) && /estreito demais/.test(txt(d, '#nota-comp')), 'ressalva do IC com a autocorrelação');
   ok(!doc.querySelector('#tendencias .sig, #tendencias .positivo, #tendencias .negativo'), 'sem cores de significância');
   ok(/não testa se existe sazonalidade/.test(txt(d, '#tendencias')), 'explica o que o MK sazonal testa');
+  mudar(d, doc.getElementById('f-reta'), false); await espera(80);
+  ok(w.echarts.getInstanceByDom(doc.getElementById('td-resp')).getOption().legend[0].selected['Theil-Sen'] === false, 'controle esconde a reta de Theil-Sen');
+  mudar(d, doc.getElementById('f-reta'), true);
+  ok([...doc.querySelectorAll('.ajuda')].length === 12 && [...doc.querySelectorAll('.ajuda')].every(b => doc.getElementById(b.getAttribute('aria-describedby'))), 'explicações ligadas aos botões de ajuda');
+  // séries que saem do filtro não ficam no gráfico nem na exportação
+  clicar(d, doc.getElementById('aba-visao-geral')); await espera(80);
+  clicar(d, doc.querySelector('#f-grupos [data-g="cardio"]')); await espera(80);
+  ok(w.Painel.opcaoParaExportar('g-mensal').series.length === 2, 'série escondida sai do gráfico mensal');
+  clicar(d, doc.querySelector('#f-grupos [data-g="cardio"]')); await espera(80);
   // ondas de calor (dados.json publicado)
   clicar(d, doc.getElementById('aba-ondas-calor')); await espera(150);
   if (J.calor && J.calor.disponivel) ok(doc.getElementById('calor-kpis') !== null, 'aba de ondas de calor com dados');
-  else ok(/ainda não foram incluídos/.test(txt(d, '#calor-conteudo')) && /baixar_inmet\.py/.test(txt(d, '#calor-conteudo')), 'aba de ondas de calor explica como gerar os dados');
+  if (J.calor && J.calor.disponivel) {
+    const os = J.calor.episodios.filter(e => e.dias >= J.calor.dias_onda), br = x => x.split('-').reverse().join('/');
+    clicar(d, doc.querySelector('#t-ondas [data-onda="0"]')); await espera(80);
+    ok(txt(d, '#onda-txt').includes(br(os[0].inicio)) && w.Painel.estado.anoCalor === +os[0].inicio.slice(0, 4) && /onda=1/.test(w.location.hash), 'seleção de onda pela tabela');
+    clicar(d, doc.getElementById('onda-prox')); await espera(80);
+    ok(txt(d, '#onda-txt').includes(br(os[1].inicio)), 'próxima onda');
+    clicar(d, doc.getElementById('onda-todas')); await espera(80);
+    ok(w.Painel.estado.onda === null && doc.getElementById('onda-todas').hidden, 'voltar ao ano inteiro');
+  }
+  if (!(J.calor && J.calor.disponivel)) ok(/ainda não foram incluídos/.test(txt(d, '#calor-conteudo')) && /baixar_inmet\.py/.test(txt(d, '#calor-conteudo')), 'aba de ondas de calor explica como gerar os dados');
   // dados e método
   clicar(d, doc.getElementById('aba-dados')); await espera(250);
   ok(doc.querySelectorAll('#lista-exportacoes a').length === 8 + (J.calor && J.calor.disponivel ? 3 : 0), 'exportações listadas');

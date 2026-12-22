@@ -15,7 +15,7 @@
   })();
 </script>
 <link rel="preload" href="assets/vendor/fontes/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/painel.css?v=7">
+<link rel="stylesheet" href="assets/painel.css?v=8">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -142,6 +142,7 @@
   <!-- ═════════════ Sazonalidade ═════════════ -->
   <section class="secao" id="sazonalidade" role="tabpanel" aria-labelledby="aba-sazonalidade">
     <div class="secao-topo"><div><h2>Perfil sazonal</h2><p class="lead" id="lead-saz"></p></div></div>
+    <div class="estacoes"><div class="grupo" id="f-estacao" role="group" aria-label="Destacar estação"></div><p class="nota" id="res-estacao" aria-live="polite"></p></div>
     <div class="grade tres" id="g-saz"></div>
     <div class="bloco">
       <div class="secao-topo"><div><h2>Cada estação de cada ano</h2><p class="lead" id="lead-mapa"></p></div>
@@ -162,7 +163,8 @@
 
   <!-- ═════════════ Tendências ═════════════ -->
   <section class="secao" id="tendencias" role="tabpanel" aria-labelledby="aba-tendencias">
-    <div class="secao-topo"><div><h2>Tendência dos totais anuais</h2><p class="lead" id="lead-tend"></p></div></div>
+    <div class="secao-topo"><div><h2>Tendência dos totais anuais</h2><p class="lead" id="lead-tend"></p></div>
+      <label class="chk" for="f-reta"><input type="checkbox" id="f-reta" checked> Mostrar a reta de Theil-Sen</label></div>
     <div class="tend-cards" id="g-tend"></div>
     <div class="bloco"><div class="tabela" tabindex="0" id="t-mk" aria-label="Análise principal"></div></div>
     <div class="bloco"><div class="tabela" tabindex="0" id="t-comp" aria-label="Análises complementares"></div>
@@ -218,7 +220,7 @@
           <div class="tabela" tabindex="0" id="t-dados" aria-label="Tabela do período selecionado"></div></div>
         <div class="dm-bloco" id="dm-pipeline"><h3>Arquitetura do pipeline</h3>
           <div class="fluxo" id="fluxo" role="img" aria-label="Fluxo: SIH/DATASUS, arquivos RD, extração corrigida, filtragem, série diária, estatística em Python, dados.json e CSV, painel ECharts"></div>
-          <ol class="etapas">
+          <details class="caixa"><summary>As oito etapas em texto</summary><ol class="etapas">
             <li><b>SIH/DATASUS:</b> arquivos RD (AIH reduzida) de São Paulo no FTP público.</li>
             <li><b>Arquivos RD:</b> um arquivo por competência (mês de processamento); a coleta de referência leu <span class="n-rd"></span> arquivos.</li>
             <li><b>Extração corrigida:</b> lê, para cada ano, os 12 meses seguintes; registra SHA-256 e para se faltar arquivo do período.</li>
@@ -227,7 +229,7 @@
             <li><b>Estatística em Python:</b> <code>painel/analise.py</code> (sazonalidade, Mann-Kendall, Theil-Sen, Poisson e análises complementares).</li>
             <li><b>dados.json e CSV:</b> <code>painel/gerar_dados_html.py</code>, geração determinística identificada pela versão da coleta.</li>
             <li><b>Painel ECharts:</b> esta página, publicada no GitHub Pages; só desenha e soma.</li>
-          </ol>
+          </ol></details>
           <p class="nota"><a href="assets/fluxograma_pipeline.svg" download>Baixar o fluxograma em SVG</a> (preto sobre fundo transparente, para editar na figura do artigo).</p></div>
     <div class="dm-bloco comparacao" id="dm-correcao">
       <h3>Correção do extrator</h3>
@@ -262,13 +264,13 @@
           <li><b>Sensibilidade:</b> sem 2020–2021, sem 2025 e série original.</li>
           <li><b>Ondas de calor (exploratório):</b> máxima diária de uma estação do INMET; dia quente com a máxima 5 °C ou mais acima da média das máximas do mês; onda com 5 dias quentes seguidos ou mais (INMET). Relação com as internações por quasi-Poisson com defasagens de 0 a 7 dias, estratos de ano e mês e dia da semana (aba Ondas de calor).</li>
           <li><a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/METODOLOGIA.md">Metodologia completa</a>.</li></ul></div>
-        <div class="dm-bloco" id="dm-definicoes"><h3>Definições</h3><ul>
+        <div class="dm-bloco" id="dm-definicoes"><h3>Definições</h3><details class="caixa"><summary>Internação, séries, 2020–2021, dia sem registro e contagem elevada</summary><ul>
           <li><b>Internação:</b> registro de AIH no SIH/SUS depois das exclusões; não equivale a paciente único.</li>
           <li><b>Série corrigida:</b> saída do extrator corrigido, versão <span class="v-dados"></span>; é a série principal.</li>
           <li><b>Série original:</b> saída do extrator do relatório final, mantida só para comparação.</li>
           <li><b>2020–2021:</b> recorte analítico dos dois anos civis com maior efeito da pandemia sobre a rede hospitalar, não a duração da pandemia; a exclusão é análise de sensibilidade.</li>
           <li><b>Dia sem registro:</b> dia sem nenhuma AIH no grupo; entra como zero. Falha de extração interrompe o pipeline, então não vira zero.</li>
-          <li><b>Contagem elevada:</b> dia acima do limiar de Poisson da média do mês (seção Calendário).</li></ul></div>
+          <li><b>Contagem elevada:</b> dia acima do limiar de Poisson da média do mês (seção Calendário).</li></ul></details></div>
         <div class="dm-bloco" id="dm-limitacoes"><h3>Limitações</h3><ul>
           <li>Contagens absolutas, não taxas populacionais.</li>
           <li>Só arquivos de São Paulo: residentes internados em outros estados não entram; internações fora do SUS também não.</li>
@@ -321,7 +323,7 @@ python -m http.server -d docs 8000</pre>
   <span>Código MIT · dados CC BY 4.0 · <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic">GitHub</a></span></div></footer>
 
 <script src="assets/vendor/echarts/echarts.min.js?v=5.5.1"></script>
-<script src="assets/calculos.js?v=7"></script>
-<script src="assets/painel.js?v=7"></script>
+<script src="assets/calculos.js?v=8"></script>
+<script src="assets/painel.js?v=8"></script>
 </body>
 </html>
