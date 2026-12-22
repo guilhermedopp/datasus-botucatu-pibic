@@ -1,0 +1,966 @@
+{
+ "versao": "coleta-2026-12-22",
+ "data_da_coleta": "2026-12-22T00:00:18",
+ "fonte": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados",
+ "municipios": [
+  "350750"
+ ],
+ "periodo": [
+  "2015-01-01",
+  "2025-12-31"
+ ],
+ "meses_extra_planejados": 12,
+ "quantidade_de_arquivos_rd": 142,
+ "primeira_competencia": "2015-01",
+ "ultima_competencia": "2026-10",
+ "arquivos_ausentes": [
+  "RDSP2611.dbc",
+  "RDSP2612.dbc"
+ ],
+ "cobertura_da_janela": {
+  "2015": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2016-12",
+   "completa": true
+  },
+  "2016": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2017-12",
+   "completa": true
+  },
+  "2017": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2018-12",
+   "completa": true
+  },
+  "2018": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2019-12",
+   "completa": true
+  },
+  "2019": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2020-12",
+   "completa": true
+  },
+  "2020": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2021-12",
+   "completa": true
+  },
+  "2021": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2022-12",
+   "completa": true
+  },
+  "2022": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2023-12",
+   "completa": true
+  },
+  "2023": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2024-12",
+   "completa": true
+  },
+  "2024": {
+   "meses_previstos": 12,
+   "meses_lidos": 12,
+   "ultima_competencia_lida": "2025-12",
+   "completa": true
+  },
+  "2025": {
+   "meses_previstos": 12,
+   "meses_lidos": 10,
+   "ultima_competencia_lida": "2026-10",
+   "completa": false
+  }
+ },
+ "registros_por_etapa": {
+  "lidos_3_grupos": 31560,
+  "sem_longa_permanencia": 31560,
+  "sem_aih_repetida": 31560,
+  "data_invalida": 0,
+  "dentro_do_periodo": 28922
+ },
+ "arquivos_rd": [
+  {
+   "arquivo": "RDSP1501.dbc",
+   "competencia": "2015-01",
+   "bytes": 15277346,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1502.dbc",
+   "competencia": "2015-02",
+   "bytes": 14899189,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1503.dbc",
+   "competencia": "2015-03",
+   "bytes": 16334101,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1504.dbc",
+   "competencia": "2015-04",
+   "bytes": 16302946,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1505.dbc",
+   "competencia": "2015-05",
+   "bytes": 16390388,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1506.dbc",
+   "competencia": "2015-06",
+   "bytes": 16277144,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1507.dbc",
+   "competencia": "2015-07",
+   "bytes": 16273929,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1508.dbc",
+   "competencia": "2015-08",
+   "bytes": 15990071,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1509.dbc",
+   "competencia": "2015-09",
+   "bytes": 15646147,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1510.dbc",
+   "competencia": "2015-10",
+   "bytes": 15701007,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1511.dbc",
+   "competencia": "2015-11",
+   "bytes": 15059045,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1512.dbc",
+   "competencia": "2015-12",
+   "bytes": 15141672,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1601.dbc",
+   "competencia": "2016-01",
+   "bytes": 14818924,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1602.dbc",
+   "competencia": "2016-02",
+   "bytes": 14876531,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1603.dbc",
+   "competencia": "2016-03",
+   "bytes": 16103107,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1604.dbc",
+   "competencia": "2016-04",
+   "bytes": 15989618,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1605.dbc",
+   "competencia": "2016-05",
+   "bytes": 16089689,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1606.dbc",
+   "competencia": "2016-06",
+   "bytes": 16501498,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1607.dbc",
+   "competencia": "2016-07",
+   "bytes": 16137589,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1608.dbc",
+   "competencia": "2016-08",
+   "bytes": 16202587,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1609.dbc",
+   "competencia": "2016-09",
+   "bytes": 15762102,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1610.dbc",
+   "competencia": "2016-10",
+   "bytes": 15475356,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1611.dbc",
+   "competencia": "2016-11",
+   "bytes": 15205327,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1612.dbc",
+   "competencia": "2016-12",
+   "bytes": 15255430,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1701.dbc",
+   "competencia": "2017-01",
+   "bytes": 14842184,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1702.dbc",
+   "competencia": "2017-02",
+   "bytes": 14418186,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1703.dbc",
+   "competencia": "2017-03",
+   "bytes": 16452082,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1704.dbc",
+   "competencia": "2017-04",
+   "bytes": 15161378,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1705.dbc",
+   "competencia": "2017-05",
+   "bytes": 16855672,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1706.dbc",
+   "competencia": "2017-06",
+   "bytes": 15907763,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1707.dbc",
+   "competencia": "2017-07",
+   "bytes": 16225655,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1708.dbc",
+   "competencia": "2017-08",
+   "bytes": 16738810,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1709.dbc",
+   "competencia": "2017-09",
+   "bytes": 15942986,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1710.dbc",
+   "competencia": "2017-10",
+   "bytes": 16183684,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1711.dbc",
+   "competencia": "2017-11",
+   "bytes": 15775955,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1712.dbc",
+   "competencia": "2017-12",
+   "bytes": 15697925,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1801.dbc",
+   "competencia": "2018-01",
+   "bytes": 15632914,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1802.dbc",
+   "competencia": "2018-02",
+   "bytes": 15065308,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1803.dbc",
+   "competencia": "2018-03",
+   "bytes": 16583614,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1804.dbc",
+   "competencia": "2018-04",
+   "bytes": 16489295,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1805.dbc",
+   "competencia": "2018-05",
+   "bytes": 16593466,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1806.dbc",
+   "competencia": "2018-06",
+   "bytes": 16245775,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1807.dbc",
+   "competencia": "2018-07",
+   "bytes": 16518869,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1808.dbc",
+   "competencia": "2018-08",
+   "bytes": 16825032,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1809.dbc",
+   "competencia": "2018-09",
+   "bytes": 16013467,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1810.dbc",
+   "competencia": "2018-10",
+   "bytes": 16799634,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1811.dbc",
+   "competencia": "2018-11",
+   "bytes": 15959405,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1812.dbc",
+   "competencia": "2018-12",
+   "bytes": 15654203,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1901.dbc",
+   "competencia": "2019-01",
+   "bytes": 16345865,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1902.dbc",
+   "competencia": "2019-02",
+   "bytes": 15690982,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1903.dbc",
+   "competencia": "2019-03",
+   "bytes": 16685059,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1904.dbc",
+   "competencia": "2019-04",
+   "bytes": 17014473,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1905.dbc",
+   "competencia": "2019-05",
+   "bytes": 17552055,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1906.dbc",
+   "competencia": "2019-06",
+   "bytes": 16862741,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1907.dbc",
+   "competencia": "2019-07",
+   "bytes": 17140862,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1908.dbc",
+   "competencia": "2019-08",
+   "bytes": 17555424,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1909.dbc",
+   "competencia": "2019-09",
+   "bytes": 17121808,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1910.dbc",
+   "competencia": "2019-10",
+   "bytes": 17760862,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1911.dbc",
+   "competencia": "2019-11",
+   "bytes": 16528229,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP1912.dbc",
+   "competencia": "2019-12",
+   "bytes": 16055457,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2001.dbc",
+   "competencia": "2020-01",
+   "bytes": 17083017,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2002.dbc",
+   "competencia": "2020-02",
+   "bytes": 15807732,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2003.dbc",
+   "competencia": "2020-03",
+   "bytes": 16136638,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2004.dbc",
+   "competencia": "2020-04",
+   "bytes": 12311769,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2005.dbc",
+   "competencia": "2020-05",
+   "bytes": 12616169,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2006.dbc",
+   "competencia": "2020-06",
+   "bytes": 13217058,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2007.dbc",
+   "competencia": "2020-07",
+   "bytes": 14415177,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2008.dbc",
+   "competencia": "2020-08",
+   "bytes": 14271920,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2009.dbc",
+   "competencia": "2020-09",
+   "bytes": 14856531,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2010.dbc",
+   "competencia": "2020-10",
+   "bytes": 15268036,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2011.dbc",
+   "competencia": "2020-11",
+   "bytes": 15181331,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2012.dbc",
+   "competencia": "2020-12",
+   "bytes": 14609333,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2101.dbc",
+   "competencia": "2021-01",
+   "bytes": 15281896,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2102.dbc",
+   "competencia": "2021-02",
+   "bytes": 14730967,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2103.dbc",
+   "competencia": "2021-03",
+   "bytes": 15251695,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2104.dbc",
+   "competencia": "2021-04",
+   "bytes": 14650762,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2105.dbc",
+   "competencia": "2021-05",
+   "bytes": 15374265,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2106.dbc",
+   "competencia": "2021-06",
+   "bytes": 15398229,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2107.dbc",
+   "competencia": "2021-07",
+   "bytes": 15651610,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2108.dbc",
+   "competencia": "2021-08",
+   "bytes": 15748366,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2109.dbc",
+   "competencia": "2021-09",
+   "bytes": 15398983,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2110.dbc",
+   "competencia": "2021-10",
+   "bytes": 15324314,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2111.dbc",
+   "competencia": "2021-11",
+   "bytes": 15326784,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2112.dbc",
+   "competencia": "2021-12",
+   "bytes": 15969903,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2201.dbc",
+   "competencia": "2022-01",
+   "bytes": 15549230,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2202.dbc",
+   "competencia": "2022-02",
+   "bytes": 15047971,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2203.dbc",
+   "competencia": "2022-03",
+   "bytes": 16675594,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2204.dbc",
+   "competencia": "2022-04",
+   "bytes": 15947793,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2205.dbc",
+   "competencia": "2022-05",
+   "bytes": 16059106,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2206.dbc",
+   "competencia": "2022-06",
+   "bytes": 16211545,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2207.dbc",
+   "competencia": "2022-07",
+   "bytes": 17003030,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2208.dbc",
+   "competencia": "2022-08",
+   "bytes": 16975493,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2209.dbc",
+   "competencia": "2022-09",
+   "bytes": 17069931,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2210.dbc",
+   "competencia": "2022-10",
+   "bytes": 17273733,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2211.dbc",
+   "competencia": "2022-11",
+   "bytes": 16449825,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2212.dbc",
+   "competencia": "2022-12",
+   "bytes": 16493381,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2301.dbc",
+   "competencia": "2023-01",
+   "bytes": 16427028,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2302.dbc",
+   "competencia": "2023-02",
+   "bytes": 15806933,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2303.dbc",
+   "competencia": "2023-03",
+   "bytes": 18077745,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2304.dbc",
+   "competencia": "2023-04",
+   "bytes": 17105401,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2305.dbc",
+   "competencia": "2023-05",
+   "bytes": 17739989,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2306.dbc",
+   "competencia": "2023-06",
+   "bytes": 18001348,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2307.dbc",
+   "competencia": "2023-07",
+   "bytes": 17658532,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2308.dbc",
+   "competencia": "2023-08",
+   "bytes": 18583060,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2309.dbc",
+   "competencia": "2023-09",
+   "bytes": 17539497,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2310.dbc",
+   "competencia": "2023-10",
+   "bytes": 17545366,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2311.dbc",
+   "competencia": "2023-11",
+   "bytes": 17072125,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2312.dbc",
+   "competencia": "2023-12",
+   "bytes": 16963311,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2401.dbc",
+   "competencia": "2024-01",
+   "bytes": 17462541,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2402.dbc",
+   "competencia": "2024-02",
+   "bytes": 17268103,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2403.dbc",
+   "competencia": "2024-03",
+   "bytes": 18999157,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2404.dbc",
+   "competencia": "2024-04",
+   "bytes": 18962295,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2405.dbc",
+   "competencia": "2024-05",
+   "bytes": 19180733,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2406.dbc",
+   "competencia": "2024-06",
+   "bytes": 18718079,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2407.dbc",
+   "competencia": "2024-07",
+   "bytes": 18940801,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2408.dbc",
+   "competencia": "2024-08",
+   "bytes": 19243524,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2409.dbc",
+   "competencia": "2024-09",
+   "bytes": 19000583,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2410.dbc",
+   "competencia": "2024-10",
+   "bytes": 19607261,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2411.dbc",
+   "competencia": "2024-11",
+   "bytes": 18349943,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2412.dbc",
+   "competencia": "2024-12",
+   "bytes": 17825085,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2501.dbc",
+   "competencia": "2025-01",
+   "bytes": 18808966,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2502.dbc",
+   "competencia": "2025-02",
+   "bytes": 18002558,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2503.dbc",
+   "competencia": "2025-03",
+   "bytes": 19325238,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2504.dbc",
+   "competencia": "2025-04",
+   "bytes": 19379940,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2505.dbc",
+   "competencia": "2025-05",
+   "bytes": 20447425,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2506.dbc",
+   "competencia": "2025-06",
+   "bytes": 19223526,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2507.dbc",
+   "competencia": "2025-07",
+   "bytes": 20218671,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2508.dbc",
+   "competencia": "2025-08",
+   "bytes": 20037236,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2509.dbc",
+   "competencia": "2025-09",
+   "bytes": 19990971,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2510.dbc",
+   "competencia": "2025-10",
+   "bytes": 20593750,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2511.dbc",
+   "competencia": "2025-11",
+   "bytes": 18872407,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2512.dbc",
+   "competencia": "2025-12",
+   "bytes": 18308267,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2601.dbc",
+   "competencia": "2026-01",
+   "bytes": 18933597,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2602.dbc",
+   "competencia": "2026-02",
+   "bytes": 18299834,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2603.dbc",
+   "competencia": "2026-03",
+   "bytes": 20380679,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2604.dbc",
+   "competencia": "2026-04",
+   "bytes": 19892895,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2605.dbc",
+   "competencia": "2026-05",
+   "bytes": 20468088,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2606.dbc",
+   "competencia": "2026-06",
+   "bytes": 19928918,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2607.dbc",
+   "competencia": "2026-07",
+   "bytes": 20302336,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2608.dbc",
+   "competencia": "2026-08",
+   "bytes": 20717567,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2609.dbc",
+   "competencia": "2026-09",
+   "bytes": 20144265,
+   "sha256": null
+  },
+  {
+   "arquivo": "RDSP2610.dbc",
+   "competencia": "2026-10",
+   "bytes": 20799719,
+   "sha256": null
+  }
+ ],
+ "observacao_sha256_rd": "A coleta de referência foi feita antes de o extrator registrar o SHA-256 dos arquivos .dbc; ficam como null. O tamanho em bytes é o que a coleta registrou.",
+ "arquivos_de_dados": {
+  "botucatu_2015.csv": "4f51f09dc56d53f381c8edc345f863e08d5aeb0b5c3d3c08f7d75f47792544e4",
+  "botucatu_2016.csv": "32d05c424191cbf23cafe5e799c4c221670970ed3e4be5be2622d8b74c2d4927",
+  "botucatu_2017.csv": "b377075cdb170ff9483fe83b222e628dcbf147ab92d93cb7caf5303302b10a8b",
+  "botucatu_2018.csv": "b360fd28b0a30f177227f9b3f0bb2ce643882651a7cb1990641a865d07f22dd1",
+  "botucatu_2019.csv": "1ba578320d10b94504880cc5642d0caa110a20139d8d35b1e33df45a5a5587c2",
+  "botucatu_2020.csv": "ffcb60f4f8a22a9b5569dbc31f5c74a488b9a53e844ea9a18230af0addf3a9ea",
+  "botucatu_2021.csv": "ae9f7bddea791b9fffc5af43dde14b5112a9aee4854a8f2ba68414a05ed3b336",
+  "botucatu_2022.csv": "2bedb9391c75a2bf8b18e4ddd628c6ad2e54eff05f1218a8338d7dd93d7b8bd2",
+  "botucatu_2023.csv": "7129ca10ed7ad94f685b76e2d0a15024e3fb4898f1414951144cb2d9b0dbe109",
+  "botucatu_2024.csv": "2a74cfdb8ad3f17073128d2e18837b6eacc1c6c2a58ff00cb066edd83376476f",
+  "botucatu_2025.csv": "beaa9ec0245da30b291fa0c7044d889d3c9012136548974654489d323ac367b4",
+  "internacoes_coleta.json": "012b0129fbef454572b84868fa9b659dc60a5282ad6a9acac7cbc9d0f29b2788",
+  "internacoes_diario.csv": "e348b5c938d397ca279f5552bcd7b8e5aadd227d182f5190a3c503f864eda3d3",
+  "internacoes_resumo_anual.csv": "342ea62c9db12cb958296861cdada8ab23762f34d387b6519fe0007dce9cb919"
+ }
+}

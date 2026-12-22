@@ -34,11 +34,14 @@ Saídas em dados/corrigida/ (lidas pelos painéis):
                                     (DATA_EXATA;GRUPO_DOENCA;Total_Internacoes_Dia)
   internacoes_diario.csv            série diária com zeros, uma coluna por grupo/faixa/subgrupo
   internacoes_resumo_anual.csv      totais anuais e diferença para o relatório final
-  internacoes_coleta.json           data da coleta e arquivos usados (para o artigo)
+  internacoes_coleta.json           data da coleta, arquivos usados (competência, tamanho, SHA-256),
+                                    arquivos ausentes e cobertura da janela posterior de cada ano
+  internacoes_defasagem.csv         internações por grupo, ano e meses entre internação e competência
 Em dados_brutos/ (fora do git):
   internacoes_registros.parquet     um registro por internação, para reusar sem baixar de novo
 """
 import argparse
+import hashlib
 import json
 import os
 from datetime import datetime
@@ -103,10 +106,12 @@ def nome_arquivo(ano, mes):
 
 def baixar_todos():
     """Baixa o que falta. Grava em .part e só renomeia no fim, para que um download
-    interrompido não seja tomado como arquivo completo na próxima execução."""
+    interrompido não seja tomado como arquivo completo na próxima execução.
+    Devolve (caminhos, faltando, datas_ftp), em que datas_ftp tem a data de modificação que o
+    FTP informa para cada arquivo baixado nesta execução (comando MDTM), quando ele responde."""
     pasta = os.path.join(comum.PASTA_BRUTOS, "sih_rd")
     os.makedirs(pasta, exist_ok=True)
-    caminhos, faltando = [], []
+    caminhos, faltando, datas_ftp = [], [], {}
     ftp = None
     for ano, mes in competencias():
         nome = nome_arquivo(ano, mes)
@@ -125,13 +130,77 @@ def baixar_todos():
                 ftp.retrbinary(f"RETR {nome}", f.write)
             os.replace(parcial, destino)
             caminhos.append(destino)
+            try:
+                datas_ftp[nome] = ftp.sendcmd(f"MDTM {nome}").split()[-1]
+            except Exception:
+                pass
         except error_perm:
             if os.path.exists(parcial):
                 os.remove(parcial)
             faltando.append((ano, mes))
     if ftp is not None:
         ftp.quit()
-    return caminhos, faltando
+    return caminhos, faltando, datas_ftp
+
+
+def sha256(caminho):
+    h = hashlib.sha256()
+    with open(caminho, "rb") as f:
+        for bloco in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloco)
+    return h.hexdigest()
+
+
+def competencia_do_arquivo(nome):
+    """'RDSP2510.dbc' -> (2025, 10)."""
+    base = os.path.basename(nome)
+    return 2000 + int(base[4:6]), int(base[6:8])
+
+
+def cobertura_da_janela(nomes_disponiveis, meses_extra=MESES_EXTRA):
+    """Para cada ano do período, quantas competências da janela posterior (os `meses_extra`
+    meses seguintes ao fim do ano) estavam disponíveis. Os registros de um ano continuam
+    chegando nos arquivos seguintes; uma janela menor que a planejada deixa o ano sujeito a
+    revisão. Não é medida de completude: só diz quais arquivos foram lidos."""
+    disp = {competencia_do_arquivo(n) for n in nomes_disponiveis}
+    out = {}
+    for ano in range(comum.ANO_INI, comum.ANO_FIM + 1):
+        janela = [(ano + 1 + (m - 1) // 12, (m - 1) % 12 + 1) for m in range(1, meses_extra + 1)]
+        presentes = [c for c in janela if c in disp]
+        out[str(ano)] = {"meses_previstos": meses_extra, "meses_lidos": len(presentes),
+                         "ultima_competencia_lida": (f"{max(presentes)[0]}-{max(presentes)[1]:02d}"
+                                                     if presentes else None),
+                         "completa": len(presentes) == meses_extra}
+    return out
+
+
+def conferir_janela(cobertura, aceitar):
+    """A janela posterior planejada (MESES_EXTRA) é critério do método. Se algum ano ficou com
+    menos meses lidos, para com erro, a menos que --aceitar-janela-incompleta seja usado; nesse
+    caso o estado incompleto fica registrado em internacoes_coleta.json."""
+    curtos = {a: c["meses_lidos"] for a, c in cobertura.items() if not c["completa"]}
+    if not curtos:
+        return
+    texto = ", ".join(f"{a}: {n} de {MESES_EXTRA} meses" for a, n in curtos.items())
+    if not aceitar:
+        raise SystemExit(
+            f"Janela posterior incompleta ({texto}). Os totais desses anos podem subir quando os "
+            "arquivos seguintes forem publicados. Rode de novo mais tarde ou use "
+            "--aceitar-janela-incompleta (o estado fica registrado em internacoes_coleta.json).")
+    print(f"ATENÇÃO: seguindo com janela posterior incompleta ({texto}); registrado na coleta.")
+
+
+def defasagem(df):
+    """Internações por grupo, ano de internação e defasagem em meses entre o mês de internação
+    e a competência (arquivo) em que a AIH apareceu pela primeira vez. Serve para medir quanto
+    de cada ano chega depois de 1, 2, ... meses e validar a janela posterior."""
+    comp = df["arquivo"].map(competencia_do_arquivo)
+    meses_comp = comp.map(lambda c: c[0] * 12 + c[1])
+    meses_int = df["data"].dt.year * 12 + df["data"].dt.month
+    tab = pd.DataFrame({"grupo": df["grupo"], "ano_internacao": df["data"].dt.year,
+                        "meses_defasagem": (meses_comp - meses_int).astype(int)})
+    return (tab.groupby(["grupo", "ano_internacao", "meses_defasagem"]).size()
+            .rename("internacoes").reset_index())
 
 
 def conferir_faltando(faltando, permitir):
@@ -288,12 +357,17 @@ def main():
     ap.add_argument("--sufixo", default="", help="ex.: _regional, para não sobrescrever a série de Botucatu")
     ap.add_argument("--permitir-faltando", action="store_true",
                     help="segue mesmo se faltar um arquivo do período (a série fica incompleta)")
+    ap.add_argument("--aceitar-janela-incompleta", action="store_true",
+                    help="segue mesmo se a janela posterior de algum ano tiver menos de "
+                         f"{MESES_EXTRA} meses (os totais desse ano ficam sujeitos a revisão)")
     args = ap.parse_args()
     municipios = {m.strip() for m in args.municipios.split(",") if m.strip()}
 
     comum.garantir_pastas()
-    caminhos, faltando = baixar_todos()
+    caminhos, faltando, datas_ftp = baixar_todos()
     conferir_faltando(faltando, args.permitir_faltando)
+    cobertura = cobertura_da_janela([os.path.basename(c) for c in caminhos])
+    conferir_janela(cobertura, args.aceitar_janela_incompleta)
     partes = []
     for caminho in caminhos:
         print(f"Lendo {os.path.basename(caminho)}")
@@ -304,7 +378,8 @@ def main():
 
     sfx = args.sufixo
     saida = comum.PASTA_SAIDA
-    df.drop(columns=["arquivo"]).to_parquet(os.path.join(comum.PASTA_BRUTOS, f"internacoes_registros{sfx}.parquet"), index=False)
+    defasagem(df).to_csv(os.path.join(saida, f"internacoes_defasagem{sfx}.csv"), index=False)
+    df.to_parquet(os.path.join(comum.PASTA_BRUTOS, f"internacoes_registros{sfx}.parquet"), index=False)
     diario.to_csv(os.path.join(saida, f"internacoes_diario{sfx}.csv"))
     anual.to_csv(os.path.join(saida, f"internacoes_resumo_anual{sfx}.csv"))
     formato_repositorio(diario, saida if not sfx else os.path.join(saida, f"formato{sfx}"))
@@ -317,8 +392,19 @@ def main():
         "fonte": f"ftp://{FTP_HOST}{FTP_DIR}",
         "municipios": sorted(municipios),
         "periodo": [comum.DATA_INI, comum.DATA_FIM],
+        "meses_extra_planejados": MESES_EXTRA,
         "arquivos": {os.path.basename(c): os.path.getsize(c) for c in caminhos},
+        "arquivos_detalhe": [
+            {"arquivo": os.path.basename(c),
+             "competencia": "{}-{:02d}".format(*competencia_do_arquivo(c)),
+             "bytes": os.path.getsize(c), "sha256": sha256(c),
+             "data_no_ftp": datas_ftp.get(os.path.basename(c)),
+             "data_local": datetime.fromtimestamp(os.path.getmtime(c)).isoformat(timespec="seconds")}
+            for c in caminhos],
         "faltando": [nome_arquivo(a, m) for a, m in faltando],
+        "cobertura_da_janela": cobertura,
+        "janela_incompleta_aceita": bool(args.aceitar_janela_incompleta
+                                         and any(not c["completa"] for c in cobertura.values())),
         "registros_por_etapa": log,
     }
     with open(os.path.join(saida, f"internacoes_coleta{sfx}.json"), "w", encoding="utf-8") as f:

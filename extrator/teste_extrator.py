@@ -72,7 +72,32 @@ def teste_faltando():
     print("arquivos faltando: ok")
 
 
+def teste_janela_e_defasagem():
+    nomes = [passo1.nome_arquivo(a, m) for a, m in passo1.competencias()]
+    assert passo1.competencia_do_arquivo("RDSP2510.dbc") == (2025, 10)
+    cob = passo1.cobertura_da_janela(nomes)
+    assert all(c["completa"] for c in cob.values())
+    # coleta de 22/12/2026: arquivos até RDSP2610 (faltam 2611 e 2612)
+    cob = passo1.cobertura_da_janela([n for n in nomes if n < "RDSP2611.dbc"])
+    assert cob["2025"]["meses_lidos"] == 10 and not cob["2025"]["completa"]
+    assert cob["2025"]["ultima_competencia_lida"] == "2026-10"
+    assert cob["2024"]["completa"] and cob["2024"]["meses_lidos"] == 12
+    try:
+        passo1.conferir_janela(cob, aceitar=False)
+        raise AssertionError("deveria parar")
+    except SystemExit:
+        pass
+    passo1.conferir_janela(cob, aceitar=True)
+    df = pd.DataFrame({"grupo": ["resp", "resp", "cardio"],
+                       "data": pd.to_datetime(["2015-12-30", "2015-12-31", "2015-03-01"]),
+                       "arquivo": ["RDSP1512.dbc", "RDSP1602.dbc", "RDSP1503.dbc"]})
+    dfs = passo1.defasagem(df).set_index(["grupo", "ano_internacao", "meses_defasagem"])["internacoes"]
+    assert dfs[("resp", 2015, 0)] == 1 and dfs[("resp", 2015, 2)] == 1 and dfs[("cardio", 2015, 0)] == 1
+    print("janela posterior e defasagem: ok")
+
+
 if __name__ == "__main__":
     teste_internacoes()
     teste_faltando()
+    teste_janela_e_defasagem()
     print("\nTodos os testes do extrator passaram.")
