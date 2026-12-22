@@ -27,6 +27,9 @@ Esquema do JSON (versão 3):
   mk_anual_corrigido                                 p do MK anual com correções para
                                                      autocorrelação (sensibilidade; de validacao/)
   comparacao                                         original x corrigida
+  calor                                              ondas de calor (INMET) e modelo com
+                                                     defasagem (versão 4; ver ondas_calor.py).
+                                                     {"disponivel": false} sem dados/clima/
 """
 import argparse
 import csv
@@ -119,7 +122,7 @@ def gerar(an, raiz):
     d = series["corrigida"]
     anos = sorted(d.index.year.unique().tolist())
     saida = {
-        "versao_esquema": 3,
+        "versao_esquema": 4,
         "analise_principal": {"anual": "mk", "sazonal": "mk_sazonal_dependencia",
                               "relatorio_final_sazonal": "mk_sazonal",
                               "holm": "6 testes da série completa: 3 anuais e 3 sazonais com dependência"},
@@ -188,6 +191,9 @@ def gerar(an, raiz):
         "sazonal_original": {g: [r(v) for v in po[(g, "media")]] for g in GRUPOS},
         "sazonal_corrigida": {g: [r(v) for v in pc[(g, "media")]] for g in GRUPOS},
     }
+    import ondas_calor as oc
+    saida["calor"], analise_calor = oc.bloco_json(raiz, d)
+    saida["_analise_calor"] = analise_calor
     return saida, series
 
 
@@ -272,6 +278,20 @@ def exportar(saida, series, an, pasta):
                            int(row["corrigida"] - row["original"])])
     escrever_csv(os.path.join(pasta, "comparacao_extratores.csv"),
                  ["grupo", "ano", "mes", "original", "corrigida", "diferenca"], linhas)
+    calor = saida["calor"]
+    if calor["disponivel"]:
+        import ondas_calor as oc
+        diaria, eps, lags = oc.linhas_exportacao(calor, saida["_analise_calor"], series["corrigida"].index)
+        escrever_csv(os.path.join(pasta, "temperatura_ondas_calor_diaria.csv"),
+                     ["data", "tmax", "tmax_media_mes", "limiar", "diferenca_da_media", "dia_quente",
+                      "em_onda", "fonte_tmax"], diaria)
+        escrever_csv(os.path.join(pasta, "ondas_calor_episodios.csv"),
+                     ["inicio", "fim", "dias", "nivel", "tmax_max", "excesso_max", "excesso_medio",
+                      "resp_observado", "resp_esperado", "cardio_observado", "cardio_esperado",
+                      "cardiorresp_observado", "cardiorresp_esperado"], eps)
+        escrever_csv(os.path.join(pasta, "ondas_calor_defasagem.csv"),
+                     ["exposicao", "desfecho", "defasagem", "rr", "ic95_inf", "ic95_sup", "p",
+                      "dias_expostos"], lags)
     meta = {
         "versao_dados": saida["versao_dados"], "data_coleta": saida["data_coleta"],
         "ultima_competencia": saida["ultima_competencia"], "fonte": saida["fonte"],
@@ -296,6 +316,17 @@ def exportar(saida, series, an, pasta):
             "comparacao_extratores.csv": "total por mês nas duas séries e a diferença",
         },
     }
+    if calor["disponivel"]:
+        meta["clima"] = {"origem": calor["origem"], "estacao": calor["estacao"],
+                         "referencia_tmax_media_mes": calor["referencia"]["modo"]}
+        meta["arquivos"].update({
+            "temperatura_ondas_calor_diaria.csv": "temperatura máxima diária (INMET), média do mês, "
+                                                  "limiar (+5 °C), dia quente, dia em onda e origem do dado",
+            "ondas_calor_episodios.csv": "sequências de 2 dias quentes ou mais, nível pela duração; nas "
+                                         "ondas (5 dias ou mais), internações observadas da onda até 7 dias "
+                                         "depois e as esperadas pela média dos dias não expostos do mês",
+            "ondas_calor_defasagem.csv": "razão de taxas (RR) por defasagem de 0 a 7 dias e acumulada "
+                                         "(quasi-Poisson com estratos de ano e mês e dia da semana)"})
     with open(os.path.join(pasta, "metadados.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
 
@@ -312,9 +343,10 @@ def main():
     import analise as an
 
     saida, series = gerar(an, a.raiz)
+    exportar(saida, series, an, a.exportacoes)
+    saida.pop("_analise_calor")
     with open(a.saida, "w", encoding="utf-8") as f:
         json.dump(saida, f, ensure_ascii=False, separators=(",", ":"))
-    exportar(saida, series, an, a.exportacoes)
     d = series["corrigida"]
     print(f"{a.saida}: {os.path.getsize(a.saida) / 1024:.0f} KB, {len(d)} dias, "
           f"{int(d.sum().sum())} internações (série corrigida); exportações em {a.exportacoes}")

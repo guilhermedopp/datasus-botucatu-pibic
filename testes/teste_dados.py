@@ -188,7 +188,7 @@ def teste_estatisticas_complementares():
 # ── JSON e exportações ─────────────────────────────────────────────────────────
 def teste_formato_do_json():
     j = json_painel()
-    assert j["versao_esquema"] == 3 and j["serie_principal"] == "corrigida"
+    assert j["versao_esquema"] == 4 and j["serie_principal"] == "corrigida"
     assert j["versao_dados"] == "coleta-2026-12-22" and j["ultima_competencia"] == "2026-10"
     assert j["cobertura_janela"]["2025"] == 10 and j["cobertura_janela"]["2024"] == 12
     assert len(j["meses"]) == 132 and j["anos"] == list(range(2015, 2026))
