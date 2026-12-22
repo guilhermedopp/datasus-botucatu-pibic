@@ -1,0 +1,56 @@
+# Mede o atraso entre a internação e o processamento da AIH (competência do arquivo RD).
+# Rodar à mão: aba Actions > Atraso de processamento > Run workflow.
+# Baixa os RD do DATASUS, roda o extrator e publica só a tabela agregada (grupo, ano e meses de atraso).
+# Não altera o repositório; os registros individuais ficam na máquina temporária e são descartados.
+name: Atraso de processamento
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: atraso-processamento
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Instalar dependências do extrator
+        run: pip install pyreaddbc dbfread pyarrow "pandas>=2.0"
+      - name: Testar o acesso ao DATASUS
+        run: curl -sS --fail --connect-timeout 30 --retry 5 --retry-all-errors -I "ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/RDSP1501.dbc"
+      - name: Baixar os arquivos RD (4 por vez)
+        run: |
+          mkdir -p dados_brutos/sih_rd && cd dados_brutos/sih_rd
+          baixar() {
+            curl -sS --fail --connect-timeout 30 --speed-time 60 --speed-limit 1000 --retry 5 --retry-delay 5 --retry-all-errors \
+              -o "$1.part" "ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/$1" \
+              && mv "$1.part" "$1" && echo "ok $1" || { rm -f "$1.part"; echo "não veio $1"; }
+          }
+          export -f baixar
+          for a in $(seq 15 26); do for m in 01 02 03 04 05 06 07 08 09 10 11 12; do echo "RDSP$a$m.dbc"; done; done \
+            | xargs -P 4 -I{} bash -c 'baixar {}'
+          echo "$(ls *.dbc | wc -l) arquivos, $(du -sh . | cut -f1)"
+      - name: Rodar o extrator
+        run: python -u extrator/extrator.py --aceitar-janela-incompleta --sufixo _atraso
+      - name: Mostrar a tabela
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, pandas as pd
+          t = pd.read_csv("dados/corrigida/internacoes_defasagem_atraso.csv")
+          c = json.load(open("dados/corrigida/internacoes_coleta_atraso.json"))
+          print("```")
+          print("coleta", c["data_da_coleta"], "| arquivos", len(c["arquivos"]), "| faltando", c["faltando"])
+          print(c["registros_por_etapa"])
+          print(t.pivot_table(index="meses_defasagem", columns="grupo", values="internacoes", aggfunc="sum", fill_value=0).to_string())
+          print("--- CSV")
+          print(t.to_csv(index=False))
+          print("```")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: internacoes_defasagem_atraso
+          path: dados/corrigida/internacoes_defasagem_atraso.csv
+          if-no-files-found: error
