@@ -1,0 +1,68 @@
+{
+ "origem": "INMET, estações automáticas (dados históricos anuais)",
+ "estacao": {
+  "codigo": "A741",
+  "nome": "BARRA BONITA",
+  "lat": -22.4711,
+  "lon": -48.5575,
+  "dist_km": 47.5
+ },
+ "preenchimento": {
+  "estacao": "A725",
+  "nome": "AVARE",
+  "dist_km": 56.2,
+  "desvio_medio_por_mes": {
+   "1": 2.77,
+   "2": 2.88,
+   "3": 2.67,
+   "4": 2.71,
+   "5": 2.64,
+   "6": 2.45,
+   "7": 2.51,
+   "8": 2.83,
+   "9": 3.29,
+   "10": 3.17,
+   "11": 3.05,
+   "12": 3.1
+  }
+ },
+ "gerado_em": "2026-12-22",
+ "periodo": [
+  "2015-01-01",
+  "2025-12-31"
+ ],
+ "dias": 4018,
+ "dias_por_fonte": {
+  "preenchida": 73,
+  "principal": 3231,
+  "sem_dado": 714
+ },
+ "dias_sem_tmax_por_ano": {
+  "2015": 0,
+  "2016": 0,
+  "2017": 0,
+  "2018": 12,
+  "2019": 0,
+  "2020": 221,
+  "2021": 365,
+  "2022": 116,
+  "2023": 0,
+  "2024": 0,
+  "2025": 0
+ },
+ "arquivos": {
+  "2014.zip": "ead543e4669b54fd7587ad7f0bfccc883a91d26e5eb62067650ddff9388281ac",
+  "2015.zip": "93ea17021cf7dc17fea5faccad30f1da1f97805acf502415e7246737cb325e91",
+  "2016.zip": "62a88787f1d976d7898dba2acbf5874f79cd486816e6d9531c53966557eb20a6",
+  "2017.zip": "0f620edffe32a9df55e2c0619f5f9d2fe9965ffe2fa03bfa48abac4a4a34c061",
+  "2018.zip": "ca44308b336e72d830ab1daedef45a59debc2f52bfda1a8be02c1e3d948861bb",
+  "2019.zip": "f09fa1f4314330be69093f574e7b273954881a5dcb24fc3eca9782545136af49",
+  "2020.zip": "e6cf2016dd3b78d7180dac8cbd482e5f549b227dc87a9dff642ecb7bb9e5ba0b",
+  "2021.zip": "360e53e612cf30473371d76b520585f8cd34e61d0d2185e3afe1206ce949433b",
+  "2022.zip": "292d997e0589486404827055f887327732f11d0bed9b5507952e6cad9bea286b",
+  "2023.zip": "b17391392cc1219151977cc2c46a7ab24368d821fd780311da9fff62a627bfd8",
+  "2024.zip": "0a7f89de57427f79b6f82943b2f7f2e932202d9253e34bf25629ed088d108ae7",
+  "2025.zip": "14988d0b736ba969b48881589f602f3a6d7e97b95bd1de934456851fdac2cb89"
+ },
+ "min_horas_validas": 18
+}

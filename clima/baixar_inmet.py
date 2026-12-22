@@ -54,6 +54,7 @@ sys.path.insert(0, os.path.join(RAIZ, "extrator"))
 import comum  # noqa: E402
 
 URL = "https://portal.inmet.gov.br/uploads/dadoshistoricos/{ano}.zip"
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 ANOS = range(2014, 2026)
 MIN_HORAS = 18
 COBERTURA_MINIMA = 0.70   # fração de dias com tmax em 2015–2025 para uma estação ser principal
@@ -76,12 +77,27 @@ def sha256(caminho):
 def baixar(ano):
     os.makedirs(PASTA_ZIPS, exist_ok=True)
     destino = os.path.join(PASTA_ZIPS, f"{ano}.zip")
-    if not os.path.exists(destino):
-        print(f"Baixando INMET {ano}…")
-        tmp = destino + ".parcial"
-        urllib.request.urlretrieve(URL.format(ano=ano), tmp)
-        os.replace(tmp, destino)
-    return destino
+    if os.path.exists(destino) and zipfile.is_zipfile(destino):
+        return destino
+    tmp = destino + ".parcial"
+    for tentativa in range(1, 4):
+        print(f"Baixando INMET {ano}… (tentativa {tentativa})")
+        # o portal do INMET derruba a conexão sem um User-Agent de navegador
+        req = urllib.request.Request(URL.format(ano=ano), headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(req) as r, open(tmp, "wb") as f:
+                esperado = int(r.headers.get("Content-Length") or 0)
+                for bloco in iter(lambda: r.read(1 << 20), b""):
+                    f.write(bloco)
+        except OSError as e:
+            print(f"  falhou: {e}")
+            continue
+        # o servidor às vezes fecha a conexão no meio sem erro
+        if (not esperado or os.path.getsize(tmp) == esperado) and zipfile.is_zipfile(tmp):
+            os.replace(tmp, destino)
+            return destino
+        print(f"  arquivo incompleto ({os.path.getsize(tmp)} de {esperado} bytes)")
+    raise SystemExit(f"Não consegui baixar {ano}.zip inteiro; tente de novo mais tarde.")
 
 
 def ler_cabecalho(texto):

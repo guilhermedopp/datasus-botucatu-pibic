@@ -64,6 +64,20 @@
   "internacoes_anuais.csv": "total por ano",
   "sazonalidade.csv": "média de internações por dia em cada estação do ano (com zeros), mínimo e máximo das médias anuais e seus anos; e a média só dos dias com internação, como no relatório final",
   "estatisticas.csv": "Mann-Kendall, Theil-Sen e intervalos; tipo = principal (anual e sazonal com dependência) ou relatório final (sazonal supondo meses independentes); p_holm só na série completa, nos 6 testes principais",
-  "comparacao_extratores.csv": "total por mês no extrator original (relatório final) e no corrigido, e a diferença"
+  "comparacao_extratores.csv": "total por mês no extrator original (relatório final) e no corrigido, e a diferença",
+  "temperatura_ondas_calor_diaria.csv": "temperatura máxima diária (INMET), média do mês, limiar (+5 °C), dia quente, dia em onda e origem do dado",
+  "ondas_calor_episodios.csv": "sequências de 2 dias quentes ou mais, nível pela duração; nas ondas (5 dias ou mais), internações observadas da onda até 7 dias depois e as esperadas pela média dos dias não expostos do mês",
+  "ondas_calor_defasagem.csv": "razão de taxas (RR) por defasagem de 0 a 7 dias e acumulada (quasi-Poisson com estratos de ano e mês e dia da semana)"
+ },
+ "clima": {
+  "origem": "INMET, estações automáticas (dados históricos anuais)",
+  "estacao": {
+   "codigo": "A741",
+   "nome": "BARRA BONITA",
+   "lat": -22.4711,
+   "lon": -48.5575,
+   "dist_km": 47.5
+  },
+  "referencia_tmax_media_mes": "periodo"
  }
 }
