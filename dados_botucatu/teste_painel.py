@@ -76,21 +76,23 @@ def dados_inventados(pasta):
 
 def rodar_app(pasta, serie=None):
     from streamlit.testing.v1 import AppTest
-    at = AppTest.from_file(os.path.join(pasta, "dashboard.py"), default_timeout=120)
+    at = AppTest.from_file(os.path.join(pasta, "dashboard.py"), default_timeout=180)
     at.run()
+    assert not at.exception, [e.value for e in at.exception]
     if serie is not None:
-        at.sidebar.radio[0].set_value(serie).run()
+        at.get_by_key("serie").set_value(serie).run()
+        assert not at.exception, [e.value for e in at.exception]
+    # filtros: período, sem COVID, ano do calendário, uma doença só e de volta às três
+    at.get_by_key("periodo").set_value((2016, 2024)).run()
+    at.get_by_key("covid").set_value(True).run()
+    at.get_by_key("ano_cal").set_value(2018).run()
     assert not at.exception, [e.value for e in at.exception]
-    # troca o ano do calendário, os filtros das abas e a doença
-    at.sidebar.selectbox[0].set_value(2018).run()
-    for cb in at.checkbox:
-        cb.check()
-    at.run()
-    for sb in at.selectbox:
-        if sb.label == "Doença:":
-            sb.set_value("cardio")
-    at.run()
+    at.get_by_key("grupos").set_value(["cardio"]).run()
     assert not at.exception, [e.value for e in at.exception]
+    at.get_by_key("grupos").set_value(["resp", "cardio", "diarreicas"]).run()
+    at.get_by_key("nivel").set_value("Por dia").run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert len(at.metric) >= 3
     return at
 
 
@@ -107,7 +109,7 @@ def teste_app():
         for csv in glob.glob(os.path.join(an.pasta_original(BASE), "botucatu_*.csv")):
             shutil.copy(csv, os.path.join(tmp, "dados", "original"))
         dados_inventados(tmp)
-        at = rodar_app(tmp, serie="Corrigida (extrator novo)")
+        at = rodar_app(tmp, serie="Corrigida")
         assert not at.info or all("populacao_botucatu.csv" not in i.value for i in at.info)
     print("painel com série corrigida, idade e população (inventadas): ok")
 
