@@ -1,12 +1,12 @@
 # Internações hospitalares em Botucatu/SP (SIH/SUS, 2015–2025)
 
-Pipeline aberto de extração, tratamento, análise e visualização das internações hospitalares do SUS
-(SIH/DATASUS, arquivos RD de São Paulo) de residentes de **Botucatu/SP** (código IBGE 350750), de 2015 a
-2025, em três grupos de diagnóstico principal. Projeto PIBIC/CNPq no INPE.
+Pipeline aberto que transforma os arquivos públicos do SIH/DATASUS em uma série diária de internações de
+residentes de **Botucatu/SP** (código IBGE 350750) e analisa sazonalidade, tendência e ondas de calor.
+Projeto PIBIC/CNPq no INPE.
 
 **Painel:** https://guilhermedopp.github.io/datasus-botucatu-pibic/
 
-| Grupo | CID-10 | Internações 2015–2025 (série corrigida) |
+| Grupo | CID-10 | Internações 2015–2025 |
 |---|---|---:|
 | Respiratórias | J00–J99 | 14.291 |
 | Cardiovasculares | I00–I99 | 14.254 |
@@ -14,11 +14,64 @@ Pipeline aberto de extração, tratamento, análise e visualização das interna
 
 Versão dos dados: **coleta-2026-12-22** (arquivos RD até a competência 2026-10; 2025 sujeito a revisão).
 
+## Fluxo de trabalho
+
+![Fluxo do projeto: o ramo das internações (coleta, conversão, filtragem, limpeza e série diária) e o da temperatura (coleta, máxima diária, dia quente e onda de calor) se juntam na análise e seguem para verificação e publicação](documentacao/figuras/fluxo_completo.png)
+
+## Principais resultados
+
+- **Correção do fim de ano:** o SIH organiza os arquivos pelo mês de processamento, não pelo da internação.
+  Ler também os 12 meses seguintes a cada ano recuperou 3,1% das internações respiratórias, 10,0% das
+  cardiovasculares e 3,9% das diarreicas, todas no segundo semestre.
+- **Sazonalidade:** as respiratórias têm a maior média no outono (4,60 por dia) e a menor no verão (2,80).
+- **Tendência:** há indício de aumento nas respiratórias no Mann-Kendall sazonal (p = 0,0094), que não se
+  mantém abaixo de 0,05 com o ajuste de Holm (p = 0,057). O teste anual não indica tendência a 5% em nenhum grupo.
+- **Ondas de calor (exploratório):** 6 ondas, somando 46 dias. A relação com as internações é inconclusiva:
+  razão de taxas de 1,11 (IC 95% 0,85–1,45) nas respiratórias e 1,13 (0,87–1,46) nas cardiovasculares.
+
+São contagens de internações pelo SUS, não taxas nem número de pacientes. Ver
+[Limitações](documentacao/LIMITACOES.md).
+
+## Painel
+
+| Aba | O que mostra |
+|---|---|
+| Visão geral | Totais do período, internações por mês e por ano |
+| Calendário | Cada dia de 2015 a 2025, com o detalhe do dia e do mês |
+| Sazonalidade | Média diária por estação do ano, com destaque da estação escolhida |
+| Tendências | Mann-Kendall, Theil-Sen e análises de sensibilidade, com explicação de cada estatística |
+| Ondas de calor | As ondas identificadas, a temperatura e as internações nos dias seguintes |
+| Dados e método | Downloads, correção do extrator, metodologia, limitações e como citar |
+
+É uma página estática (HTML, JavaScript e Apache ECharts, sem etapa de build). Os filtros ficam no endereço,
+então dá para compartilhar uma visualização, e os gráficos podem ser baixados em PNG e SVG.
+
+## Como rodar
+
+Python 3.11 ou mais novo.
+
+```
+pip install -r requirements.txt
+python painel/gerar_dados_html.py      # docs/dados.json e docs/exportacoes/ a partir de dados/
+python -m http.server -d docs 8000     # painel em http://localhost:8000
+python -m pytest                       # testes
+```
+
+Para baixar os dados de novo:
+
+```
+python extrator/extrator.py            # arquivos RD do DATASUS (vários GB)
+python clima/baixar_inmet.py           # temperatura do INMET
+```
+
+Passo a passo, testes da página e versões em [documentacao/REPRODUCAO.md](documentacao/REPRODUCAO.md).
+Estação do INMET e critério das ondas em [clima/LEIA-ME.md](clima/LEIA-ME.md).
+
 ## Estrutura
 
 ```
 clima/          baixar_inmet.py (temperatura máxima diária do INMET para as ondas de calor), LEIA-ME.md
-extrator/        extrator.py (baixa os RD e gera a série diária), versao_coleta.py, comum.py, teste_extrator.py
+extrator/       extrator.py (baixa os RD e gera a série diária), versao_coleta.py, comum.py, teste_extrator.py
 dados/
   original/      série do extrator do relatório final (só para comparação)
   corrigida/     série do extrator corrigido (principal), coleta e versão da coleta
@@ -29,38 +82,10 @@ docs/            painel em HTML para o GitHub Pages: index.html, dados.json, exp
                  assets/ (painel.css, painel.js, calculos.js, fluxograma e vendor/ com ECharts e fontes)
 testes/          testes dos dados, das estatísticas, do JSON e da página
 validacao/       versão de referência e conferência independente das estatísticas
-documentacao/    metodologia, limitações, dicionário, reprodução, ambiente, licenças, JHI, decisões pendentes
+documentacao/    metodologia, limitações, dicionário, reprodução, ambiente, licenças, JHI, decisões pendentes, figuras
 ferramentas/     empacotar_arquivo.py (pacote para depósito com DOI)
 materiais/       materiais de terceiros e documentos do projeto (fora do pacote de depósito)
 ```
-
-## Como rodar
-
-```
-pip install -r requirements.txt
-python painel/gerar_dados_html.py      # docs/dados.json e docs/exportacoes/ a partir de dados/
-python -m http.server -d docs 8000     # painel em http://localhost:8000
-python -m pytest                       # testes
-```
-
-Nova coleta do DATASUS: `python extrator/extrator.py` (vários GB). Detalhes em
-[documentacao/REPRODUCAO.md](documentacao/REPRODUCAO.md).
-
-## Ondas de calor
-
-A aba **Ondas de calor** identifica as ondas pelo critério do INMET (5 dias seguidos ou mais com a
-máxima pelo menos 5 °C acima da média das máximas do mês) e relaciona com as internações respiratórias e
-cardiovasculares nos 0 a 7 dias seguintes (exploratório). Precisa da temperatura do INMET:
-`python clima/baixar_inmet.py` e depois `python painel/gerar_dados_html.py`. Ver
-[clima/LEIA-ME.md](clima/LEIA-ME.md).
-
-## Série original e série corrigida
-
-O SIH organiza os arquivos RD pelo mês de processamento. O extrator do relatório final lia só os 12
-arquivos do próprio ano e perdia internações do fim de cada ano processadas no ano seguinte. O extrator
-corrigido lê os 12 meses seguintes, retira AIHs de longa permanência e repetidas e para com erro se
-faltar arquivo. Diferença: +3,1% nas respiratórias, +10,0% nas cardiovasculares e +14 internações nas
-diarreicas, todas no segundo semestre. Ver [documentacao/METODOLOGIA.md](documentacao/METODOLOGIA.md).
 
 ## Documentação
 
@@ -81,6 +106,8 @@ Ver [CITATION.cff](CITATION.cff). Ainda sem DOI.
 
 ## Observações
 
-- Os totais ainda não foram conferidos com o TabNet.
-- Os dados publicados são agregados por dia, sem identificação de pacientes. Os registros individuais
-  que o extrator grava ficam em `dados_brutos/`, fora do git.
+- Os totais ainda **não foram conferidos com o TabNet**.
+- A série diária publicada traz só o total de cada grupo, sem identificação de pacientes; a faixa etária é
+  publicada apenas por mês. Os registros individuais que o extrator grava ficam em `dados_brutos/`, fora do git.
+- A série do extrator do relatório final está em `dados/original/`, só para comparação. Ver
+  [documentacao/METODOLOGIA.md](documentacao/METODOLOGIA.md).
