@@ -7,7 +7,7 @@ do INMET e grava em `dados/clima/`. Depois, `painel/gerar_dados_html.py` identif
 relaciona com as internações e acrescenta a aba **Ondas de calor** ao painel.
 
 ```
-python clima/baixar_inmet.py           # baixa os dados históricos do INMET (12 zips, ~1 GB no total)
+python clima/baixar_inmet.py           # baixa os dados históricos do INMET (12 zips, um por ano)
 python painel/gerar_dados_html.py      # recalcula docs/dados.json e as exportações
 python -m pytest                       # testes
 ```
