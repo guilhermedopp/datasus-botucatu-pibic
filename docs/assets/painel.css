@@ -146,7 +146,7 @@ main{padding-bottom:var(--esp-6)}
 .cartao-pe{font-size:12px;color:var(--texto-2);margin:2px 0 6px}
 .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:var(--esp-4)}
 .grade.tres{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
-.grade.dois{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.grade.dois{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
 .dm-bloco.comparacao{margin-top:var(--esp-4)}
 .graf{width:100%;height:400px}
 .graf.medio{height:280px}

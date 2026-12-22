@@ -243,7 +243,7 @@ function filtros() {
   if (sel().length !== 3) ativos.push(sel().length ? sel().map(g => NOME[g]).join(', ') : 'nenhuma doença');
   if (S.ini !== anoMin() || S.fim !== anoMax()) ativos.push(`${S.ini}–${S.fim}`);
   if (S.semCovid) ativos.push('sensibilidade: sem 2020–2021');
-  $('ativos').innerHTML = `<span>${ativos.length ? 'Filtros ativos:' : 'Mostrando todas as doenças, 2015–2025, série corrigida.'}</span>` +
+  $('ativos').innerHTML = `<span>${ativos.length ? 'Filtros ativos:' : 'Mostrando todas as doenças, 2015–2025.'}</span>` +
     ativos.map(t => `<span class="etiqueta${/sensib/.test(t) ? ' sens' : ''}">${esc(t)}</span>`).join('') +
     (ativos.length ? '<span class="acoes-filtro"><button type="button" class="btn peq" id="restaurar">Restaurar filtros</button></span>' : '');
   $('filtros-contagem').textContent = ativos.length ? `${ativos.length} ativo${ativos.length > 1 ? 's' : ''}` : 'padrão';
