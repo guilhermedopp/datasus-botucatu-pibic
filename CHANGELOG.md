@@ -8,6 +8,8 @@
   aos da coleta de referência (novo teste em `testes/teste_dados.py`).
 - `coleta_versao.json` inclui o SHA-256 do arquivo novo. Séries, estatísticas e painel não mudam.
 - `CLAUDE.md`: orientações para usar o Claude Code neste repositório.
+- `documentacao/figuras/fluxo_completo.png` (README): a caixa da temperatura diz que os 135 dias sem dado
+  de Bauru não são preenchidos, como na decisão da orientação.
 
 ## 2026-12-22 · Ondas de calor só com a estação de Bauru
 
