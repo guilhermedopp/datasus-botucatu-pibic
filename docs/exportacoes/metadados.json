@@ -1,0 +1,51 @@
+{
+ "versao_dados": "coleta-2026-12-22",
+ "data_coleta": "2026-12-22",
+ "ultima_competencia": "2026-10",
+ "fonte": "SIH/SUS (DATASUS), arquivos RD de SP; residentes de Botucatu/SP (MUNIC_RES 350750)",
+ "periodo": [
+  "2015-01-01",
+  "2025-12-31"
+ ],
+ "unidade": "internações (AIH) de residentes de Botucatu/SP, pela data de internação",
+ "grupos": {
+  "resp": "Respiratórias (J00–J99)",
+  "cardio": "Cardiovasculares (I00–I99)",
+  "diarreicas": "Diarreicas e infecciosas intestinais (A00–A09)"
+ },
+ "formato": "CSV, separador vírgula, decimal ponto, UTF-8",
+ "series": {
+  "corrigida": "extrator novo (análise principal)",
+  "original": "extrator do relatório final (só para comparação)"
+ },
+ "cenarios": {
+  "completa": {
+   "nome": "Série completa",
+   "excluir": [],
+   "tipo": "principal"
+  },
+  "sem_2020_2021": {
+   "nome": "Sem 2020–2021",
+   "excluir": [
+    2020,
+    2021
+   ],
+   "tipo": "sensibilidade"
+  },
+  "sem_2025": {
+   "nome": "Sem 2025",
+   "excluir": [
+    2025
+   ],
+   "tipo": "sensibilidade"
+  }
+ },
+ "arquivos": {
+  "internacoes_diarias.csv": "contagem por dia, com zeros, por série",
+  "internacoes_mensais.csv": "total por mês, por série",
+  "internacoes_anuais.csv": "total por ano, por série",
+  "sazonalidade.csv": "média de internações por dia em cada mês do ano (com zeros), mínimo e máximo das médias anuais e seus anos; e a média só dos dias com internação, como no relatório final",
+  "estatisticas.csv": "Mann-Kendall, Theil-Sen e intervalos; tipo = principal ou complementar; p_holm_complementar só na série completa",
+  "comparacao_extratores.csv": "total por mês nas duas séries e a diferença"
+ }
+}

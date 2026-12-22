@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 292" role="img" aria-labelledby="fx-t fx-d" font-family="Inter, Helvetica, Arial, sans-serif">
+<title id="fx-t">Fluxo do pipeline de dados</title>
+<desc id="fx-d">SIH/DATASUS, arquivos RD, extração corrigida, filtragem por município e diagnóstico, série diária, processamento estatístico em Python, dados.json e CSV, painel ECharts.</desc>
+<defs><marker id="fx-seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g class="etapa" transform="translate(0,2)">
+<rect width="270" height="112" rx="12" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<circle cx="26" cy="28" r="13" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".5"/>
+<text x="26" y="33" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">1</text>
+<text x="48" y="34" font-size="17" font-weight="600" fill="currentColor">SIH/DATASUS</text>
+<text x="20" y="66" font-size="14" fill="currentColor" fill-opacity=".75">FTP público do DATASUS</text>
+<text x="20" y="88" font-size="14" fill="currentColor" fill-opacity=".75">arquivos RD de São Paulo</text>
+</g>
+<line x1="274" y1="58.0" x2="304" y2="58.0" stroke="currentColor" stroke-width="1.6" marker-end="url(#fx-seta)"/>
+<g class="etapa" transform="translate(310,2)">
+<rect width="270" height="112" rx="12" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<circle cx="26" cy="28" r="13" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".5"/>
+<text x="26" y="33" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">2</text>
+<text x="48" y="34" font-size="17" font-weight="600" fill="currentColor">Arquivos RD</text>
+<text x="20" y="66" font-size="14" fill="currentColor" fill-opacity=".75">um .dbc por competência</text>
+<text x="20" y="88" font-size="14" fill="currentColor" fill-opacity=".75">2015-01 a 2026-10 (142)</text>
+</g>
+<line x1="584" y1="58.0" x2="614" y2="58.0" stroke="currentColor" stroke-width="1.6" marker-end="url(#fx-seta)"/>
+<g class="etapa" transform="translate(620,2)">
+<rect width="270" height="112" rx="12" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<circle cx="26" cy="28" r="13" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".5"/>
+<text x="26" y="33" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">3</text>
+<text x="48" y="34" font-size="17" font-weight="600" fill="currentColor">Extração corrigida</text>
+<text x="20" y="66" font-size="14" fill="currentColor" fill-opacity=".75">lê até 12 meses depois</text>
+<text x="20" y="88" font-size="14" fill="currentColor" fill-opacity=".75">de cada ano; SHA-256</text>
+</g>
+<line x1="894" y1="58.0" x2="924" y2="58.0" stroke="currentColor" stroke-width="1.6" marker-end="url(#fx-seta)"/>
+<g class="etapa" transform="translate(930,2)">
+<rect width="270" height="112" rx="12" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<circle cx="26" cy="28" r="13" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".5"/>
+<text x="26" y="33" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">4</text>
+<text x="48" y="34" font-size="17" font-weight="600" fill="currentColor">Filtragem</text>
+<text x="20" y="66" font-size="14" fill="currentColor" fill-opacity=".75">residência 350750 e CID</text>
+<text x="20" y="88" font-size="14" fill="currentColor" fill-opacity=".75">sem AIH 5 e repetidas</text>
+</g>
+<g class="etapa" transform="translate(0,176)">
+<rect width="270" height="112" rx="12" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<circle cx="26" cy="28" r="13" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".5"/>
+<text x="26" y="33" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">5</text>
+<text x="48" y="34" font-size="17" font-weight="600" fill="currentColor">Série diária</text>
+<text x="20" y="66" font-size="14" fill="currentColor" fill-opacity=".75">data de internação</text>
+<text x="20" y="88" font-size="14" fill="currentColor" fill-opacity=".75">dias sem registro = 0</text>
+</g>
+<line x1="274" y1="232.0" x2="304" y2="232.0" stroke="currentColor" stroke-width="1.6" marker-end="url(#fx-seta)"/>
+<g class="etapa" transform="translate(310,176)">
+<rect width="270" height="112" rx="12" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<circle cx="26" cy="28" r="13" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".5"/>
+<text x="26" y="33" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">6</text>
+<text x="48" y="34" font-size="17" font-weight="600" fill="currentColor">Estatística (Python)</text>
+<text x="20" y="66" font-size="14" fill="currentColor" fill-opacity=".75">sazonalidade, Mann-Kendall,</text>
+<text x="20" y="88" font-size="14" fill="currentColor" fill-opacity=".75">Theil-Sen, Poisson</text>
+</g>
+<line x1="584" y1="232.0" x2="614" y2="232.0" stroke="currentColor" stroke-width="1.6" marker-end="url(#fx-seta)"/>
+<g class="etapa" transform="translate(620,176)">
+<rect width="270" height="112" rx="12" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<circle cx="26" cy="28" r="13" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".5"/>
+<text x="26" y="33" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">7</text>
+<text x="48" y="34" font-size="17" font-weight="600" fill="currentColor">dados.json e CSV</text>
+<text x="20" y="66" font-size="14" fill="currentColor" fill-opacity=".75">geração determinística</text>
+<text x="20" y="88" font-size="14" fill="currentColor" fill-opacity=".75">versão da coleta</text>
+</g>
+<line x1="894" y1="232.0" x2="924" y2="232.0" stroke="currentColor" stroke-width="1.6" marker-end="url(#fx-seta)"/>
+<g class="etapa" transform="translate(930,176)">
+<rect width="270" height="112" rx="12" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+<circle cx="26" cy="28" r="13" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".5"/>
+<text x="26" y="33" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">8</text>
+<text x="48" y="34" font-size="17" font-weight="600" fill="currentColor">Painel ECharts</text>
+<text x="20" y="66" font-size="14" fill="currentColor" fill-opacity=".75">GitHub Pages</text>
+<text x="20" y="88" font-size="14" fill="currentColor" fill-opacity=".75">a página só desenha</text>
+</g>
+<path d="M1065.0 118 V145.0 H135.0 V170" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#fx-seta)"/>
+</svg>

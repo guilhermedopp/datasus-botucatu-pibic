@@ -1,89 +1,303 @@
-"""Gera docs/dados.json para o painel em HTML (docs/index.html, GitHub Pages).
+"""Gera docs/dados.json e as exportações em CSV (docs/exportacoes/) para o painel em HTML.
 
-Todas as contas ficam no Python (analise.py), para os números baterem com o artigo;
-a página só desenha. Rode da raiz do repositório:
+Todas as contas ficam no Python (analise.py), para os números baterem com o artigo; a página
+só desenha e soma. Rode da raiz do repositório:
     python painel/gerar_dados_html.py
-Usa dados/corrigida/ se tiver os CSVs do extrator novo; senão dados/original/.
+
+Lê as duas séries (dados/original e dados/corrigida). A principal é a corrigida; a original
+fica no JSON para comparação. A saída é determinística: rodar duas vezes com os mesmos dados
+gera arquivos idênticos (não há data de geração; a versão vem de dados/corrigida/coleta_versao.json).
+
+Esquema do JSON (versão 2):
+  versao_esquema, versao_dados, data_coleta, ultima_competencia, cobertura_janela, fonte,
+  inicio, fim, anos, meses, serie_principal, grupos, cenarios,
+  series.<original|corrigida>.diario.<grupo>        contagem por dia (com zeros), desde `inicio`
+  series.<serie>.mensal.<grupo>                      total por mês (meses em `meses`)
+  series.<serie>.estatisticas.<cenario>.<grupo>      análises principais e complementares
+  series.<serie>.elevados.<grupo>                    dias com contagem elevada (Poisson)
+  series.<serie>.diagnostico_elevados.<grupo>        sinalizações esperadas ao acaso, dispersão
+  series.<serie>.holm                                p ajustado por Holm (complementar)
+  comparacao                                         original x corrigida
 """
 import argparse
+import csv
 import json
 import math
 import os
 import sys
-from datetime import datetime
+
+GRUPOS = ["resp", "cardio", "diarreicas"]
+NOMES = {"resp": "Respiratórias (J00–J99)", "cardio": "Cardiovasculares (I00–I99)",
+         "diarreicas": "Diarreicas e infecciosas intestinais (A00–A09)"}
+CENARIOS = {
+    "completa": {"nome": "Série completa", "excluir": [], "tipo": "principal"},
+    "sem_2020_2021": {"nome": "Sem 2020–2021", "excluir": [2020, 2021], "tipo": "sensibilidade"},
+    "sem_2025": {"nome": "Sem 2025", "excluir": [2025], "tipo": "sensibilidade"},
+}
+ALFA_ELEVADO = 0.01
+
+
+def r(x, n=3):
+    if x is None:
+        return None
+    x = float(x)
+    return None if math.isnan(x) else round(x, n)
+
+
+def rp(p):
+    """Valor-p com 4 algarismos significativos (não arredonda p muito pequeno para zero)."""
+    if p is None or (isinstance(p, float) and math.isnan(p)):
+        return None
+    return float(f"{float(p):.4g}")
+
+
+def estatisticas(an, sub):
+    anual = an.totais_anuais(sub)
+    mens = an.totais_mensais(sub)
+    perfil = an.perfil_sazonal(sub)
+    extremos = an.anos_dos_extremos(sub)
+    sem_zeros = an.perfil_sem_zeros(sub)
+    out = {}
+    for g in GRUPOS:
+        x = anual[g].values
+        mk = an.mann_kendall(x, anual.index.values)
+        ic = an.theil_sen_ic(x, anual.index.values)
+        saz = an.mann_kendall_sazonal(mens[g])
+        dep = an.mann_kendall_sazonal_dependencia(mens[g])
+        ic_saz = an.theil_sen_sazonal_ic(mens[g])
+        ic_saz_dep = an.theil_sen_sazonal_ic(mens[g], dependencia=True)
+        ac = an.autocorrelacao(x, (1,))
+        ac_m = an.autocorrelacao(an.residuos_sazonais(mens[g]).values, (1, 2, 3, 12))
+        out[g] = {
+            "anos": [int(a) for a in anual.index],
+            "totais": [int(v) for v in x],
+            # análise principal (a mesma do relatório final e do painel até 898008d)
+            "mk": {"n": mk["n"], "S": r(mk["S"], 0), "tau": r(mk["tau"]), "z": r(mk["Z"]),
+                   "p": rp(mk["p"]), "theil_sen": r(mk["theil_sen"], 2),
+                   "intercepto": r(mk["intercepto"], 2)},
+            "mk_sazonal": {"S": r(saz["S"], 0), "z": r(saz["Z"]), "p": rp(saz["p"]),
+                           "theil_sen": r(saz["theil_sen"], 2)},
+            # complementares
+            "theil_sen_ic": {"inf": r(ic["ic_inf"], 2), "sup": r(ic["ic_sup"], 2), "nivel": 0.95},
+            "mk_sazonal_dependencia": {"z": r(dep["Z"]), "p": rp(dep["p"]),
+                                       "var_S": r(dep["var_S"], 1),
+                                       "var_S_independente": r(dep["var_S_independente"], 1)},
+            "theil_sen_sazonal_ic": {"inf": r(ic_saz["ic_inf"], 2), "sup": r(ic_saz["ic_sup"], 2)},
+            "theil_sen_sazonal_ic_dependencia": {"inf": r(ic_saz_dep["ic_inf"], 2),
+                                                 "sup": r(ic_saz_dep["ic_sup"], 2)},
+            "autocorrelacao_anual": {"lag1": r(ac[1]), "limite_95": r(ac["limite_95"]),
+                                     "pearson_anos_seguidos": r(an.correlacao_anos_seguidos(x))},
+            "autocorrelacao_mensal": {"lag1": r(ac_m[1]), "lag2": r(ac_m[2]), "lag3": r(ac_m[3]),
+                                      "lag12": r(ac_m[12]), "limite_95": r(ac_m["limite_95"]),
+                                      "n": ac_m["n"]},
+            # sazonalidade descritiva
+            "sazonal": {"media": [r(v) for v in perfil[(g, "media")]],
+                        "min": [r(v) for v in perfil[(g, "min_anos")]],
+                        "max": [r(v) for v in perfil[(g, "max_anos")]],
+                        "ano_min": extremos[g]["ano_min"], "ano_max": extremos[g]["ano_max"]},
+            "sazonal_sem_zeros": [r(v) for v in sem_zeros[g]],
+        }
+    return out
+
+
+def gerar(an, raiz):
+    pasta = {s: os.path.join(raiz, "dados", s) for s in ("original", "corrigida")}
+    series = {s: an.carregar_serie(p) for s, p in pasta.items()}
+    if series["corrigida"].empty:
+        raise SystemExit("Faltam os CSVs de dados/corrigida/ (rode extrator/extrator.py).")
+    with open(os.path.join(pasta["corrigida"], "coleta_versao.json"), encoding="utf-8") as f:
+        versao = json.load(f)
+    d = series["corrigida"]
+    anos = sorted(d.index.year.unique().tolist())
+    saida = {
+        "versao_esquema": 2,
+        "versao_dados": versao["versao"],
+        "data_coleta": versao["data_da_coleta"][:10],
+        "ultima_competencia": versao["ultima_competencia"],
+        "meses_extra_planejados": versao["meses_extra_planejados"],
+        "cobertura_janela": {a: c["meses_lidos"] for a, c in versao["cobertura_da_janela"].items()},
+        "fonte": "SIH/SUS (DATASUS), arquivos RD de SP; residentes de Botucatu/SP (MUNIC_RES 350750)",
+        "inicio": d.index[0].strftime("%Y-%m-%d"),
+        "fim": d.index[-1].strftime("%Y-%m-%d"),
+        "anos": anos,
+        "meses": [f"{y}-{m:02d}" for y, m in an.totais_mensais(d).index],
+        "serie_principal": "corrigida",
+        "grupos": {g: NOMES[g] for g in GRUPOS},
+        "cenarios": CENARIOS,
+        "alfa_elevado": ALFA_ELEVADO,
+        "series": {},
+    }
+    for s, ds in series.items():
+        ds = ds.reindex(d.index).fillna(0).astype(int)
+        mensal = an.totais_mensais(ds)
+        est = {c: estatisticas(an, ds[~ds.index.year.isin(cfg["excluir"])])
+               for c, cfg in CENARIOS.items()}
+        familia = {}
+        for g in GRUPOS:
+            familia[f"{g}_anual"] = est["completa"][g]["mk"]["p"]
+            familia[f"{g}_sazonal"] = est["completa"][g]["mk_sazonal"]["p"]
+        holm = {k: rp(v) for k, v in an.holm(familia).items()}
+        elevados, diag = {}, {}
+        for g in GRUPOS:
+            at = an.dias_atipicos(ds[g], ALFA_ELEVADO)
+            sel = at[at["atipico"]]
+            elevados[g] = [[i.strftime("%Y-%m-%d"), int(v), r(l, 2), int(k),
+                            rp(an.p_cauda_poisson(int(v), float(l)))]
+                           for i, v, l, k in zip(sel.index, sel["valor"], sel["lam"], sel["limiar"])]
+            diag[g] = {"observados": len(elevados[g]),
+                       "esperados_ao_acaso": r(an.sinalizacoes_esperadas_ao_acaso(ds[g], ALFA_ELEVADO), 1),
+                       "dias_testados": int((at["lam"] > 0).sum()),
+                       "razao_var_media": r(an.dispersao_mensal(ds[g]), 2)}
+        saida["series"][s] = {
+            "diario": {g: ds[g].tolist() for g in GRUPOS},
+            "mensal": {g: mensal[g].astype(int).tolist() for g in GRUPOS},
+            "estatisticas": est,
+            "holm": holm,
+            "elevados": elevados,
+            "diagnostico_elevados": diag,
+        }
+
+    comp = an.comparar_series(series["original"], d)
+    po = an.perfil_sazonal(series["original"].reindex(d.index).fillna(0))
+    pc = an.perfil_sazonal(d)
+    saida["comparacao"] = {
+        "total": {g: {k: (r(v, 2) if isinstance(v, float) else v) for k, v in comp["total"][g].items()}
+                  for g in GRUPOS},
+        "por_ano": {g: {"original": comp["por_ano"][g]["original"].astype(int).tolist(),
+                        "corrigida": comp["por_ano"][g]["corrigida"].astype(int).tolist()}
+                    for g in GRUPOS},
+        "recuperadas_por_mes_do_ano": {g: comp["por_mes_do_ano"][g].astype(int).tolist() for g in GRUPOS},
+        "sazonal_original": {g: [r(v) for v in po[(g, "media")]] for g in GRUPOS},
+        "sazonal_corrigida": {g: [r(v) for v in pc[(g, "media")]] for g in GRUPOS},
+    }
+    return saida, series
+
+
+def escrever_csv(caminho, cabecalho, linhas):
+    with open(caminho, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(cabecalho)
+        w.writerows(linhas)
+
+
+def exportar(saida, series, an, pasta):
+    """CSVs agregados (separador vírgula, decimal ponto, UTF-8). Metadados em metadados.json."""
+    os.makedirs(pasta, exist_ok=True)
+    serie_nomes = ["corrigida", "original"]
+    d0 = series["corrigida"].index
+    cab = ["respiratorias", "cardiovasculares", "diarreicas"]
+    linhas = []
+    for s in serie_nomes:
+        dg = saida["series"][s]["diario"]
+        for i, dia in enumerate(d0):
+            linhas.append([dia.strftime("%Y-%m-%d"), s] + [dg[g][i] for g in GRUPOS])
+    escrever_csv(os.path.join(pasta, "internacoes_diarias.csv"), ["data", "serie"] + cab, linhas)
+    linhas = []
+    for s in serie_nomes:
+        m = saida["series"][s]["mensal"]
+        for k, mes in enumerate(saida["meses"]):
+            linhas.append([mes, s] + [m[g][k] for g in GRUPOS])
+    escrever_csv(os.path.join(pasta, "internacoes_mensais.csv"), ["mes", "serie"] + cab, linhas)
+    linhas = []
+    for s in serie_nomes:
+        e = saida["series"][s]["estatisticas"]["completa"]
+        for k, a in enumerate(saida["anos"]):
+            linhas.append([a, s] + [e[g]["totais"][k] for g in GRUPOS])
+    escrever_csv(os.path.join(pasta, "internacoes_anuais.csv"), ["ano", "serie"] + cab, linhas)
+    linhas = []
+    for s in serie_nomes:
+        for c in CENARIOS:
+            for g in GRUPOS:
+                z = saida["series"][s]["estatisticas"][c][g]["sazonal"]
+                sz = saida["series"][s]["estatisticas"][c][g]["sazonal_sem_zeros"]
+                for k in range(12):
+                    linhas.append([s, c, g, k + 1, z["media"][k], z["min"][k], z["ano_min"][k],
+                                   z["max"][k], z["ano_max"][k], sz[k]])
+    escrever_csv(os.path.join(pasta, "sazonalidade.csv"),
+                 ["serie", "cenario", "grupo", "mes", "media_internacoes_dia", "min_media_anual",
+                  "ano_min", "max_media_anual", "ano_max", "media_so_dias_com_internacao"], linhas)
+    linhas = []
+    for s in serie_nomes:
+        holm = saida["series"][s]["holm"]
+        for c, cfg in CENARIOS.items():
+            for g in GRUPOS:
+                e = saida["series"][s]["estatisticas"][c][g]
+                periodo = f"{e['anos'][0]}-{e['anos'][-1]}" + (
+                    " sem " + ",".join(map(str, cfg["excluir"])) if cfg["excluir"] and
+                    cfg["excluir"][-1] < e["anos"][-1] else "")
+                h_a = holm[f"{g}_anual"] if c == "completa" else None
+                h_s = holm[f"{g}_sazonal"] if c == "completa" else None
+                linhas += [
+                    [s, c, periodo, g, "Mann-Kendall anual", "principal", e["mk"]["n"], e["mk"]["S"],
+                     e["mk"]["tau"], e["mk"]["z"], e["mk"]["p"], h_a, e["mk"]["theil_sen"],
+                     e["theil_sen_ic"]["inf"], e["theil_sen_ic"]["sup"], "internações/ano"],
+                    [s, c, periodo, g, "Mann-Kendall sazonal (Hirsch et al., 1982)", "principal",
+                     len(e["anos"]) * 12, e["mk_sazonal"]["S"], None, e["mk_sazonal"]["z"],
+                     e["mk_sazonal"]["p"], h_s, e["mk_sazonal"]["theil_sen"],
+                     e["theil_sen_sazonal_ic"]["inf"], e["theil_sen_sazonal_ic"]["sup"],
+                     "internações/mês, por ano"],
+                    [s, c, periodo, g, "Mann-Kendall sazonal com dependência (Hirsch e Slack, 1984)",
+                     "complementar", len(e["anos"]) * 12, e["mk_sazonal"]["S"], None,
+                     e["mk_sazonal_dependencia"]["z"], e["mk_sazonal_dependencia"]["p"], None,
+                     e["mk_sazonal"]["theil_sen"], e["theil_sen_sazonal_ic_dependencia"]["inf"],
+                     e["theil_sen_sazonal_ic_dependencia"]["sup"], "internações/mês, por ano"],
+                ]
+    escrever_csv(os.path.join(pasta, "estatisticas.csv"),
+                 ["serie", "cenario", "periodo", "grupo", "teste", "tipo", "n", "S", "tau", "z", "p",
+                  "p_holm_complementar", "theil_sen", "ic95_inf", "ic95_sup", "unidade_inclinacao"],
+                 linhas)
+    linhas = []
+    co = an.comparar_series(series["original"], series["corrigida"])
+    for g in GRUPOS:
+        for (a, m), row in co["por_mes"][g].iterrows():
+            linhas.append([g, int(a), int(m), int(row["original"]), int(row["corrigida"]),
+                           int(row["corrigida"] - row["original"])])
+    escrever_csv(os.path.join(pasta, "comparacao_extratores.csv"),
+                 ["grupo", "ano", "mes", "original", "corrigida", "diferenca"], linhas)
+    meta = {
+        "versao_dados": saida["versao_dados"], "data_coleta": saida["data_coleta"],
+        "ultima_competencia": saida["ultima_competencia"], "fonte": saida["fonte"],
+        "periodo": [saida["inicio"], saida["fim"]],
+        "unidade": "internações (AIH) de residentes de Botucatu/SP, pela data de internação",
+        "grupos": saida["grupos"],
+        "formato": "CSV, separador vírgula, decimal ponto, UTF-8",
+        "series": {"corrigida": "extrator novo (análise principal)",
+                   "original": "extrator do relatório final (só para comparação)"},
+        "cenarios": CENARIOS,
+        "arquivos": {
+            "internacoes_diarias.csv": "contagem por dia, com zeros, por série",
+            "internacoes_mensais.csv": "total por mês, por série",
+            "internacoes_anuais.csv": "total por ano, por série",
+            "sazonalidade.csv": "média de internações por dia em cada mês do ano (com zeros), "
+                                "mínimo e máximo das médias anuais e seus anos; e a média só dos "
+                                "dias com internação, como no relatório final",
+            "estatisticas.csv": "Mann-Kendall, Theil-Sen e intervalos; tipo = principal ou "
+                                "complementar; p_holm_complementar só na série completa",
+            "comparacao_extratores.csv": "total por mês nas duas séries e a diferença",
+        },
+    }
+    with open(os.path.join(pasta, "metadados.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=1)
 
 
 def main():
     ap = argparse.ArgumentParser()
     aqui = os.path.dirname(os.path.abspath(__file__))
     raiz = os.path.dirname(aqui)
-    corrigida = os.path.join(raiz, "dados", "corrigida")
-    tem_corrigida = any(f.startswith("botucatu_") and f.endswith(".csv") for f in os.listdir(corrigida)) \
-        if os.path.isdir(corrigida) else False
-    ap.add_argument("--csv", default=corrigida if tem_corrigida else os.path.join(raiz, "dados", "original"),
-                    help="pasta com botucatu_ANO.csv")
+    ap.add_argument("--raiz", default=raiz)
     ap.add_argument("--saida", default=os.path.join(raiz, "docs", "dados.json"))
-    ap.add_argument("--serie", default="corrigida" if tem_corrigida else "original",
-                    choices=["original", "corrigida"])
-    ap.add_argument("--analise", default=aqui)
+    ap.add_argument("--exportacoes", default=os.path.join(raiz, "docs", "exportacoes"))
     a = ap.parse_args()
-    sys.path.insert(0, a.analise)
+    sys.path.insert(0, aqui)
     import analise as an
 
-    d = an.carregar_serie(a.csv)
-    if d.empty:
-        raise SystemExit(f"Nenhum botucatu_ANO.csv em {a.csv}")
-    grupos = ["resp", "cardio", "diarreicas"]
-    anos = sorted(d.index.year.unique().tolist())
-    mensal = an.totais_mensais(d)
-    r = lambda x, n=3: None if x is None or (isinstance(x, float) and math.isnan(x)) else round(float(x), n)
-
-    def estat(sub):
-        anual = an.totais_anuais(sub)
-        mens = an.totais_mensais(sub)
-        perfil = an.perfil_sazonal(sub)
-        out = {}
-        for g in grupos:
-            mk = an.mann_kendall(anual[g].values, anual.index.values)
-            saz = an.mann_kendall_sazonal(mens[g])
-            out[g] = {
-                "anos": anual.index.tolist(),
-                "mk": {"n": mk["n"], "tau": r(mk["tau"]), "p": r(mk["p"], 6), "z": r(mk["Z"]),
-                       "theil_sen": r(mk["theil_sen"], 2), "intercepto": r(mk["intercepto"], 2)},
-                "mk_sazonal": {"p": r(saz["p"], 6), "z": r(saz["Z"]), "theil_sen": r(saz["theil_sen"], 2)},
-                "sazonal": {"media": [r(v) for v in perfil[(g, "media")]],
-                            "min": [r(v) for v in perfil[(g, "min_anos")]],
-                            "max": [r(v) for v in perfil[(g, "max_anos")]]},
-                "sazonal_sem_zeros": [r(v) for v in an.perfil_sem_zeros(sub)[g]],
-            }
-        return out
-
-    sem_covid = d[~d.index.year.isin(an.ANOS_COVID)]
-    atipicos = {}
-    for g in grupos:
-        at = an.dias_atipicos(d[g], 0.01)
-        at = at[at["atipico"]]
-        atipicos[g] = [[i.strftime("%Y-%m-%d"), int(v), r(l, 2), int(k)]
-                       for i, v, l, k in zip(at.index, at["valor"], at["lam"], at["limiar"])]
-
-    saida = {
-        "gerado_em": datetime.now().strftime("%Y-%m-%d"),
-        "serie": a.serie,
-        "fonte": "SIH/SUS (DATASUS), arquivos RD de SP; residentes de Botucatu/SP (MUNIC_RES 350750)",
-        "inicio": d.index[0].strftime("%Y-%m-%d"),
-        "fim": d.index[-1].strftime("%Y-%m-%d"),
-        "anos": anos,
-        "diario": {g: d[g].astype(int).tolist() for g in grupos},
-        "mensal": {"meses": [f"{y}-{m:02d}" for y, m in mensal.index],
-                   **{g: mensal[g].astype(int).tolist() for g in grupos}},
-        "estatisticas": {"todos": estat(d), "sem_covid": estat(sem_covid)},
-        "atipicos": atipicos,
-        "alfa_atipico": 0.01,
-    }
+    saida, series = gerar(an, a.raiz)
     with open(a.saida, "w", encoding="utf-8") as f:
         json.dump(saida, f, ensure_ascii=False, separators=(",", ":"))
+    exportar(saida, series, an, a.exportacoes)
+    d = series["corrigida"]
     print(f"{a.saida}: {os.path.getsize(a.saida) / 1024:.0f} KB, {len(d)} dias, "
-          f"{int(d.sum().sum())} internações")
+          f"{int(d.sum().sum())} internações (série corrigida); exportações em {a.exportacoes}")
 
 
 if __name__ == "__main__":
