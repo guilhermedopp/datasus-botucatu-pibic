@@ -1,0 +1,243 @@
+{
+ "commit": "898008dba7517e0b7b59d7cb06165fc6e1d90c5e",
+ "arquivos": {
+  "dados/original/botucatu_2015.csv": "1e091d4ffc53c3e96ff143ea458909f0f46b83c71a6c8ac72f9d6eb799767dfe",
+  "dados/original/botucatu_2016.csv": "49d4a248fb0a86b4a7c05a06b324aa36cde9228bdc376194d159ddf7ee6dd3a0",
+  "dados/original/botucatu_2017.csv": "68a0b7dc94fa4bf85dde5b214f7cc1baf6b719ad613111eb274925f9fe2f3ef9",
+  "dados/original/botucatu_2018.csv": "b7d72d0cad4bdfe56a6d33415af11ce283569bc7f57fe21329288da4aead5a8e",
+  "dados/original/botucatu_2019.csv": "ad56d69c81efa3fc88eff1cf83af28d6972e304fc6cb3f13a35395d109996d10",
+  "dados/original/botucatu_2020.csv": "cce2bc4814103993a4807e41b6cd6d98b3f0a79026d937c8dd79e1a14071d9fa",
+  "dados/original/botucatu_2021.csv": "dd25c749c1695b003fb287275bc74436905b3971dc081925b8347ed8b647194e",
+  "dados/original/botucatu_2022.csv": "99b03fbefaa7bad5f73e05bf27d0fdb9c3e3a4e460e298ce2ad0e5d7c784dd58",
+  "dados/original/botucatu_2023.csv": "2d64e9f29bda65944fc44c80fbb6b41bc5095e87315fa4aa58d803ab8dbabc34",
+  "dados/original/botucatu_2024.csv": "bfebece32fd2f1c79c6316e590cfde316f306bede0c25c6629dbdd6328c46022",
+  "dados/original/botucatu_2025.csv": "8c5f34ba675111499cf6bf9d33f411cabb77e804512a7c0b0b790635d4afb442",
+  "dados/corrigida/botucatu_2015.csv": "4f51f09dc56d53f381c8edc345f863e08d5aeb0b5c3d3c08f7d75f47792544e4",
+  "dados/corrigida/botucatu_2016.csv": "32d05c424191cbf23cafe5e799c4c221670970ed3e4be5be2622d8b74c2d4927",
+  "dados/corrigida/botucatu_2017.csv": "b377075cdb170ff9483fe83b222e628dcbf147ab92d93cb7caf5303302b10a8b",
+  "dados/corrigida/botucatu_2018.csv": "b360fd28b0a30f177227f9b3f0bb2ce643882651a7cb1990641a865d07f22dd1",
+  "dados/corrigida/botucatu_2019.csv": "1ba578320d10b94504880cc5642d0caa110a20139d8d35b1e33df45a5a5587c2",
+  "dados/corrigida/botucatu_2020.csv": "ffcb60f4f8a22a9b5569dbc31f5c74a488b9a53e844ea9a18230af0addf3a9ea",
+  "dados/corrigida/botucatu_2021.csv": "ae9f7bddea791b9fffc5af43dde14b5112a9aee4854a8f2ba68414a05ed3b336",
+  "dados/corrigida/botucatu_2022.csv": "2bedb9391c75a2bf8b18e4ddd628c6ad2e54eff05f1218a8338d7dd93d7b8bd2",
+  "dados/corrigida/botucatu_2023.csv": "7129ca10ed7ad94f685b76e2d0a15024e3fb4898f1414951144cb2d9b0dbe109",
+  "dados/corrigida/botucatu_2024.csv": "2a74cfdb8ad3f17073128d2e18837b6eacc1c6c2a58ff00cb066edd83376476f",
+  "dados/corrigida/botucatu_2025.csv": "beaa9ec0245da30b291fa0c7044d889d3c9012136548974654489d323ac367b4",
+  "dados/corrigida/internacoes_coleta.json": "012b0129fbef454572b84868fa9b659dc60a5282ad6a9acac7cbc9d0f29b2788",
+  "dados/corrigida/internacoes_diario.csv": "e348b5c938d397ca279f5552bcd7b8e5aadd227d182f5190a3c503f864eda3d3",
+  "dados/corrigida/internacoes_resumo_anual.csv": "342ea62c9db12cb958296861cdada8ab23762f34d387b6519fe0007dce9cb919",
+  "docs/dados.json": "41718b48ef179dd8c8d295937052e348437fa527072b660ac56515913c05a0ae"
+ },
+ "series": {
+  "original": {
+   "dias": 4018,
+   "inicio": "2015-01-01",
+   "fim": "2025-12-31",
+   "totais": {
+    "resp": 13861,
+    "cardio": 12958,
+    "diarreicas": 363
+   },
+   "anuais": {
+    "resp": {
+     "2015": 992,
+     "2016": 1146,
+     "2017": 1182,
+     "2018": 1202,
+     "2019": 1197,
+     "2020": 728,
+     "2021": 911,
+     "2022": 1640,
+     "2023": 1724,
+     "2024": 1579,
+     "2025": 1560
+    },
+    "cardio": {
+     "2015": 1188,
+     "2016": 1158,
+     "2017": 1120,
+     "2018": 1106,
+     "2019": 1228,
+     "2020": 1128,
+     "2021": 1070,
+     "2022": 1098,
+     "2023": 1163,
+     "2024": 1284,
+     "2025": 1415
+    },
+    "diarreicas": {
+     "2015": 49,
+     "2016": 35,
+     "2017": 41,
+     "2018": 16,
+     "2019": 29,
+     "2020": 17,
+     "2021": 19,
+     "2022": 21,
+     "2023": 35,
+     "2024": 63,
+     "2025": 38
+    }
+   },
+   "mann_kendall_anual": {
+    "resp": {
+     "n": 11.0,
+     "S": 23.0,
+     "tau": 0.418182,
+     "Z": 1.712698,
+     "p": 0.086768,
+     "theil_sen": 56.8,
+     "intercepto": -113539.0
+    },
+    "cardio": {
+     "n": 11.0,
+     "S": 9.0,
+     "tau": 0.163636,
+     "Z": 0.622799,
+     "p": 0.533417,
+     "theil_sen": 10.666667,
+     "intercepto": -20388.666667
+    },
+    "diarreicas": {
+     "n": 11.0,
+     "S": 4.0,
+     "tau": 0.072727,
+     "Z": 0.234261,
+     "p": 0.814783,
+     "theil_sen": 0.5,
+     "intercepto": -975.0
+    }
+   },
+   "mann_kendall_sazonal": {
+    "resp": {
+     "S": 275.0,
+     "Z": 6.169648,
+     "p": 0.0,
+     "theil_sen": 4.5
+    },
+    "cardio": {
+     "S": 107.0,
+     "Z": 2.391654,
+     "p": 0.016773,
+     "theil_sen": 1.0
+    },
+    "diarreicas": {
+     "S": -18.0,
+     "Z": -0.393896,
+     "p": 0.693658,
+     "theil_sen": 0.0
+    }
+   },
+   "dias_contagem_elevada": {
+    "resp": 34,
+    "cardio": 34,
+    "diarreicas": 5
+   }
+  },
+  "corrigida": {
+   "dias": 4018,
+   "inicio": "2015-01-01",
+   "fim": "2025-12-31",
+   "totais": {
+    "resp": 14291,
+    "cardio": 14254,
+    "diarreicas": 377
+   },
+   "anuais": {
+    "resp": {
+     "2015": 1002,
+     "2016": 1171,
+     "2017": 1209,
+     "2018": 1265,
+     "2019": 1235,
+     "2020": 754,
+     "2021": 963,
+     "2022": 1701,
+     "2023": 1763,
+     "2024": 1628,
+     "2025": 1600
+    },
+    "cardio": {
+     "2015": 1251,
+     "2016": 1258,
+     "2017": 1250,
+     "2018": 1274,
+     "2019": 1373,
+     "2020": 1243,
+     "2021": 1216,
+     "2022": 1215,
+     "2023": 1287,
+     "2024": 1423,
+     "2025": 1464
+    },
+    "diarreicas": {
+     "2015": 50,
+     "2016": 35,
+     "2017": 43,
+     "2018": 20,
+     "2019": 31,
+     "2020": 19,
+     "2021": 20,
+     "2022": 22,
+     "2023": 36,
+     "2024": 63,
+     "2025": 38
+    }
+   },
+   "mann_kendall_anual": {
+    "resp": {
+     "n": 11.0,
+     "S": 23.0,
+     "tau": 0.418182,
+     "Z": 1.712698,
+     "p": 0.086768,
+     "theil_sen": 59.857143,
+     "intercepto": -119676.428571
+    },
+    "cardio": {
+     "n": 11.0,
+     "S": 13.0,
+     "tau": 0.236364,
+     "Z": 0.934199,
+     "p": 0.350201,
+     "theil_sen": 8.0,
+     "intercepto": -14902.0
+    },
+    "diarreicas": {
+     "n": 11.0,
+     "S": 2.0,
+     "tau": 0.036364,
+     "Z": 0.078087,
+     "p": 0.937759,
+     "theil_sen": 0.142857,
+     "intercepto": -253.571429
+    }
+   },
+   "mann_kendall_sazonal": {
+    "resp": {
+     "S": 291.0,
+     "Z": 6.52992,
+     "p": 0.0,
+     "theil_sen": 4.6125
+    },
+    "cardio": {
+     "S": 123.0,
+     "Z": 2.751724,
+     "p": 0.005928,
+     "theil_sen": 1.0
+    },
+    "diarreicas": {
+     "S": -21.0,
+     "Z": -0.462456,
+     "p": 0.643754,
+     "theil_sen": 0.0
+    }
+   },
+   "dias_contagem_elevada": {
+    "resp": 29,
+    "cardio": 38,
+    "diarreicas": 5
+   }
+  }
+ }
+}
