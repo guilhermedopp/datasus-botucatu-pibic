@@ -10,7 +10,8 @@ Registro da versão de referência (22/12/2026).
 | Python (análise e geração do painel) | 3.13 |
 | pandas | 3.0.5 |
 | numpy | 2.5.3 |
-| Apache ECharts (página) | 5.5.1 |
+| Apache ECharts (página, hospedado em `docs/assets/vendor/`) | 5.5.1 |
+| Fontes da página | Inter 5.3.2 e Spectral 5.3.1 (`@fontsource`) |
 | Conferência independente | scipy 1.18.1, pymannkendall 1.4.3 (não usados pelo pipeline) |
 | Teste da página | Node 22, jsdom 24, echarts 5.5.1 |
 

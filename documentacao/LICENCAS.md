@@ -2,8 +2,9 @@
 
 - **Código** (`extrator/`, `painel/`, `testes/`, `validacao/`, `ferramentas/`, `docs/index.html` e
   `docs/assets/`): licença MIT (`LICENSE`).
-- **Bibliotecas da página:** Apache ECharts, licença Apache 2.0, carregada do cdnjs. Fontes Inter e
-  Spectral, SIL Open Font License, carregadas do Google Fonts.
+- **Bibliotecas da página**, hospedadas em `docs/assets/vendor/` sem modificação (detalhes em
+  `docs/assets/vendor/LEIA-ME.md`): Apache ECharts 5.5.1, licença Apache 2.0 (com `LICENSE` e `NOTICE`);
+  fontes Inter e Spectral (subconjunto latino, pacotes `@fontsource`), SIL Open Font License 1.1.
 - **Dados de origem:** microdados públicos do SIH/SUS, disponibilizados pelo DATASUS/Ministério da Saúde.
 - **Dados derivados** (`dados/`, `docs/dados.json`, `docs/exportacoes/`): hoje cobertos pela MIT do
   repositório, que é uma licença de software. Para o depósito com DOI, é comum usar CC BY 4.0 nos dados;
