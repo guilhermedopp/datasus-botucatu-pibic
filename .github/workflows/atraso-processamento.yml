@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Instalar dependências do extrator
-        run: pip install pyreaddbc dbfread pyarrow "pandas>=2.0"
+        run: pip install pyreaddbc==2.0.4 dbfread==2.0.7 pyarrow==27.0.0 pandas==3.0.5 numpy==2.5.3
       - name: Testar o acesso ao DATASUS
         run: curl -sS --fail --connect-timeout 30 --retry 5 --retry-all-errors -I "ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/RDSP1501.dbc"
       - name: Baixar os arquivos RD (4 por vez)

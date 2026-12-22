@@ -1,5 +1,11 @@
 # Registro de alterações
 
+## 2026-12-22 · Versões fixas
+
+- `requirements.txt` fixa as versões das bibliotecas, inclusive as do extrator, registradas na segunda coleta.
+  Instaladas num ambiente limpo, os testes passam e as saídas publicadas não mudam.
+- `documentacao/AMBIENTE.md` e a automação do atraso de processamento usam as mesmas versões.
+
 ## 2026-12-22 · TabNet, taxas por 100 mil e Holm complementar
 
 - Conferência com o TabNet (`validacao/comparacao_tabnet.md`): 28.922 contra 28.949 (−27; 0,1%).

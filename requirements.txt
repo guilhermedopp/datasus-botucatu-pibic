@@ -1,9 +1,15 @@
+# Versões fixas, testadas juntas com Python 3.13 (documentacao/AMBIENTE.md).
 # extrator (DATASUS)
-pyreaddbc
-dbfread
-pyarrow
-# contas e painéis
-pandas>=2.0
-numpy>=1.24
-streamlit>=1.46
-plotly>=5.20
+pyreaddbc==2.0.4
+dbfread==2.0.7
+pyarrow==27.0.0
+# contas e painel publicado
+pandas==3.0.5
+numpy==2.5.3
+# testes e conferência independente
+pytest==9.2.0
+scipy==1.18.1
+pymannkendall==1.4.3
+# painel antigo em Streamlit (opcional, painel/dashboard.py)
+streamlit==1.59.1
+plotly==7.2.0
