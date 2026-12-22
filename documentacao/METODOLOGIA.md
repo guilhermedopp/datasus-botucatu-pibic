@@ -57,8 +57,14 @@ Decisão registrada em 22/12/2026 (`documentacao/DECISOES_PENDENTES.md`), numa r
 **depois de observar os dados**. Até a versão `31ef47a` a análise principal era a do relatório final
 (Mann-Kendall sazonal supondo meses independentes, sem ajuste para testes múltiplos).
 
-- **Perfil sazonal descritivo:** média de internações por dia em cada mês do ano, com zeros; faixa entre
-  a menor e a maior média mensal dos anos. Não há teste de presença de sazonalidade.
+- **Perfil sazonal descritivo, por estação do ano** (pedido da orientação em 22/12/2026): média de
+  internações por dia em cada estação, com zeros; faixa entre a menor e a maior média anual da estação.
+  Estações do hemisfério Sul com as datas aproximadas usadas no painel do relatório final: verão de 21/12 a
+  19/03, outono de 20/03 a 20/06, inverno de 21/06 a 21/09 e primavera de 22/09 a 20/12. Cada ano civil
+  reúne as duas partes do seu verão (01/01–19/03 e 21/12–31/12), como no calendário do relatório; assim
+  nenhum verão fica incompleto nas pontas da série, mas o "verão de 2023" mistura o fim do verão 2022/23 e o
+  começo do 2023/24. Não há teste de presença de sazonalidade. O Mann-Kendall sazonal continua usando os
+  12 meses como "estações" do teste.
 - **Mann-Kendall anual** sobre os totais anuais, com correção de empates e correção de continuidade;
   tau = S / [n(n−1)/2]; p bicaudal pela aproximação normal.
 - **Inclinação de Theil-Sen** (mediana das inclinações entre pares) e intercepto de Conover, com
@@ -96,7 +102,8 @@ Implementadas em `painel/analise.py` e conferidas contra `scipy.stats.theilslope
   análise de sensibilidade**, sem entrar no resultado.
 - **Diagnóstico dos dias com contagem elevada:** número de dias que o modelo sinalizaria só pelo acaso
   (soma de P(X ≥ limiar) em todos os dias) e razão variância/média dentro de cada mês.
-- **Sensibilidade:** sem 2020–2021, sem 2025, e série original × corrigida.
+- **Sensibilidade:** sem 2020–2021 e sem 2025. A série do extrator original só aparece na comparação entre
+  extratores (seção 3); o painel e as exportações usam só a série corrigida.
 
 ## 6. Recortes
 

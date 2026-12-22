@@ -4,8 +4,9 @@ Todas as contas ficam no Python (analise.py), para os números baterem com o art
 só desenha e soma. Rode da raiz do repositório:
     python painel/gerar_dados_html.py
 
-Lê as duas séries (dados/original e dados/corrigida). A principal é a corrigida; a original
-fica no JSON para comparação. A saída é determinística: rodar duas vezes com os mesmos dados
+Lê as duas séries (dados/original e dados/corrigida). O painel e as exportações mostram só a
+corrigida; a original entra apenas na comparação entre os extratores (`comparacao` e
+comparacao_extratores.csv). A saída é determinística: rodar duas vezes com os mesmos dados
 gera arquivos idênticos (não há data de geração; a versão vem de dados/corrigida/coleta_versao.json).
 
 Análise principal (desde a versão 3 do esquema, decisão da orientação registrada em
@@ -14,10 +15,11 @@ sazonal com dependência entre meses (Hirsch e Slack, 1984) com Theil-Sen sazona
 (3 anuais e 3 sazonais com dependência) da série completa. O Mann-Kendall sazonal supondo meses
 independentes (Hirsch et al., 1982), usado no relatório final, continua no JSON e é mostrado ao lado.
 
-Esquema do JSON (versão 3):
+Esquema do JSON (versão 4: só a série corrigida; sazonalidade por estações do ano):
   versao_esquema, versao_dados, data_coleta, ultima_competencia, cobertura_janela, fonte,
   inicio, fim, anos, meses, serie_principal, grupos, cenarios,
-  series.<original|corrigida>.diario.<grupo>        contagem por dia (com zeros), desde `inicio`
+  estacoes                                           nomes e datas das 4 estações
+  series.corrigida.diario.<grupo>                    contagem por dia (com zeros), desde `inicio`
   series.<serie>.mensal.<grupo>                      total por mês (meses em `meses`)
   series.<serie>.estatisticas.<cenario>.<grupo>      análises principais e complementares
   series.<serie>.elevados.<grupo>                    dias com contagem elevada (Poisson)
@@ -63,9 +65,7 @@ def rp(p):
 def estatisticas(an, sub):
     anual = an.totais_anuais(sub)
     mens = an.totais_mensais(sub)
-    perfil = an.perfil_sazonal(sub)
-    extremos = an.anos_dos_extremos(sub)
-    sem_zeros = an.perfil_sem_zeros(sub)
+    estacoes = an.perfil_estacoes(sub)
     out = {}
     for g in GRUPOS:
         x = anual[g].values
@@ -99,12 +99,10 @@ def estatisticas(an, sub):
             "autocorrelacao_mensal": {"lag1": r(ac_m[1]), "lag2": r(ac_m[2]), "lag3": r(ac_m[3]),
                                       "lag12": r(ac_m[12]), "limite_95": r(ac_m["limite_95"]),
                                       "n": ac_m["n"]},
-            # sazonalidade descritiva
-            "sazonal": {"media": [r(v) for v in perfil[(g, "media")]],
-                        "min": [r(v) for v in perfil[(g, "min_anos")]],
-                        "max": [r(v) for v in perfil[(g, "max_anos")]],
-                        "ano_min": extremos[g]["ano_min"], "ano_max": extremos[g]["ano_max"]},
-            "sazonal_sem_zeros": [r(v) for v in sem_zeros[g]],
+            # sazonalidade descritiva por estação do ano (com zeros; e só dias com internação)
+            "estacoes": {k: ([r(v) for v in estacoes[g][k]] if k in ("media", "min", "max", "sem_zeros")
+                             else estacoes[g][k]) for k in ("media", "min", "max", "ano_min", "ano_max",
+                                                             "sem_zeros")},
         }
     return out
 
@@ -119,7 +117,11 @@ def gerar(an, raiz):
     d = series["corrigida"]
     anos = sorted(d.index.year.unique().tolist())
     saida = {
-        "versao_esquema": 3,
+        "versao_esquema": 4,
+        "estacoes": {"nomes": an.ESTACOES,
+                     "inicio": ["21/12", "20/03", "21/06", "22/09"],
+                     "fim": ["19/03", "20/06", "21/09", "20/12"],
+                     "regra": "ano civil: o verão de um ano reúne 01/01 a 19/03 e 21/12 a 31/12"},
         "analise_principal": {"anual": "mk", "sazonal": "mk_sazonal_dependencia",
                               "relatorio_final_sazonal": "mk_sazonal",
                               "holm": "6 testes da série completa: 3 anuais e 3 sazonais com dependência"},
@@ -142,6 +144,8 @@ def gerar(an, raiz):
         "series": {},
     }
     for s, ds in series.items():
+        if s != "corrigida":
+            continue  # a série original só entra na comparação entre extratores
         ds = ds.reindex(d.index).fillna(0).astype(int)
         mensal = an.totais_mensais(ds)
         est = {c: estatisticas(an, ds[~ds.index.year.isin(cfg["excluir"])])
@@ -201,38 +205,37 @@ def escrever_csv(caminho, cabecalho, linhas):
 def exportar(saida, series, an, pasta):
     """CSVs agregados (separador vírgula, decimal ponto, UTF-8). Metadados em metadados.json."""
     os.makedirs(pasta, exist_ok=True)
-    serie_nomes = ["corrigida", "original"]
+    serie_nomes = ["corrigida"]
     d0 = series["corrigida"].index
     cab = ["respiratorias", "cardiovasculares", "diarreicas"]
     linhas = []
     for s in serie_nomes:
         dg = saida["series"][s]["diario"]
         for i, dia in enumerate(d0):
-            linhas.append([dia.strftime("%Y-%m-%d"), s] + [dg[g][i] for g in GRUPOS])
-    escrever_csv(os.path.join(pasta, "internacoes_diarias.csv"), ["data", "serie"] + cab, linhas)
+            linhas.append([dia.strftime("%Y-%m-%d")] + [dg[g][i] for g in GRUPOS])
+    escrever_csv(os.path.join(pasta, "internacoes_diarias.csv"), ["data"] + cab, linhas)
     linhas = []
     for s in serie_nomes:
         m = saida["series"][s]["mensal"]
         for k, mes in enumerate(saida["meses"]):
-            linhas.append([mes, s] + [m[g][k] for g in GRUPOS])
-    escrever_csv(os.path.join(pasta, "internacoes_mensais.csv"), ["mes", "serie"] + cab, linhas)
+            linhas.append([mes] + [m[g][k] for g in GRUPOS])
+    escrever_csv(os.path.join(pasta, "internacoes_mensais.csv"), ["mes"] + cab, linhas)
     linhas = []
     for s in serie_nomes:
         e = saida["series"][s]["estatisticas"]["completa"]
         for k, a in enumerate(saida["anos"]):
-            linhas.append([a, s] + [e[g]["totais"][k] for g in GRUPOS])
-    escrever_csv(os.path.join(pasta, "internacoes_anuais.csv"), ["ano", "serie"] + cab, linhas)
+            linhas.append([a] + [e[g]["totais"][k] for g in GRUPOS])
+    escrever_csv(os.path.join(pasta, "internacoes_anuais.csv"), ["ano"] + cab, linhas)
     linhas = []
     for s in serie_nomes:
         for c in CENARIOS:
             for g in GRUPOS:
-                z = saida["series"][s]["estatisticas"][c][g]["sazonal"]
-                sz = saida["series"][s]["estatisticas"][c][g]["sazonal_sem_zeros"]
-                for k in range(12):
-                    linhas.append([s, c, g, k + 1, z["media"][k], z["min"][k], z["ano_min"][k],
-                                   z["max"][k], z["ano_max"][k], sz[k]])
+                z = saida["series"][s]["estatisticas"][c][g]["estacoes"]
+                for k, nome in enumerate(an.ESTACOES):
+                    linhas.append([c, g, nome, z["media"][k], z["min"][k], z["ano_min"][k],
+                                   z["max"][k], z["ano_max"][k], z["sem_zeros"][k]])
     escrever_csv(os.path.join(pasta, "sazonalidade.csv"),
-                 ["serie", "cenario", "grupo", "mes", "media_internacoes_dia", "min_media_anual",
+                 ["cenario", "grupo", "estacao", "media_internacoes_dia", "min_media_anual",
                   "ano_min", "max_media_anual", "ano_max", "media_so_dias_com_internacao"], linhas)
     linhas = []
     for s in serie_nomes:
@@ -246,22 +249,22 @@ def exportar(saida, series, an, pasta):
                 h_a = holm[f"{g}_anual"] if c == "completa" else None
                 h_s = holm[f"{g}_sazonal"] if c == "completa" else None
                 linhas += [
-                    [s, c, periodo, g, "Mann-Kendall anual", "principal", e["mk"]["n"], e["mk"]["S"],
+                    [c, periodo, g, "Mann-Kendall anual", "principal", e["mk"]["n"], e["mk"]["S"],
                      e["mk"]["tau"], e["mk"]["z"], e["mk"]["p"], h_a, e["mk"]["theil_sen"],
                      e["theil_sen_ic"]["inf"], e["theil_sen_ic"]["sup"], "internações/ano"],
-                    [s, c, periodo, g, "Mann-Kendall sazonal com dependência (Hirsch e Slack, 1984)",
+                    [c, periodo, g, "Mann-Kendall sazonal com dependência (Hirsch e Slack, 1984)",
                      "principal", len(e["anos"]) * 12, e["mk_sazonal"]["S"], None,
                      e["mk_sazonal_dependencia"]["z"], e["mk_sazonal_dependencia"]["p"], h_s,
                      e["mk_sazonal"]["theil_sen"], e["theil_sen_sazonal_ic_dependencia"]["inf"],
                      e["theil_sen_sazonal_ic_dependencia"]["sup"], "internações/mês, por ano"],
-                    [s, c, periodo, g, "Mann-Kendall sazonal supondo meses independentes (Hirsch et al., 1982)",
+                    [c, periodo, g, "Mann-Kendall sazonal supondo meses independentes (Hirsch et al., 1982)",
                      "relatório final", len(e["anos"]) * 12, e["mk_sazonal"]["S"], None,
                      e["mk_sazonal"]["z"], e["mk_sazonal"]["p"], None, e["mk_sazonal"]["theil_sen"],
                      e["theil_sen_sazonal_ic"]["inf"], e["theil_sen_sazonal_ic"]["sup"],
                      "internações/mês, por ano"],
                 ]
     escrever_csv(os.path.join(pasta, "estatisticas.csv"),
-                 ["serie", "cenario", "periodo", "grupo", "teste", "tipo", "n", "S", "tau", "z", "p",
+                 ["cenario", "periodo", "grupo", "teste", "tipo", "n", "S", "tau", "z", "p",
                   "p_holm", "theil_sen", "ic95_inf", "ic95_sup", "unidade_inclinacao"],
                  linhas)
     linhas = []
@@ -279,21 +282,23 @@ def exportar(saida, series, an, pasta):
         "unidade": "internações (AIH) de residentes de Botucatu/SP, pela data de internação",
         "grupos": saida["grupos"],
         "formato": "CSV, separador vírgula, decimal ponto, UTF-8",
-        "series": {"corrigida": "extrator novo (análise principal)",
-                   "original": "extrator do relatório final (só para comparação)"},
+        "serie": "dados do extrator corrigido (lê 12 meses de arquivos depois de cada ano); a versão "
+                 "do relatório final só aparece em comparacao_extratores.csv",
+        "estacoes": saida["estacoes"],
         "cenarios": CENARIOS,
         "arquivos": {
-            "internacoes_diarias.csv": "contagem por dia, com zeros, por série",
-            "internacoes_mensais.csv": "total por mês, por série",
-            "internacoes_anuais.csv": "total por ano, por série",
-            "sazonalidade.csv": "média de internações por dia em cada mês do ano (com zeros), "
+            "internacoes_diarias.csv": "contagem por dia, com zeros",
+            "internacoes_mensais.csv": "total por mês",
+            "internacoes_anuais.csv": "total por ano",
+            "sazonalidade.csv": "média de internações por dia em cada estação do ano (com zeros), "
                                 "mínimo e máximo das médias anuais e seus anos; e a média só dos "
                                 "dias com internação, como no relatório final",
             "estatisticas.csv": "Mann-Kendall, Theil-Sen e intervalos; tipo = principal (anual e "
                                 "sazonal com dependência) ou relatório final (sazonal supondo "
                                 "meses independentes); p_holm só na série completa, nos 6 testes "
                                 "principais",
-            "comparacao_extratores.csv": "total por mês nas duas séries e a diferença",
+            "comparacao_extratores.csv": "total por mês no extrator original (relatório final) e no "
+                                         "corrigido, e a diferença",
         },
     }
     with open(os.path.join(pasta, "metadados.json"), "w", encoding="utf-8") as f:

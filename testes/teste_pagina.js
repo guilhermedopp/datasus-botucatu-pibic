@@ -66,7 +66,7 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
 
   // calculos.js contra o Python
   ok(datas.length === 4018 && datas[0] === '2015-01-01' && datas[4017] === '2025-12-31' && datas.includes('2024-02-29') && !datas.includes('2023-02-29'), 'calculos.datas cobre 2015–2025 com bissextos');
-  const anuais = lerCSV('internacoes_anuais.csv').filter(x => x.serie === 'corrigida');
+  const anuais = lerCSV('internacoes_anuais.csv');
   const t = Calc.totaisAnuais(J.series.corrigida.diario.resp, datas);
   ok(anuais.every(x => t[+x.ano] === +x.respiratorias), 'calculos.totaisAnuais = internacoes_anuais.csv');
   ok(Calc.total(J.series.corrigida.diario.cardio, datas, 2016, 2024, [2020, 2021]) === anuais.filter(x => x.ano >= 2016 && x.ano <= 2024 && x.ano != 2020 && x.ano != 2021).reduce((s, x) => s + +x.cardiovasculares, 0), 'calculos.total com exclusão de anos');
@@ -74,15 +74,17 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
 
   const d = await abrir();
   const w = d.window, doc = w.document;
-  // perfil sazonal da página = sazonalidade.csv do Python
+  // estações: a mesma regra do Python (datas do relatório final, ano civil)
+  ok([['2015-03-19', 0], ['2015-03-20', 1], ['2015-06-20', 1], ['2015-06-21', 2], ['2015-09-21', 2], ['2015-09-22', 3], ['2015-12-20', 3], ['2015-12-21', 0], ['2016-01-01', 0]].every(([d, e]) => Calc.estacao(d) === e), 'calculos.estacao segue as datas do relatório');
+  // perfil por estação da página = sazonalidade.csv do Python
   const saz = lerCSV('sazonalidade.csv');
   for (const [cen, anos] of [['completa', J.anos], ['sem_2020_2021', J.anos.filter(a => a !== 2020 && a !== 2021)]]) {
     for (const g of ['resp', 'cardio', 'diarreicas']) {
       const p = w.Painel.perfilPeriodo(g, anos), z = w.Painel.perfilPeriodo(g, anos, true);
-      const ref = saz.filter(x => x.serie === 'corrigida' && x.cenario === cen && x.grupo === g);
-      ok(ref.every((x, k) => Math.abs(p.media[k] - x.media_internacoes_dia) < 6e-4 && Math.abs(p.min[k] - x.min_media_anual) < 6e-4 &&
+      const ref = saz.filter(x => x.cenario === cen && x.grupo === g);
+      ok(ref.length === 4 && ref.every((x, k) => Math.abs(p.media[k] - x.media_internacoes_dia) < 6e-4 && Math.abs(p.min[k] - x.min_media_anual) < 6e-4 &&
         Math.abs(p.max[k] - x.max_media_anual) < 6e-4 && p.amin[k] === +x.ano_min && p.amax[k] === +x.ano_max &&
-        Math.abs(z[k] - x.media_so_dias_com_internacao) < 6e-4), `perfil sazonal da página = Python (${cen}, ${g})`);
+        Math.abs(z[k] - x.media_so_dias_com_internacao) < 6e-4), `perfil por estação da página = Python (${cen}, ${g})`);
     }
   }
   // cabeçalho e cartões
@@ -93,7 +95,7 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   ok(kp.includes(fmt(tot('resp'))) && kp.includes(fmt(tot('cardio'))) && kp.includes(String(tot('diarreicas'))), 'cartões com os totais da série corrigida');
   ok(/IC 95% −28,0 a 99,9/.test(kp), 'cartão das respiratórias com o IC de Theil-Sen');
   ok(doc.querySelectorAll('.kpi[aria-pressed]').length === 3, 'cartões clicáveis com aria-pressed');
-  ok(txt(d, '#cmp-numeros').includes('3,1%') && txt(d, '#cmp-numeros').includes('10,0%'), 'comparação entre extratores: 3,1% e 10,0%');
+  ok(!doc.getElementById('f-serie') && !/original/i.test(txt(d, '#visao-geral')), 'sem seletor de série nem série original na visão geral');
   ok(doc.getElementById('g-mensal').getAttribute('aria-label').startsWith('Gráfico de linhas'), 'gráfico mensal com descrição textual');
   ok(doc.querySelectorAll('#tab-mensal tbody tr').length === 132, 'tabela alternativa do gráfico mensal com 132 meses');
   // clique no cartão: só este grupo, depois todos
@@ -113,9 +115,6 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   ok(w.Painel.estado.ini === 2022 && w.Painel.estado.fim === 2025 && /2022–2025/.test(txt(d, '#ativos')), 'atalho de período e filtros ativos');
   ok(/de=2022/.test(w.location.hash), 'estado do período na URL');
   mudar(d, doc.getElementById('f-ini'), '2015'); mudar(d, doc.getElementById('f-fim'), '2025'); await espera(50);
-  mudar(d, doc.getElementById('f-serie'), 'original'); await espera(80);
-  ok(txt(d, '#kpis').includes(fmt(J.series.original.diario.resp.reduce((a, b) => a + b, 0))), 'seletor de série troca os números');
-  mudar(d, doc.getElementById('f-serie'), 'corrigida');
   mudar(d, doc.getElementById('f-covid'), true); await espera(80);
   ok(/sem 2020–2021/.test(txt(d, '#kpis')) && /sensibilidade/.test(txt(d, '#ativos')), 'sensibilidade identificada nos cartões e filtros');
   // abas
@@ -152,13 +151,18 @@ const lerCSV = nome => { const [cab, ...l] = fs.readFileSync(path.join(DOCS, 'ex
   let baixou = null;
   w.HTMLAnchorElement.prototype.click = function () { baixou = this.download + ' ' + this.href.slice(0, 30); };
   w.Painel.exportar('cal-resp', 'svg');
-  ok(baixou && /botucatu_cal-resp_corrigida_2015-2025\.svg/.test(baixou), 'exportação SVG com nome identificado');
+  ok(baixou && /botucatu_cal-resp_2015-2025\.svg/.test(baixou), 'exportação SVG com nome identificado');
   const oExp = w.Painel.opcaoParaExportar('cal-resp');
   ok(/coleta-2026-12-22/.test(oExp.graphic[0].style.text) && /SIH\/SUS/.test(oExp.graphic[0].style.text), 'imagem exportada traz fonte e versão');
+  // correção do extrator, agora em Dados e método
+  clicar(d, doc.getElementById('aba-dados')); await espera(150);
+  ok(txt(d, '#cmp-numeros').includes('3,1%') && txt(d, '#cmp-numeros').includes('10,0%'), 'comparação entre extratores em Dados e método: 3,1% e 10,0%');
   // sazonalidade e tendências
   clicar(d, doc.getElementById('aba-sazonalidade')); await espera(150);
   ok(!/esboço/.test(txt(d, '#sazonalidade')) && /não há teste estatístico/.test(txt(d, '#lead-saz')), 'sazonalidade descritiva, sem "esboço"');
   ok(doc.querySelectorAll('#tab-mapa tbody tr').length === 11, 'tabela do mapa de calor');
+  ok(/Verão/.test(txt(d, '#tab-mapa')) && /Primavera/.test(txt(d, '#tab-mapa')) && doc.querySelectorAll('#tab-mapa thead th').length === 5, 'mapa de calor por estação');
+  ok(/21\/12 a 19\/03/.test(txt(d, '#lead-saz')), 'sazonalidade explica as datas das estações');
   clicar(d, doc.querySelector('#f-mapa [data-m="cardio"]')); await espera(80);
   ok(/Cardiovasculares/.test(txt(d, '#info-mapa')), 'troca do grupo do mapa');
   clicar(d, doc.getElementById('aba-tendencias')); await espera(150);

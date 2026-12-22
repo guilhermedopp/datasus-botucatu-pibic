@@ -129,6 +129,40 @@ def perfil_sazonal(diario: pd.DataFrame, anos: list[int] | None = None) -> pd.Da
     return out
 
 
+# Estações do hemisfério Sul com as datas aproximadas usadas no painel do relatório final
+# (verão de 21/12 a 19/03, outono de 20/03 a 20/06, inverno de 21/06 a 21/09, primavera de
+# 22/09 a 20/12). Cada ano civil reúne as duas partes do seu verão: 01/01–19/03 e 21/12–31/12.
+ESTACOES = ["Verão", "Outono", "Inverno", "Primavera"]
+
+
+def estacao(indice: pd.DatetimeIndex) -> np.ndarray:
+    """Índice da estação (0 verão, 1 outono, 2 inverno, 3 primavera) de cada data."""
+    md = indice.month * 100 + indice.day
+    return np.select([(md < 320) | (md >= 1221), md < 621, md < 922], [0, 1, 2], default=3)
+
+
+def perfil_estacoes(diario: pd.DataFrame) -> dict:
+    """Por grupo e estação: média de internações por dia (com zeros), média só dos dias com
+    internação, e a menor e a maior média anual da estação com seus anos (ano civil)."""
+    est = estacao(diario.index)
+    anos = diario.index.year
+    out = {}
+    for g in diario.columns:
+        v = diario[g]
+        por_ano = v.groupby([anos, est]).mean().unstack()
+        out[g] = {
+            "media": [float(v[est == k].mean()) for k in range(4)],
+            "sem_zeros": [float(v[(est == k) & (v > 0)].mean()) if ((est == k) & (v > 0)).any()
+                          else float("nan") for k in range(4)],
+            "min": [float(por_ano[k].min()) for k in range(4)],
+            "max": [float(por_ano[k].max()) for k in range(4)],
+            "ano_min": [int(por_ano[k].idxmin()) for k in range(4)],
+            "ano_max": [int(por_ano[k].idxmax()) for k in range(4)],
+            "por_ano": {int(a): [float(x) for x in linha] for a, linha in por_ano.iterrows()},
+        }
+    return out
+
+
 def perfil_sem_zeros(diario: pd.DataFrame) -> pd.DataFrame:
     """Média por mês só dos dias com internação, como no relatório final (só para comparar)."""
     return diario.where(diario > 0).groupby(diario.index.month).mean()

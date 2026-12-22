@@ -1,5 +1,14 @@
 # Registro de alterações
 
+## 2026-12-22 · Série única e estações do ano (pedido da orientação)
+
+- O painel e as exportações mostram só a série do extrator corrigido; sai o seletor de série. A
+  comparação com o extrator do relatório final passou para Dados e método (Correção do extrator).
+- A aba Sazonalidade passa de meses para estações do ano, com as datas do relatório final (verão
+  21/12–19/03, outono 20/03–20/06, inverno 21/06–21/09, primavera 22/09–20/12), por ano civil.
+- `dados.json` na versão 4 do esquema (sem `series.original`; `estacoes` no lugar de `sazonal`);
+  CSVs sem a coluna `serie`; `sazonalidade.csv` por estação.
+
 ## 2026-12-22 · Decisões de método
 
 Decididas com o autor depois da revisão, e aplicadas depois de observar os dados

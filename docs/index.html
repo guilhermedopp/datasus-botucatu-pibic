@@ -15,7 +15,7 @@
   })();
 </script>
 <link rel="preload" href="assets/vendor/fontes/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/painel.css?v=4">
+<link rel="stylesheet" href="assets/painel.css?v=5">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -71,8 +71,6 @@
       <div class="campo"><label for="f-ini">Ano inicial</label><select id="f-ini"></select></div>
       <div class="campo"><label for="f-fim">Ano final</label><select id="f-fim"></select></div>
       <div class="campo"><span class="rot" id="rot-atalhos">Períodos</span><div class="atalhos" id="f-atalhos" role="group" aria-labelledby="rot-atalhos"></div></div>
-      <div class="campo"><label for="f-serie">Série</label>
-        <select id="f-serie"><option value="corrigida">Corrigida (principal)</option><option value="original">Original (relatório final)</option></select></div>
       <div class="campo"><span class="rot">Sensibilidade</span><label class="chk" for="f-covid"><input type="checkbox" id="f-covid"> Sem 2020–2021</label></div>
     </div>
     <div class="ativos" id="ativos" aria-live="polite"></div>
@@ -102,28 +100,6 @@
       <div class="grade tres" id="g-anual"></div>
     </div>
 
-    <div class="comparacao" id="comparacao">
-      <div class="secao-topo"><div><span class="rot">Correção do extrator</span><h2>Extrator original e extrator corrigido</h2></div></div>
-      <ol class="passos">
-        <li><b>O problema.</b> Os arquivos RD do SIH são organizados pelo mês de processamento (competência), não pelo mês da internação. Uma internação de dezembro costuma ser processada entre janeiro e março do ano seguinte.</li>
-        <li><b>A versão original</b>, usada no relatório final, lia só os 12 arquivos do próprio ano e perdia essas internações; nenhuma ficava depois de 29/12.</li>
-        <li><b>A versão corrigida</b> lê também os 12 meses seguintes a cada ano. A diferença é recuperação de registros que já existiam, não aumento de internações ao longo do tempo.</li>
-      </ol>
-      <div class="numeros" id="cmp-numeros"></div>
-      <div class="grade tres">
-        <div class="cartao" data-grafico="g-cmp-ano" data-titulo="Total por ano nas séries original e corrigida">
-          <div class="cartao-topo"><h3>Total por ano</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
-          <div class="graf medio" id="g-cmp-ano" role="img"></div></div>
-        <div class="cartao" data-grafico="g-cmp-mes" data-titulo="Internações recuperadas por mês do ano">
-          <div class="cartao-topo"><h3>Recuperadas por mês do ano</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
-          <div class="graf medio" id="g-cmp-mes" role="img"></div></div>
-        <div class="cartao" data-grafico="g-cmp-saz" data-titulo="Perfil sazonal nas séries original e corrigida">
-          <div class="cartao-topo"><h3>Perfil sazonal nas duas versões</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
-          <div class="graf medio" id="g-cmp-saz" role="img"></div></div>
-      </div>
-      <p class="nota" id="cmp-nota"></p>
-      <details class="alt"><summary>Ver a comparação em tabela</summary><div class="tabela" tabindex="0" id="tab-cmp" aria-label="Comparação entre as séries"></div></details>
-    </div>
   </section>
 
   <!-- ═════════════ Calendário ═════════════ -->
@@ -167,12 +143,12 @@
     <div class="secao-topo"><div><h2>Perfil sazonal</h2><p class="lead" id="lead-saz"></p></div></div>
     <div class="grade tres" id="g-saz"></div>
     <div class="bloco">
-      <div class="secao-topo"><div><h2>Cada mês de cada ano</h2><p class="lead" id="lead-mapa"></p></div>
+      <div class="secao-topo"><div><h2>Cada estação de cada ano</h2><p class="lead" id="lead-mapa"></p></div>
         <div class="grupo" id="f-mapa" role="group" aria-label="Grupo do mapa de calor"></div></div>
-      <div class="cartao" data-grafico="g-mapa" data-titulo="Média de internações por dia, mês a mês">
+      <div class="cartao" data-grafico="g-mapa" data-titulo="Média de internações por dia, por estação">
         <div class="cartao-topo"><span class="info" id="info-mapa"></span><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
         <div class="graf mapa" id="g-mapa" role="img"></div>
-        <details class="alt"><summary>Ver dados em tabela</summary><div class="tabela" tabindex="0" id="tab-mapa" aria-label="Média por mês e ano"></div></details>
+        <details class="alt"><summary>Ver dados em tabela</summary><div class="tabela" tabindex="0" id="tab-mapa" aria-label="Média por estação e ano"></div></details>
       </div>
     </div>
     <div class="bloco">
@@ -197,7 +173,7 @@
         <li><b>Mann-Kendall</b>Verifica se os valores tendem a subir ou descer ao longo do tempo, sem supor uma reta. Usa só a ordem dos valores.</li>
         <li><b>Tau</b>Vai de −1 a 1: proporção de pares de anos que sobem menos a dos que descem. Perto de 0, sem direção clara.</li>
         <li><b>Valor-p</b>Probabilidade de uma tendência tão forte aparecer se não houvesse tendência e as observações fossem independentes. Não é a probabilidade de a tendência existir. Com 11 anos o teste anual tem pouco poder: p acima de 0,05 não prova ausência de tendência.</li>
-        <li><b>Mann-Kendall sazonal</b>Compara cada mês só com o mesmo mês dos outros anos e soma os resultados. Avalia tendência levando em conta o ciclo sazonal; não testa se existe sazonalidade. A versão com dependência (Hirsch e Slack) leva em conta que meses vizinhos se parecem, o que dá p maiores e mais honestos quando há autocorrelação.</li>
+        <li><b>Mann-Kendall sazonal</b>Compara cada mês só com o mesmo mês dos outros anos e soma os resultados. Avalia tendência levando em conta o ciclo sazonal; não testa se existe sazonalidade. O teste usa os 12 meses como "estações" (não as quatro estações do ano), como no método original. A versão com dependência (Hirsch e Slack) leva em conta que meses vizinhos se parecem, o que dá p maiores e mais honestos quando há autocorrelação.</li>
         <li><b>Inclinação de Theil-Sen</b>Mediana das inclinações entre todos os pares de anos, em internações por ano (no sazonal, por mês, a cada ano). É a reta tracejada.</li>
         <li><b>Intervalo de confiança (95%)</b>Faixa de inclinações compatíveis com os dados pelo método de Sen. Supõe anos independentes; com autocorrelação positiva pode ficar estreito demais.</li>
         <li><b>Autocorrelação</b>Semelhança entre um valor e o seguinte. Quando é positiva, os testes que supõem independência tendem a dar p menor e intervalos mais estreitos do que deveriam.</li>
@@ -212,7 +188,7 @@
     <div class="dm">
       <nav class="indice" aria-label="Nesta seção">
         <a href="#dm-disponiveis">Dados disponíveis</a><a href="#dm-exportacoes">Exportações</a><a href="#dm-tabela">Tabela do período</a>
-        <a href="#dm-pipeline">Arquitetura do pipeline</a><a href="#dm-metodologia">Metodologia</a><a href="#dm-definicoes">Definições</a>
+        <a href="#dm-pipeline">Arquitetura do pipeline</a><a href="#dm-correcao">Correção do extrator</a><a href="#dm-metodologia">Metodologia</a><a href="#dm-definicoes">Definições</a>
         <a href="#dm-limitacoes">Limitações</a><a href="#dm-reproducao">Reprodutibilidade</a><a href="#dm-referencias">Referências</a>
         <a href="#dm-codigo">Código-fonte</a><a href="#dm-citar">Como citar</a>
       </nav>
@@ -220,7 +196,7 @@
         <div class="dm-bloco" id="dm-disponiveis"><h3>Dados disponíveis</h3><div id="disponiveis"></div></div>
         <div class="dm-bloco" id="dm-exportacoes"><h3>Exportações</h3>
           <p class="lead">Geradas pelo mesmo script do painel (<code>painel/gerar_dados_html.py</code>). CSV com vírgula como separador e ponto decimal, UTF-8.
-            Cada arquivo traz as duas séries (coluna <code>serie</code>); versão, data da coleta, fonte, período e unidades em <code>metadados.json</code>.
+            Os arquivos trazem a série do extrator corrigido; a do relatório final só aparece em <code>comparacao_extratores.csv</code>. Versão, data da coleta, fonte, período e unidades em <code>metadados.json</code>.
             Não há exportação diária por faixa etária.</p>
           <ul class="exportacoes" id="lista-exportacoes"></ul></div>
         <div class="dm-bloco" id="dm-tabela"><h3>Tabela do período selecionado</h3>
@@ -246,11 +222,34 @@
             <li><b>Painel ECharts:</b> esta página, publicada no GitHub Pages; só desenha e soma.</li>
           </ol>
           <p class="nota"><a href="assets/fluxograma_pipeline.svg" download>Baixar o fluxograma em SVG</a> (preto sobre fundo transparente, para editar na figura do artigo).</p></div>
+    <div class="dm-bloco comparacao" id="dm-correcao">
+      <h3>Correção do extrator</h3>
+      <p class="lead">O painel usa só a versão corrigida. Esta seção mostra o que mudou em relação ao extrator usado no relatório final.</p>
+      <ol class="passos">
+        <li><b>O problema.</b> Os arquivos RD do SIH são organizados pelo mês de processamento (competência), não pelo mês da internação. Uma internação de dezembro costuma ser processada entre janeiro e março do ano seguinte.</li>
+        <li><b>A versão original</b>, usada no relatório final, lia só os 12 arquivos do próprio ano e perdia essas internações; nenhuma ficava depois de 29/12.</li>
+        <li><b>A versão corrigida</b> lê também os 12 meses seguintes a cada ano. A diferença é recuperação de registros que já existiam, não aumento de internações ao longo do tempo.</li>
+      </ol>
+      <div class="numeros" id="cmp-numeros"></div>
+      <div class="grade dois">
+        <div class="cartao" data-grafico="g-cmp-ano" data-titulo="Total por ano nas séries original e corrigida">
+          <div class="cartao-topo"><h3>Total por ano</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
+          <div class="graf medio" id="g-cmp-ano" role="img"></div></div>
+        <div class="cartao" data-grafico="g-cmp-mes" data-titulo="Internações recuperadas por mês do ano">
+          <div class="cartao-topo"><h3>Recuperadas por mês do ano</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
+          <div class="graf medio" id="g-cmp-mes" role="img"></div></div>
+        <div class="cartao" data-grafico="g-cmp-saz" data-titulo="Média por dia em cada mês nas versões original e corrigida">
+          <div class="cartao-topo"><h3>Média por dia em cada mês</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
+          <div class="graf medio" id="g-cmp-saz" role="img"></div></div>
+      </div>
+      <p class="nota" id="cmp-nota"></p>
+      <details class="alt"><summary>Ver a comparação em tabela</summary><div class="tabela" tabindex="0" id="tab-cmp" aria-label="Comparação entre as séries"></div></details>
+    </div>
         <div class="dm-bloco" id="dm-metodologia"><h3>Metodologia</h3><ul>
           <li><b>Fonte:</b> SIH/SUS (DATASUS), arquivos RD de São Paulo; residentes de Botucatu (<code>MUNIC_RES = 350750</code>); diagnóstico principal (<code>DIAG_PRINC</code>); data de internação (<code>DT_INTER</code>).</li>
           <li><b>Grupos:</b> J00–J99 (respiratórias), I00–I99 (cardiovasculares), A00–A09 (diarreicas e infecciosas intestinais).</li>
           <li><b>Exclusões:</b> AIH de continuação de longa permanência (<code>IDENT = 5</code>) e AIH repetida (mesmo <code>N_AIH</code>); na coleta de referência nenhuma foi encontrada.</li>
-          <li><b>Sazonalidade:</b> descritiva (média de internações por dia em cada mês, com zeros); não há teste da presença de sazonalidade.</li>
+          <li><b>Sazonalidade:</b> descritiva, por estação do ano (média de internações por dia, com zeros), com as datas do relatório final: verão de 21/12 a 19/03, outono de 20/03 a 20/06, inverno de 21/06 a 21/09 e primavera de 22/09 a 20/12; o verão de cada ano civil reúne 01/01–19/03 e 21/12–31/12. Não há teste da presença de sazonalidade.</li>
           <li><b>Tendência (análise principal):</b> Mann-Kendall com correção de empates e inclinação de Theil-Sen (com intervalo de Sen) sobre os totais anuais; Mann-Kendall sazonal com dependência entre meses (Hirsch e Slack, 1984) sobre os totais mensais; ajuste de Holm nos 6 testes da série completa. Esta escolha foi feita numa revisão do método, depois de observar os dados.</li>
           <li><b>Relatório final e sensibilidade:</b> o Mann-Kendall sazonal supondo meses independentes (Hirsch et al., 1982), usado no relatório final, aparece ao lado. As correções do Mann-Kendall anual para autocorrelação ficam só como sensibilidade, porque discordam muito entre si com 11 anos. A autocorrelação e o diagnóstico das sinalizações de Poisson também são mostrados.</li>
           <li><b>Sensibilidade:</b> sem 2020–2021, sem 2025 e série original.</li>
@@ -311,7 +310,7 @@ python -m http.server -d docs 8000</pre>
   <span>Código MIT · dados CC BY 4.0 · <a="https://github.com/guilhermedopp/datasus-botucatu-pibic">GitHub</a></span></div></footer>
 
 <script src="assets/vendor/echarts/echarts.min.js?v=5.5.1"></script>
-<script src="assets/calculos.js?v=4"></script>
-<script src="assets/painel.js?v=4"></script>
+<script src="assets/calculos.js?v=5"></script>
+<script src="assets/painel.js?v=5"></script>
 </body>
 </html>
