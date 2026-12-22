@@ -1,0 +1,1021 @@
+/* Painel de internações em Botucatu/SP (SIH/SUS, 2015–2025).
+   Lê dados.json (gerado por painel/gerar_dados_html.py) e só desenha e soma: as estatísticas vêm
+   prontas do Python. Somas e médias de período ficam em calculos.js, testado contra o Python. */
+(function () {
+'use strict';
+
+// ── Constantes ──────────────────────────────────────────────────────────────
+const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const MESES_L = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const ORDEM = ['resp', 'cardio', 'diarreicas'];
+const NOME = {resp: 'Respiratórias', cardio: 'Cardiovasculares', diarreicas: 'Diarreicas'};
+const CID = {resp: 'J00–J99', cardio: 'I00–I99', diarreicas: 'A00–A09'};
+const SIMBOLO = {resp: 'circle', cardio: 'rect', diarreicas: 'triangle'};
+const GLIFO = {resp: '●', cardio: '■', diarreicas: '▲'};
+const SECOES = ['visao-geral', 'calendario', 'sazonalidade', 'tendencias', 'dados'];
+const REPO = 'https://github.com/guilhermedopp/datasus-botucatu-pibic';
+const RAMPA = {
+  claro: {resp: ['#dbe7fd', '#9dbdf6', '#5a8ef0', '#1f55c8', '#123582'],
+          cardio: ['#fbe4d7', '#f4b08a', '#e2723c', '#b4440f', '#702707'],
+          diarreicas: ['#d3f0ea', '#8fd5c7', '#3aa597', '#0f766e', '#0a4842']},
+  escuro: {resp: ['#1a2b4d', '#1f4c8f', '#2f74d0', '#6aa6f2', '#c4ddfc'],
+           cardio: ['#3a2216', '#7a3a19', '#c2561f', '#ee8c54', '#fad0b2'],
+           diarreicas: ['#0e2e2a', '#115a50', '#0b8c78', '#3cc4a8', '#aef0e2']}
+};
+const MOV = {
+  reduzido: () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches,
+  inicial: 550, atualiza: 300, curva: 'cubicOut'
+};
+
+// ── Utilitários ─────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('pt-BR');
+const dec = (x, c = 1) => (x == null || isNaN(x)) ? '–' : Number(x).toLocaleString('pt-BR', {minimumFractionDigits: c, maximumFractionDigits: c}).replace(/^-/, '−');
+const fp = p => p == null ? '–' : p < 0.001 ? '< 0,001' : dec(p, 3);
+const sinal = x => (x > 0 ? '+' : x < 0 ? '−' : '') + dec(Math.abs(x));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const dataBR = iso => iso.split('-').reverse().join('/');
+const dataLonga = iso => { const [a, m, d] = iso.split('-'); return `${+d} de ${MESES_L[+m - 1]} de ${a}`; };
+const marcaSVG = (g, cor) => {
+  const f = {circle: '<circle cx="6" cy="6" r="5"/>', rect: '<rect x="1.5" y="1.5" width="9" height="9" rx="1"/>', triangle: '<path d="M6 1l5.2 9.5H.8z"/>'}[SIMBOLO[g]];
+  return `<span class="marca" aria-hidden="true"><svg viewBox="0 0 12 12" fill="${cor || `var(--${g})`}">${f}</svg></span>`;
+};
+const ICONES = {
+  zoom: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 109.4-3.9M12 1.5v3h-3"/></svg>',
+  amplia: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/></svg>',
+  png: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 13.5h11"/></svg>'
+};
+let avisoT;
+function anunciar(msg) { const a = $('anuncio'); a.textContent = ''; clearTimeout(avisoT); avisoT = setTimeout(() => { a.textContent = msg; }, 60); }
+
+// ── Estado ──────────────────────────────────────────────────────────────────
+const S = {aba: 'visao-geral', grupos: new Set(ORDEM), ini: 0, fim: 0, serie: 'corrigida', semCovid: false,
+           ano: 0, dia: null, elevados: false, gMapa: 'resp', nivel: 'mes', escala: 'propria', tema: 'auto',
+           zoom: null};
+let D = null, datas = [], graficos = {}, carregando = true;
+
+const sel = () => ORDEM.filter(g => S.grupos.has(g));
+const SR = () => D.series[S.serie];
+const cenario = () => S.semCovid ? 'sem_2020_2021' : 'completa';
+const est = () => SR().estatisticas[cenario()];
+const anoMin = () => D.anos[0], anoMax = () => D.anos[D.anos.length - 1];
+const excluidos = () => S.semCovid ? [2020, 2021] : [];
+const rotPeriodo = () => `${S.ini}–${S.fim}${S.semCovid && S.ini <= 2021 && S.fim >= 2020 ? ' sem 2020–2021' : ''}`;
+const rotCenario = () => `${anoMin()}–${anoMax()}${S.semCovid ? ' sem 2020–2021' : ''}`;
+const anoDe = i => +datas[i].slice(0, 4);
+
+// ── Tema e cores ────────────────────────────────────────────────────────────
+function escuro() { return document.documentElement.dataset.tema === 'escuro'; }
+function cores() {
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  return {resp: v('--resp'), cardio: v('--cardio'), diarreicas: v('--diarreicas'), texto: v('--texto'), texto2: v('--texto-2'),
+          linha: v('--linha'), forte: v('--linha-forte'), cartao: v('--cartao'), fundo: v('--fundo'), fundo2: v('--fundo-2'),
+          destaque: v('--destaque'), zero: escuro() ? '#1f2233' : '#eceff4'};
+}
+const rampa = g => RAMPA[escuro() ? 'escuro' : 'claro'][g];
+function aplicarTema(t, salvar) {
+  S.tema = t;
+  const esc_ = t === 'escuro' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.tema = esc_ ? 'escuro' : 'claro';
+  document.querySelectorAll('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === t));
+  if (salvar) { try { t === 'auto' ? localStorage.removeItem('tema') : localStorage.setItem('tema', t); } catch (e) { /* sem armazenamento */ } }
+}
+
+// ── ECharts: configuração reutilizável ──────────────────────────────────────
+function animacao() {
+  if (MOV.reduzido()) return {animation: false};
+  return {animation: true, animationDuration: carregando ? MOV.inicial : MOV.atualiza, animationEasing: MOV.curva,
+          animationDurationUpdate: MOV.atualiza, animationEasingUpdate: MOV.curva};
+}
+function base() {
+  const c = cores();
+  return Object.assign({
+    textStyle: {fontFamily: 'Inter, system-ui, sans-serif', color: c.texto2, fontSize: 12},
+    tooltip: {backgroundColor: c.cartao, borderColor: c.linha, borderWidth: 1, padding: [8, 10], confine: true,
+              textStyle: {color: c.texto, fontSize: 12.5}, extraCssText: `box-shadow:0 6px 18px rgba(0,0,0,.14);border-radius:8px;transition:opacity 120ms ease, transform 120ms ease;`,
+              transitionDuration: MOV.reduzido() ? 0 : 0.12}
+  }, animacao());
+}
+const eixoY = (c, extra) => Object.assign({type: 'value', splitLine: {lineStyle: {color: c.linha}}, axisLabel: {color: c.texto2, formatter: v => nf.format(v)}}, extra || {});
+const eixoX = (c, extra) => Object.assign({axisLine: {lineStyle: {color: c.forte}}, axisTick: {show: false}, axisLabel: {color: c.texto2}}, extra || {});
+function grafico(id) {
+  const el = $(id);
+  if (!el) return null;
+  if (graficos[id] && graficos[id].getDom() !== el) { graficos[id].dispose(); delete graficos[id]; }
+  if (!graficos[id]) graficos[id] = echarts.init(el, null, {renderer: 'svg'});
+  return graficos[id];
+}
+function descrever(id, texto) { const el = $(id); if (el) el.setAttribute('aria-label', texto); }
+function redimensionar() { Object.values(graficos).forEach(c => { if (!c.isDisposed() && c.getDom().offsetParent !== null) c.resize(); }); }
+
+// Cartão com gráfico e ações (ampliar, exportar, restaurar zoom)
+function cartaoGrafico(id, titulo, h3, acoes, classe, extra) {
+  return `<div class="cartao" data-grafico="${id}" data-titulo="${esc(titulo)}">
+    <div class="cartao-topo"><h3>${h3}</h3><div class="cartao-acoes" data-acoes="${acoes}"></div></div>
+    <div class="graf ${classe || ''}" id="${id}" role="img"></div>${extra || ''}</div>`;
+}
+function montarAcoes(raiz) {
+  (raiz || document).querySelectorAll('.cartao-acoes[data-acoes]:not([data-ok])').forEach(div => {
+    const id = div.closest('[data-grafico]').dataset.grafico, a = div.dataset.acoes.split(' ');
+    div.innerHTML = (a.includes('zoom') ? `<button type="button" class="btn icone peq" data-acao="zoom" data-alvo="${id}" title="Restaurar zoom" aria-label="Restaurar zoom">${ICONES.zoom}</button>` : '') +
+      (a.includes('amplia') ? `<button type="button" class="btn icone peq" data-acao="amplia" data-alvo="${id}" title="Ampliar" aria-label="Ampliar gráfico">${ICONES.amplia}</button>` : '') +
+      (a.includes('exporta') ? `<button type="button" class="btn peq" data-acao="png" data-alvo="${id}" title="Baixar imagem PNG">${ICONES.png}PNG</button><button type="button" class="btn peq" data-acao="svg" data-alvo="${id}" title="Baixar imagem SVG">SVG</button>` : '');
+    div.dataset.ok = 1;
+  });
+}
+
+// Exportação com título, fonte, período e versão
+function legendaExport() {
+  return `Fonte: SIH/SUS (DATASUS), residentes de Botucatu/SP · série ${S.serie} · ${rotPeriodo()} · dados ${D.versao_dados} · ${REPO.replace('https://', '')}`;
+}
+function opcaoParaExportar(id) {
+  const c = graficos[id];
+  const opt = c.getOption();
+  const card = document.querySelector(`[data-grafico="${id}"]`);
+  const titulo = (card && card.dataset.titulo) || '';
+  const cc = cores();
+  const desloca = (lista, campo, d) => (lista || []).forEach(x => { if (typeof x[campo] === 'number') x[campo] += d; });
+  desloca(opt.grid, 'top', 46); desloca(opt.grid, 'bottom', 26); desloca(opt.calendar, 'top', 46); desloca(opt.legend, 'top', 46);
+  desloca(opt.visualMap, 'top', 46);
+  (opt.visualMap || []).forEach(v => { if (typeof v.bottom === 'number') v.bottom += 26; });
+  opt.title = [{text: titulo, left: 16, top: 12, textStyle: {fontFamily: 'Inter, sans-serif', fontSize: 16, fontWeight: 600, color: cc.texto}}];
+  opt.graphic = [{type: 'text', left: 16, bottom: 8, style: {text: legendaExport(), fill: cc.texto2, font: '11px Inter, sans-serif'}}];
+  opt.animation = false;
+  opt.backgroundColor = cc.cartao;
+  (opt.dataZoom || []).forEach(z => { if (z.type === 'slider') z.show = false; });
+  return opt;
+}
+function exportar(id, tipo) {
+  if (!graficos[id]) return;
+  const src = graficos[id].getDom();
+  const w = Math.max(900, src.clientWidth || 900), h = Math.max(480, (src.clientHeight || 400) + 72);
+  const div = document.createElement('div');
+  div.style.cssText = `position:fixed;left:-10000px;top:0;width:${w}px;height:${h}px`;
+  document.body.appendChild(div);
+  const tmp = echarts.init(div, null, {renderer: tipo === 'png' ? 'canvas' : 'svg', width: w, height: h});
+  try {
+    tmp.setOption(opcaoParaExportar(id));
+    const url = tmp.getDataURL({type: tipo, pixelRatio: 2, backgroundColor: cores().cartao});
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `botucatu_${id.replace(/^g-/, '')}_${S.serie}_${S.ini}-${S.fim}.${tipo}`;
+    document.body.appendChild(a); a.click(); a.remove();
+    anunciar(`Imagem ${tipo.toUpperCase()} gerada.`);
+  } finally { tmp.dispose(); div.remove(); }
+}
+
+// Ampliação em tela cheia (diálogo)
+let origemFoco = null, ampliadoDe = null;
+function ampliar(id, botao) {
+  if (!graficos[id]) return;
+  const dlg = $('ampliar');
+  origemFoco = botao || document.activeElement;
+  ampliadoDe = id;
+  const card = document.querySelector(`[data-grafico="${id}"]`);
+  $('ampliar-titulo').textContent = (card && card.dataset.titulo) || '';
+  const temZoom = (graficos[id].getOption().dataZoom || []).length > 0;
+  $('ampliar-acoes').innerHTML = (temZoom ? `<button type="button" class="btn icone peq" data-acao="zoom" data-alvo="g-ampliado" aria-label="Restaurar zoom" title="Restaurar zoom">${ICONES.zoom}</button>` : '') +
+    `<button type="button" class="btn peq" data-acao="png" data-alvo="g-ampliado">${ICONES.png}PNG</button><button type="button" class="btn peq" data-acao="svg" data-alvo="g-ampliado">SVG</button>`;
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+  requestAnimationFrame(() => {
+    const c = grafico('g-ampliado');
+    const opt = graficos[id].getOption();
+    opt.animation = false;
+    c.setOption(opt, true);
+    c.resize();
+    const dom = $(id); descrever('g-ampliado', dom.getAttribute('aria-label') || '');
+    const cardAmpl = document.querySelector('dialog [data-grafico]');
+    if (!cardAmpl) dlg.querySelector('.ampliar-corpo').dataset.grafico = 'g-ampliado';
+    dlg.querySelector('.ampliar-corpo').dataset.titulo = $('ampliar-titulo').textContent;
+    $('ampliar-fechar').focus();
+  });
+}
+function fecharAmpliado() {
+  if (graficos['g-ampliado']) { graficos['g-ampliado'].dispose(); delete graficos['g-ampliado']; }
+  ampliadoDe = null;
+  if (origemFoco && document.contains(origemFoco)) origemFoco.focus();
+}
+
+// ── Cabeçalho ───────────────────────────────────────────────────────────────
+function cabecalho() {
+  const [ua, um] = D.ultima_competencia.split('-');
+  const ultComp = `${MESES[+um - 1].toLowerCase()}/${ua}`;
+  $('meta').innerHTML = [
+    `Período <b>${dataBR(D.inicio)} a ${dataBR(D.fim)}</b>`,
+    `Fonte <b>SIH/SUS (DATASUS)</b>`,
+    `Série <b>corrigida</b> · ${esc(D.versao_dados)}`,
+    `Coleta <b>${dataBR(D.data_coleta)}</b> (arquivos até ${ultComp})`
+  ].map(t => `<li>${t}</li>`).join('');
+  const c = D.series.corrigida.diario.resp;
+  const antes = Calc.mediaAnual(c, datas, 2015, 2019), depois = Calc.mediaAnual(c, datas, 2022, 2025);
+  const pct = Math.round((depois / antes - 1) * 100);
+  $('resultado').innerHTML = `<span class="rot">Resultado descritivo</span><p>As internações respiratórias passaram de uma média de
+    <b class="num">${nf.format(Math.round(antes))}</b> por ano em 2015–2019 para <b class="num">${nf.format(Math.round(depois))}</b> por ano em 2022–2025
+    (${pct > 0 ? '+' : ''}${pct}%, série corrigida). É uma comparação entre períodos: não indica a causa nem desconta mudanças na população ou na rede de atendimento.
+    As cardiovasculares mudaram menos e as diarreicas são raras.</p>`;
+  const u = anoMax();
+  document.querySelectorAll('.v-dados').forEach(e => { e.textContent = D.versao_dados; });
+  document.querySelectorAll('.ult-comp').forEach(e => { e.textContent = ultComp; });
+  document.querySelectorAll('.ultimo-ano').forEach(e => { e.textContent = u; });
+  document.querySelectorAll('.janela-ult').forEach(e => { e.textContent = D.cobertura_janela[u]; });
+  document.querySelectorAll('.n-rd').forEach(e => { e.textContent = D.arquivos_rd; });
+  $('citacao').textContent = `Pinto GOP. Internações hospitalares em Botucatu/SP (SIH/SUS, 2015–2025): pipeline aberto de dados e painel [software e dados]. Versão de dados ${D.versao_dados}. PIBIC/CNPq, INPE; 2026. Disponível em: ${REPO}`;
+  $('rodape').textContent = `Projeto PIBIC/CNPq (INPE). Fonte: SIH/SUS (DATASUS). Dados ${D.versao_dados}, coleta em ${dataBR(D.data_coleta)}.`;
+}
+
+// ── Filtros ─────────────────────────────────────────────────────────────────
+const ATALHOS = [['Série completa', null, null], ['2015–2019', 2015, 2019], ['2020–2021', 2020, 2021], ['2022–2025', 2022, 2025]];
+function filtros() {
+  const c = cores();
+  $('f-grupos').innerHTML = ORDEM.map(g => `<button type="button" class="btn chip" data-g="${g}" aria-pressed="${S.grupos.has(g)}">${marcaSVG(g)}${NOME[g]}</button>`).join('');
+  const op = D.anos.map(a => `<option value="${a}">${a}</option>`).join('');
+  if ($('f-ini').options.length !== D.anos.length) { $('f-ini').innerHTML = op; $('f-fim').innerHTML = op; }
+  $('f-ini').value = S.ini; $('f-fim').value = S.fim;
+  $('f-serie').value = S.serie; $('f-covid').checked = S.semCovid;
+  $('f-atalhos').innerHTML = ATALHOS.map(([r, a, b]) => {
+    const a0 = a == null ? anoMin() : a, b0 = b == null ? anoMax() : b;
+    return `<button type="button" class="btn chip peq" data-a="${a0}" data-b="${b0}" aria-pressed="${S.ini === a0 && S.fim === b0}">${r}</button>`;
+  }).join('');
+  const ativos = [];
+  if (sel().length !== 3) ativos.push(sel().length ? sel().map(g => NOME[g]).join(', ') : 'nenhuma doença');
+  if (S.ini !== anoMin() || S.fim !== anoMax()) ativos.push(`${S.ini}–${S.fim}`);
+  if (S.serie !== 'corrigida') ativos.push('série original');
+  if (S.semCovid) ativos.push('sensibilidade: sem 2020–2021');
+  $('ativos').innerHTML = `<span>${ativos.length ? 'Filtros ativos:' : 'Mostrando todas as doenças, 2015–2025, série corrigida.'}</span>` +
+    ativos.map(t => `<span class="etiqueta${/sensib/.test(t) ? ' sens' : ''}">${esc(t)}</span>`).join('') +
+    (ativos.length ? '<span class="acoes-filtro"><button type="button" class="btn peq" id="restaurar">Restaurar filtros</button></span>' : '');
+  $('filtros-contagem').textContent = ativos.length ? `${ativos.length} ativo${ativos.length > 1 ? 's' : ''}` : 'padrão';
+  $('f-mapa').innerHTML = sel().map(g => `<button type="button" class="btn chip peq" data-m="${g}" aria-pressed="${S.gMapa === g}">${marcaSVG(g)}${NOME[g]}</button>`).join('');
+  void c;
+}
+function definirPeriodo(a0, a1, origem) {
+  const [x, y] = Calc.intervaloValido(a0, a1, anoMin(), anoMax());
+  const invertido = (+a0 > +a1);
+  S.ini = x; S.fim = y;
+  if (S.ano < x || S.ano > y) { S.ano = y; S.dia = null; }
+  if (invertido) anunciar('O ano inicial era maior que o final; os dois foram trocados.');
+  else if (origem) anunciar(`Período ${x}–${y}.`);
+  S.zoom = null;
+}
+
+// ── URL ─────────────────────────────────────────────────────────────────────
+function lerURL() {
+  const h = location.hash.slice(1);
+  const [aba, qs] = h.split('?');
+  if (SECOES.includes(aba)) S.aba = aba;
+  else if (aba && aba.startsWith('dm-')) S.aba = 'dados';
+  if (!qs) return;
+  const p = new URLSearchParams(qs);
+  if (p.has('g')) { const g = p.get('g').split(',').filter(x => ORDEM.includes(x)); S.grupos = new Set(g); }
+  if (p.has('de') || p.has('ate')) { const [x, y] = Calc.intervaloValido(p.get('de') || anoMin(), p.get('ate') || anoMax(), anoMin(), anoMax()); S.ini = x; S.fim = y; }
+  if (p.get('s') === 'original') S.serie = 'original';
+  if (p.get('sens') === '1') S.semCovid = true;
+  if (p.get('elev') === '1') S.elevados = true;
+  if (p.has('dia') && datas.includes(p.get('dia'))) { S.dia = p.get('dia'); S.ano = +S.dia.slice(0, 4); }
+  else if (p.has('ano') && D.anos.includes(+p.get('ano'))) S.ano = +p.get('ano');
+  if (ORDEM.includes(p.get('mapa'))) S.gMapa = p.get('mapa');
+  if (p.get('esc') === 'comum') S.escala = 'comum';
+  if (p.get('niv') === 'ano') S.nivel = 'ano';
+}
+function escreverURL() {
+  const p = new URLSearchParams();
+  if (sel().length !== 3) p.set('g', sel().join(','));
+  if (S.ini !== anoMin()) p.set('de', S.ini);
+  if (S.fim !== anoMax()) p.set('ate', S.fim);
+  if (S.serie !== 'corrigida') p.set('s', S.serie);
+  if (S.semCovid) p.set('sens', '1');
+  if (S.aba === 'calendario') { if (S.dia) p.set('dia', S.dia); if (S.elevados) p.set('elev', '1'); }
+  if (S.aba === 'sazonalidade' && S.gMapa !== 'resp') p.set('mapa', S.gMapa);
+  if (S.aba === 'visao-geral' && S.escala === 'comum') p.set('esc', 'comum');
+  if (S.aba === 'dados' && S.nivel === 'ano') p.set('niv', 'ano');
+  const qs = p.toString();
+  const novo = `#${S.aba}${qs ? '?' + qs : ''}`;
+  if (location.hash !== novo) history.replaceState(null, '', novo);
+}
+
+// ── Navegação ───────────────────────────────────────────────────────────────
+function moverIndicador() {
+  const a = $('aba-' + S.aba), ind = $('indicador');
+  if (!a || !ind) return;
+  ind.style.width = a.offsetWidth + 'px';
+  ind.style.transform = `translateX(${a.offsetLeft}px)`;
+}
+function mostrarAba(aba, rolar) {
+  S.aba = aba;
+  SECOES.forEach(id => {
+    const ativa = id === aba;
+    $(id).classList.toggle('ativa', ativa);
+    const t = $('aba-' + id);
+    t.setAttribute('aria-selected', ativa);
+    t.tabIndex = ativa ? 0 : -1;
+  });
+  moverIndicador();
+  if (rolar) {
+    const alvo = $('filtros').getBoundingClientRect().top + scrollY - 8;
+    const navAlt = document.querySelector('.nav').offsetHeight;
+    if (scrollY > alvo - navAlt) scrollTo({top: Math.max(0, alvo - navAlt), behavior: MOV.reduzido() ? 'auto' : 'smooth'});
+  }
+  desenhar();
+  anunciar(`Seção ${$('aba-' + aba).textContent}`);
+}
+
+// ── Desenho geral ───────────────────────────────────────────────────────────
+function desenhar() {
+  if (!D) return;
+  filtros();
+  if (S.aba === 'visao-geral') visaoGeral();
+  if (S.aba === 'calendario') calendario();
+  if (S.aba === 'sazonalidade') sazonalidade();
+  if (S.aba === 'tendencias') tendencias();
+  if (S.aba === 'dados') dadosMetodo();
+  montarAcoes();
+  escreverURL();
+  requestAnimationFrame(redimensionar);
+}
+function vazio(alvo, texto) {
+  $(alvo).innerHTML = `<div class="vazio">${texto || 'Nenhuma doença selecionada. Escolha ao menos uma nos filtros.'}</div>`;
+}
+
+// ── Visão geral ─────────────────────────────────────────────────────────────
+function indicesPeriodo() {
+  const ex = excluidos(), out = [];
+  for (let i = 0; i < datas.length; i++) { const a = anoDe(i); if (a >= S.ini && a <= S.fim && !ex.includes(a)) out.push(i); }
+  return out;
+}
+function cartoes() {
+  const c = cores();
+  if (!sel().length && S.grupos.size === 0) { /* mostra os cartões apagados para poder religar */ }
+  const idx = indicesPeriodo();
+  const meses = Calc.mesesNoPeriodo(D.meses, S.ini, S.fim);
+  $('kpis').innerHTML = ORDEM.map(g => {
+    const ativo = S.grupos.has(g), so = ativo && S.grupos.size === 1;
+    let tot = 0; for (const i of idx) tot += SR().diario[g][i];
+    const e = est()[g];
+    return `<button type="button" class="kpi${ativo ? '' : ' apagado'}" style="--cor:var(--${g})" data-kpi="${g}" aria-pressed="${so}"
+        aria-label="${NOME[g]}: ${nf.format(tot)} internações em ${rotPeriodo()}. ${so ? 'Mostrando só este grupo; clique para mostrar os três.' : 'Clique para mostrar só este grupo.'}">
+      <span class="kpi-topo">${marcaSVG(g)}${NOME[g]} <span class="cid">${CID[g]}</span><span class="dica-clique" aria-hidden="true">${so ? 'mostrar todos' : 'ver só este'}</span></span>
+      <span class="kpi-valor num" style="display:block">${ativo ? nf.format(tot) : '–'}</span>
+      <span class="kpi-det" style="display:block">internações em ${rotPeriodo()} · <span class="num">${ativo ? dec(idx.length ? tot / idx.length : NaN, 2) : '–'}</span> por dia</span>
+      <span class="spark" id="sp-${g}" style="display:block" aria-hidden="true"></span>
+      <span class="kpi-tend" style="display:block"><span class="rot">Tendência anual · ${rotCenario()}</span><br>
+        Theil-Sen <b class="num">${sinal(e.mk.theil_sen)}/ano</b> (IC 95% ${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}) · Mann-Kendall p ${fp(e.mk.p)}</span>
+    </button>`;
+  }).join('');
+  ORDEM.forEach(g => {
+    const ch = grafico('sp-' + g);
+    ch.setOption({animation: false, grid: {left: 2, right: 2, top: 2, bottom: 2}, tooltip: {show: false},
+      xAxis: {type: 'category', show: false, data: meses.map(i => D.meses[i])}, yAxis: {type: 'value', show: false, min: 0},
+      series: [{type: 'line', data: meses.map(i => SR().mensal[g][i]), symbol: 'none', smooth: 0.3, silent: true,
+        lineStyle: {color: c[g], width: 1.4}, areaStyle: {color: c[g], opacity: 0.13}}]}, true);
+  });
+}
+
+function visaoGeral() {
+  cartoes();
+  const c = cores(), gs = sel();
+  const meses = Calc.mesesNoPeriodo(D.meses, S.ini, S.fim);
+  const rotulos = meses.map(i => `${MESES[+D.meses[i].slice(5) - 1]}/${D.meses[i].slice(0, 4)}`);
+  const covid = S.ini <= 2021 && S.fim >= 2020;
+  const u = anoMax();
+  $('lead-mensal').textContent = `Total de internações em cada mês, ${S.ini}–${S.fim}, série ${S.serie}. Clique num mês para abrir o calendário daquele mês. Para aproximar, use a barra abaixo do gráfico ou Ctrl + rolagem.`;
+  $('info-mensal').textContent = covid ? 'Faixa cinza: 2020–2021, recorte analítico da análise de sensibilidade' : '';
+  if (!gs.length) { grafico('g-mensal').clear(); $('tab-mensal').innerHTML = ''; descrever('g-mensal', 'Nenhuma doença selecionada.'); }
+  else {
+    const ch = grafico('g-mensal');
+    let zoom = {};
+    if (S.zoom && rotulos.includes(S.zoom[0]) && rotulos.includes(S.zoom[1])) zoom = {startValue: S.zoom[0], endValue: S.zoom[1]};
+    ch.setOption(Object.assign(base(), {
+      legend: {top: 0, right: 0, textStyle: {color: c.texto}, itemWidth: 18, itemHeight: 10},
+      grid: {left: 52, right: 18, top: 40, bottom: 70},
+      tooltip: Object.assign(base().tooltip, {trigger: 'axis', axisPointer: {type: 'line', lineStyle: {color: c.forte}},
+        formatter: ps => `<b>${ps[0].axisValue}</b>${+ps[0].axisValue.slice(-4) === u && S.serie === 'corrigida' ? ` <span style="color:${c.texto2}">(sujeito a revisão)</span>` : ''}<br>` +
+          ps.map(p => `${p.marker}${p.seriesName}: <b>${nf.format(p.value)}</b>`).join('<br>')}),
+      xAxis: eixoX(c, {type: 'category', data: rotulos, boundaryGap: false}),
+      yAxis: eixoY(c, {name: 'internações no mês', nameTextStyle: {color: c.texto2, align: 'left', padding: [0, 0, 0, -30]}}),
+      dataZoom: [Object.assign({type: 'inside', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false, moveOnMouseMove: false}, zoom),
+        Object.assign({type: 'slider', height: 22, bottom: 12, borderColor: c.linha, textStyle: {color: c.texto2}, brushSelect: false,
+          fillerColor: escuro() ? 'rgba(143,153,255,.14)' : 'rgba(29,78,216,.08)', handleStyle: {color: c.cartao, borderColor: c.forte},
+          dataBackground: {lineStyle: {color: c.forte, opacity: .6}, areaStyle: {color: c.linha}}}, zoom)],
+      series: gs.map((g, k) => ({name: NOME[g], type: 'line', data: meses.map(i => SR().mensal[g][i]),
+        symbol: SIMBOLO[g], symbolSize: 6, showSymbol: true, showAllSymbol: 'auto', lineStyle: {width: 2, color: c[g]}, itemStyle: {color: c[g]},
+        emphasis: {focus: 'series', lineStyle: {width: 3}}, blur: {lineStyle: {opacity: 0.18}, itemStyle: {opacity: 0.18}},
+        markArea: (k === 0 && covid) ? {silent: true, itemStyle: {color: escuro() ? 'rgba(255,255,255,.05)' : 'rgba(15,23,42,.05)'},
+          label: {color: c.texto2, position: 'insideTop', fontSize: 11}, data: [[{name: '2020–2021', xAxis: `Jan/${Math.max(2020, S.ini)}`}, {xAxis: `Dez/${Math.min(2021, S.fim)}`}]]} : undefined}))
+    }), true);
+    ch.off('datazoom');
+    ch.on('datazoom', () => {
+      const o = ch.getOption().dataZoom[0];
+      S.zoom = (o.start === 0 && o.end === 100) ? null : [rotulos[o.startValue], rotulos[o.endValue]];
+    });
+    ch.getZr().off('click');
+    ch.getZr().on('click', e => {
+      const p = [e.offsetX, e.offsetY];
+      if (!ch.containPixel('grid', p)) return;
+      const k = Math.round(ch.convertFromPixel({xAxisIndex: 0}, p)[0]);
+      if (k < 0 || k >= meses.length) return;
+      const m = D.meses[meses[k]];
+      S.ano = +m.slice(0, 4); S.dia = `${m}-01`;
+      irPara('calendario');
+    });
+    const resumo = gs.map(g => {
+      const v = meses.map(i => SR().mensal[g][i]); const mx = Math.max(...v); const k = v.indexOf(mx);
+      return `${NOME[g]}: total ${nf.format(v.reduce((a, b) => a + b, 0))}, maior mês ${rotulos[k]} com ${nf.format(mx)}`;
+    }).join('; ');
+    descrever('g-mensal', `Gráfico de linhas das internações por mês, ${S.ini}–${S.fim}, série ${S.serie}. ${resumo}.`);
+    $('tab-mensal').innerHTML = tabelaHTML(['Mês', ...gs.map(g => NOME[g])], meses.map((i, k) => [rotulos[k], ...gs.map(g => SR().mensal[g][i])]),
+      `Internações por mês, série ${S.serie}, ${S.ini}–${S.fim}`);
+  }
+  anuais();
+  comparacao();
+}
+
+function anuais() {
+  const c = cores(), gs = sel();
+  const anos = D.anos.filter(a => a >= S.ini && a <= S.fim);
+  const u = anoMax();
+  document.querySelectorAll('[data-escala]').forEach(b => b.setAttribute('aria-pressed', b.dataset.escala === S.escala));
+  $('lead-anual').textContent = `Clique num ano para abrir o calendário. ${S.escala === 'comum' ? 'Escala comum: as barras dos três grupos são comparáveis entre si.' : 'Escala própria em cada gráfico: as diarreicas são cerca de 40 vezes menos frequentes.'}` +
+    (anos.includes(u) && S.serie === 'corrigida' ? ` ${u} está sujeito a revisão (coleta com ${D.cobertura_janela[u]} de ${D.meses_extra_planejados} meses de arquivos posteriores).` : '');
+  if (!gs.length) { vazio('g-anual'); return; }
+  const tot = {}; gs.forEach(g => { const t = Calc.totaisAnuais(SR().diario[g], datas); tot[g] = anos.map(a => t[a]); });
+  const max = Math.max(...gs.flatMap(g => tot[g]));
+  const ids = gs.map(g => 'an-' + g);
+  const existentes = ids.every(id => $(id));
+  if (!existentes || $('g-anual').children.length !== gs.length) {
+    $('g-anual').innerHTML = gs.map(g => cartaoGrafico('an-' + g, `Internações por ano · ${NOME[g]}`, `${marcaSVG(g)}${NOME[g]}`, 'amplia exporta', 'medio')).join('');
+  }
+  gs.forEach(g => {
+    const ch = grafico('an-' + g);
+    ch.setOption(Object.assign(base(), {grid: {left: 46, right: 8, top: 14, bottom: 26},
+      tooltip: Object.assign(base().tooltip, {trigger: 'axis', axisPointer: {type: 'shadow'},
+        formatter: ps => `<b>${ps[0].axisValue}</b>${+ps[0].axisValue === u && S.serie === 'corrigida' ? ' (sujeito a revisão)' : ''}<br>${nf.format(ps[0].value)} internações`}),
+      xAxis: eixoX(c, {type: 'category', data: anos.map(String)}),
+      yAxis: eixoY(c, S.escala === 'comum' ? {max: Math.ceil(max / 100) * 100} : {}),
+      series: [{type: 'bar', data: tot[g], barMaxWidth: 26, itemStyle: {color: c[g], borderRadius: [4, 4, 0, 0]},
+        emphasis: {itemStyle: {color: c[g], shadowBlur: 0, borderColor: c.texto, borderWidth: 1}}, cursor: 'pointer'}]}), true);
+    ch.off('click');
+    ch.on('click', p => { S.ano = +p.name; S.dia = null; irPara('calendario'); });
+    descrever('an-' + g, `Gráfico de barras: ${NOME[g]} por ano, ${S.ini}–${S.fim}. ` + anos.map((a, k) => `${a}: ${nf.format(tot[g][k])}`).join('; ') + '.');
+  });
+}
+
+function comparacao() {
+  const c = cores(), C = D.comparacao, gs = sel();
+  if (!gs.length) { $('cmp-numeros').innerHTML = ''; return; }
+  $('cmp-numeros').innerHTML = gs.map(g => {
+    const t = C.total[g];
+    return `<div class="numero"><small>${marcaSVG(g)} ${NOME[g]}</small><b class="num">+${nf.format(t.diferenca)} <span style="font-size:.7em">(${dec(t.diferenca_pct, 1)}%)</span></b>
+      <small class="num">${nf.format(t.original)} na versão original → ${nf.format(t.corrigida)} na corrigida (${anoMin()}–${anoMax()})</small></div>`;
+  }).join('');
+  const serieAno = [];
+  gs.forEach(g => {
+    serieAno.push({name: `${NOME[g]} · original`, type: 'bar', data: C.por_ano[g].original, itemStyle: {color: c[g], opacity: 0.32}, barGap: '8%'});
+    serieAno.push({name: `${NOME[g]} · corrigida`, type: 'bar', data: C.por_ano[g].corrigida, itemStyle: {color: c[g]}});
+  });
+  const tt = Object.assign(base().tooltip, {trigger: 'axis', axisPointer: {type: 'shadow'}});
+  grafico('g-cmp-ano').setOption(Object.assign(base(), {grid: {left: 46, right: 8, top: 14, bottom: 26},
+    tooltip: Object.assign({}, tt, {valueFormatter: v => nf.format(v)}),
+    xAxis: eixoX(c, {type: 'category', data: D.anos.map(String)}), yAxis: eixoY(c), series: serieAno}), true);
+  grafico('g-cmp-mes').setOption(Object.assign(base(), {grid: {left: 46, right: 8, top: 14, bottom: 26},
+    tooltip: Object.assign({}, tt, {valueFormatter: v => nf.format(v) + ' internações'}),
+    xAxis: eixoX(c, {type: 'category', data: MESES}), yAxis: eixoY(c),
+    series: gs.map(g => ({name: NOME[g], type: 'bar', stack: 'r', data: C.recuperadas_por_mes_do_ano[g], itemStyle: {color: c[g]}}))}), true);
+  const sz = [];
+  gs.forEach(g => {
+    sz.push({name: `${NOME[g]} · original`, type: 'line', data: C.sazonal_original[g], symbol: SIMBOLO[g], symbolSize: 6, lineStyle: {color: c[g], type: 'dotted', width: 2}, itemStyle: {color: c.cartao, borderColor: c[g], borderWidth: 1.5}});
+    sz.push({name: `${NOME[g]} · corrigida`, type: 'line', data: C.sazonal_corrigida[g], symbol: SIMBOLO[g], symbolSize: 6, lineStyle: {color: c[g], width: 2}, itemStyle: {color: c[g]}});
+  });
+  grafico('g-cmp-saz').setOption(Object.assign(base(), {grid: {left: 42, right: 8, top: 14, bottom: 26},
+    tooltip: Object.assign(base().tooltip, {trigger: 'axis', valueFormatter: v => dec(v, 2) + ' por dia'}),
+    xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}), yAxis: eixoY(c, {axisLabel: {color: c.texto2, formatter: v => dec(v, 1)}}), series: sz}), true);
+  const soma = a => a.reduce((x, y) => x + y, 0);
+  const pctDez = g => { const r = C.recuperadas_por_mes_do_ano[g]; const t = soma(r); return t ? Math.round(r[11] / t * 100) : 0; };
+  $('cmp-nota').innerHTML = `Barras claras e linhas pontilhadas: versão original; escuras e contínuas: corrigida. Série completa (${anoMin()}–${anoMax()}), não muda com o período.
+    As internações recuperadas estão todas entre julho e dezembro (${gs.map(g => `${NOME[g].toLowerCase()}: ${pctDez(g)}% em dezembro`).join('; ')}).
+    Por isso a versão original também distorcia o perfil sazonal: o fim do ano parecia ter menos internações. Em nenhum dia a série corrigida tem menos internações que a original.`;
+  descrever('g-cmp-ano', `Barras dos totais anuais nas versões original e corrigida. ` + gs.map(g => `${NOME[g]}: ${nf.format(C.total[g].original)} na original e ${nf.format(C.total[g].corrigida)} na corrigida`).join('; ') + '.');
+  descrever('g-cmp-mes', `Barras empilhadas das internações recuperadas por mês do ano: ` + MESES.map((m, k) => `${m} ${soma(gs.map(g => C.recuperadas_por_mes_do_ano[g][k]))}`).join(', ') + '.');
+  descrever('g-cmp-saz', 'Linhas do perfil sazonal (internações por dia em cada mês) nas versões original e corrigida; as duas coincidem de janeiro a junho e se afastam no fim do ano.');
+  $('tab-cmp').innerHTML = tabelaHTML(['Ano', ...gs.flatMap(g => [`${NOME[g]} original`, `${NOME[g]} corrigida`, `${NOME[g]} diferença`])],
+    D.anos.map((a, k) => [String(a), ...gs.flatMap(g => [C.por_ano[g].original[k], C.por_ano[g].corrigida[k], C.por_ano[g].corrigida[k] - C.por_ano[g].original[k]])]),
+    'Internações por ano nas versões original e corrigida');
+}
+
+// ── Calendário ──────────────────────────────────────────────────────────────
+function faixas(max, g) {
+  const cortes = max <= 4 ? [1, 2, 3, 4] : max <= 9 ? [1, 3, 5, 7, 9] : [1, 3, 5, 8, 12];
+  const r = rampa(g);
+  const pecas = [{value: 0, label: '0', color: cores().zero}];
+  cortes.forEach((lo, k) => {
+    const hi = cortes[k + 1] ? cortes[k + 1] - 1 : null;
+    const cor = r[Math.round(k * (r.length - 1) / Math.max(1, cortes.length - 1))];
+    pecas.push(hi == null ? {gte: lo, label: `${lo}+`, color: cor} : lo === hi ? {value: lo, label: `${lo}`, color: cor} : {gte: lo, lte: hi, label: `${lo}–${hi}`, color: cor});
+  });
+  return pecas;
+}
+function corDaContagem(v, pecas) {
+  for (const p of pecas) { if (p.value != null ? v === p.value : (v >= p.gte && (p.lte == null || v <= p.lte))) return p.color; }
+  return pecas[pecas.length - 1].color;
+}
+function elevadosDe(g, ano) { return SR().elevados[g].filter(a => +a[0].slice(0, 4) === ano); }
+function garantirDia() {
+  const anos = D.anos.filter(a => a >= S.ini && a <= S.fim);
+  if (!anos.includes(S.ano)) S.ano = anos[anos.length - 1];
+  if (!S.dia || +S.dia.slice(0, 4) !== S.ano) S.dia = `${S.ano}-${S.dia ? S.dia.slice(5) : '01-01'}`;
+  if (!datas.includes(S.dia)) S.dia = `${S.ano}-${S.dia.slice(5, 7)}-28`;
+  if (!datas.includes(S.dia)) S.dia = `${S.ano}-01-01`;
+}
+function calendario() {
+  garantirDia();
+  const c = cores(), gs = sel();
+  const anos = D.anos.filter(a => a >= S.ini && a <= S.fim);
+  $('ano-valor').textContent = S.ano;
+  $('ano-ant').disabled = S.ano <= anos[0]; $('ano-prox').disabled = S.ano >= anos[anos.length - 1];
+  const [ya, ma] = S.dia.split('-');
+  $('mes-valor').textContent = `${MESES[+ma - 1]}/${ya}`;
+  $('mes-ant').disabled = S.dia.slice(0, 7) <= `${anos[0]}-01`; $('mes-prox').disabled = S.dia.slice(0, 7) >= `${anos[anos.length - 1]}-12`;
+  const fd = $('f-dia'); fd.min = `${anos[0]}-01-01`; fd.max = `${anos[anos.length - 1]}-12-31`; fd.value = S.dia;
+  $('f-elevados').checked = S.elevados;
+  // diagnóstico
+  $('t-diag').innerHTML = tabelaHTML(['Doença', `Dias sinalizados (${anoMin()}–${anoMax()})`, 'Esperados só pelo acaso no modelo', 'Variância/média dentro do mês'],
+    ORDEM.map(g => { const x = SR().diagnostico_elevados[g]; return [NOME[g], x.observados, dec(x.esperados_ao_acaso, 1), dec(x.razao_var_media, 2)]; }),
+    `Série ${S.serie}. Esperados ao acaso: soma de P(X ≥ limiar) em todos os dias, se as contagens seguissem exatamente o modelo. Variância/média acima de 1 indica mais variação que a de Poisson.`);
+  if (!gs.length) { vazio('g-cal'); $('dia-cartoes').innerHTML = ''; $('mes-grade').innerHTML = ''; grafico('g-dia').clear(); return; }
+  const precisa = $('g-cal').children.length !== gs.length || gs.some(g => !$('cal-' + g));
+  if (precisa) $('g-cal').innerHTML = gs.map(g => cartaoGrafico('cal-' + g, `Calendário ${S.ano} · ${NOME[g]}`, `${marcaSVG(g)}${NOME[g]} <span class="info" id="cal-info-${g}"></span>`, 'amplia exporta', 'cal-graf')).join('');
+  gs.forEach(g => {
+    const vals = SR().diario[g];
+    const dados = [];
+    datas.forEach((d, i) => { if (anoDe(i) === S.ano) dados.push([d, vals[i]]); });
+    const pecas = faixas(Math.max(...vals), g);
+    const el = elevadosDe(g, S.ano);
+    const total = dados.reduce((s, x) => s + x[1], 0);
+    $('cal-info-' + g).textContent = `· ${nf.format(total)} em ${S.ano}` + (S.elevados ? ` · ${el.length} com contagem elevada` : '');
+    const card = document.querySelector(`[data-grafico="cal-${g}"]`); if (card) card.dataset.titulo = `Calendário ${S.ano} · ${NOME[g]}`;
+    const ch = grafico('cal-' + g);
+    ch.setOption(Object.assign(base(), {
+      tooltip: Object.assign(base().tooltip, {formatter: x => {
+        const [d, v] = x.value; const a = el.find(t => t[0] === d);
+        return `<b>${dataBR(d)}</b>, ${SEMANA[new Date(d + 'T12:00:00Z').getUTCDay()]}<br>${NOME[g]}: <b>${nf.format(v)}</b> internaç${v === 1 ? 'ão' : 'ões'}` +
+          (a && S.elevados ? `<br><span style="color:${c.texto2}">Contagem elevada (Poisson): média do mês ${dec(a[2], 2)}/dia; limiar ≥ ${a[3]}; P(X ≥ ${a[1]}) = ${fp(a[4])}</span>` : '');
+      }}),
+      visualMap: {type: 'piecewise', pieces: pecas, orient: 'horizontal', right: 0, top: 0, itemWidth: 11, itemHeight: 11, itemGap: 6,
+        textStyle: {color: c.texto2, fontSize: 10.5}, seriesIndex: 0, selectedMode: false},
+      calendar: {range: String(S.ano), top: 34, left: 30, right: 6, bottom: 6, cellSize: ['auto', 14], splitLine: {show: false},
+        itemStyle: {borderColor: c.cartao, borderWidth: 2, color: c.zero},
+        yearLabel: {show: false}, dayLabel: {firstDay: 1, nameMap: ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], color: c.texto2, fontSize: 9.5},
+        monthLabel: {nameMap: MESES, color: c.texto2, fontSize: 11}},
+      series: [
+        {type: 'heatmap', coordinateSystem: 'calendar', data: dados, cursor: 'pointer',
+         emphasis: {itemStyle: {borderColor: c.texto, borderWidth: 1.5}}},
+        {type: 'scatter', coordinateSystem: 'calendar', data: S.elevados ? el.map(a => [a[0], a[1]]) : [], symbol: 'circle', symbolSize: 11, silent: true, z: 3,
+         itemStyle: {color: 'transparent', borderColor: c.texto, borderWidth: 1.6}},
+        {type: 'scatter', coordinateSystem: 'calendar', data: +S.dia.slice(0, 4) === S.ano ? [[S.dia, 0]] : [], symbol: 'rect', symbolSize: [16, 16], silent: true, z: 4,
+         itemStyle: {color: 'transparent', borderColor: c.destaque, borderWidth: 2.2}}
+      ]}), true);
+    ch.off('click');
+    ch.on('click', x => { if (x.seriesType === 'heatmap') { S.dia = x.value[0]; calendario(); escreverURL(); } });
+    descrever('cal-' + g, `Calendário de ${S.ano} para ${NOME[g]}: ${nf.format(total)} internações; dia com mais internações: ${(() => { let m = dados[0]; dados.forEach(x => { if (x[1] > m[1]) m = x; }); return `${dataBR(m[0])} (${m[1]})`; })()}.` +
+      (S.elevados ? ` ${el.length} dia(s) com contagem elevada segundo o modelo de Poisson.` : ''));
+  });
+  detalheDia();
+}
+function detalheDia() {
+  const c = cores(), gs = sel();
+  const i = datas.indexOf(S.dia);
+  if (i < 0) return;
+  const [yy, mm, dd] = S.dia.split('-');
+  $('dia-titulo').textContent = `${+dd} de ${MESES_L[+mm - 1]} de ${yy}, ${SEMANA[new Date(S.dia + 'T12:00:00Z').getUTCDay()]}`;
+  const mes = Calc.diasDoMes(datas, S.dia.slice(0, 7));
+  $('dia-cartoes').innerHTML = gs.map(g => {
+    const v = SR().diario[g][i];
+    const media = mes.reduce((s, k) => s + SR().diario[g][k], 0) / mes.length;
+    const el = S.elevados ? SR().elevados[g].find(a => a[0] === S.dia) : null;
+    return `<div class="dia-cartao">${marcaSVG(g)}<small>${NOME[g]}</small><b class="num">${nf.format(v)}</b>
+      <span></span><small>média do mês ${dec(media, 2)}/dia${el ? ` · contagem elevada (limiar ≥ ${el[3]})` : ''}</small></div>`;
+  }).join('');
+  // grade do mês
+  const primeiro = new Date(`${S.dia.slice(0, 7)}-01T12:00:00Z`).getUTCDay();
+  const desloc = (primeiro + 6) % 7; // semana começa na segunda
+  const pecas = {}; gs.forEach(g => { pecas[g] = faixas(Math.max(...SR().diario[g]), g); });
+  const cab = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d, k) => `<div class="cab" role="columnheader" aria-label="${['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'][k]}">${d}</div>`).join('');
+  let celulas = '';
+  for (let k = 0; k < desloc; k++) celulas += '<div aria-hidden="true"></div>';
+  mes.forEach(k => {
+    const d = datas[k], dia = +d.slice(8);
+    const valores = gs.map(g => SR().diario[g][k]);
+    const elev = S.elevados && gs.some(g => SR().elevados[g].some(a => a[0] === d));
+    const fundo = gs.length === 1 ? corDaContagem(valores[0], pecas[gs[0]]) : null;
+    const claroTexto = fundo && luminancia(fundo) < 0.38;
+    const rotulo = `${dataLonga(d)}: ` + gs.map((g, n) => `${NOME[g].toLowerCase()} ${valores[n]}`).join(', ') + (elev ? ', com contagem elevada' : '');
+    celulas += `<button type="button" role="gridcell" data-dia="${d}" aria-pressed="${d === S.dia}" tabindex="${d === S.dia ? 0 : -1}" aria-label="${rotulo}"
+      ${fundo ? `style="background:${fundo};color:${claroTexto ? '#fff' : '#0f172a'}"` : ''}>
+      <span class="d" ${fundo ? 'style="color:inherit;opacity:.85"' : ''}>${dia}</span>
+      <span class="v">${gs.map((g, n) => `<span style="color:${fundo ? 'inherit' : `var(--${g})`}">${gs.length > 1 ? GLIFO[g] : ''}${valores[n]}</span>`).join('')}</span>
+      ${elev ? '<span class="elev" aria-hidden="true">◆</span>' : ''}</button>`;
+  });
+  $('mes-grade').innerHTML = cab + celulas;
+  $('legenda-mes').innerHTML = (gs.length > 1 ? gs.map(g => `<span><span style="color:var(--${g})">${GLIFO[g]}</span> ${NOME[g]}</span>`).join('') : `<span>Cor: intensidade das internações de ${NOME[gs[0]].toLowerCase()}</span>`) +
+    (S.elevados ? '<span>◆ contagem elevada</span>' : '') + '<span>Setas do teclado mudam o dia</span>';
+  // gráfico do mês
+  const ch = grafico('g-dia');
+  ch.setOption(Object.assign(base(), {
+    title: {text: `${MESES_L[+mm - 1]} de ${yy}, dia a dia`, textStyle: {color: c.texto, fontSize: 13, fontWeight: 600}, left: 0, top: 0},
+    grid: {left: 32, right: 8, top: 30, bottom: 24},
+    tooltip: Object.assign(base().tooltip, {trigger: 'axis', formatter: ps => `<b>${ps[0].axisValue}/${mm}/${yy}</b><br>` + ps.map(p => `${p.marker}${p.seriesName}: <b>${p.value}</b>`).join('<br>')}),
+    xAxis: eixoX(c, {type: 'category', data: mes.map(k => datas[k].slice(8))}), yAxis: eixoY(c, {minInterval: 1}),
+    series: gs.map((g, n) => ({name: NOME[g], type: 'line', data: mes.map(k => SR().diario[g][k]), symbol: SIMBOLO[g], symbolSize: 6,
+      lineStyle: {width: 1.8, color: c[g]}, itemStyle: {color: c[g]}, emphasis: {focus: 'series'},
+      markLine: n === 0 ? {silent: true, symbol: 'none', animation: false, lineStyle: {color: c.destaque, type: 'solid', width: 1.5, opacity: .6}, label: {show: false}, data: [{xAxis: dd}]} : undefined}))
+  }), true);
+  ch.off('click');
+  ch.on('click', p => { S.dia = `${yy}-${mm}-${p.name}`; calendario(); escreverURL(); });
+  descrever('g-dia', `Linhas das internações por dia em ${MESES_L[+mm - 1]} de ${yy}: ` + gs.map(g => `${NOME[g]} total ${mes.reduce((s, k) => s + SR().diario[g][k], 0)}`).join('; ') + '.');
+}
+function luminancia(hex) {
+  const h = hex.replace('#', ''); const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function moverDia(delta) {
+  const i = datas.indexOf(S.dia) + delta;
+  if (i < 0 || i >= datas.length) return;
+  const a = anoDe(i);
+  if (a < S.ini || a > S.fim) return;
+  S.dia = datas[i]; S.ano = a;
+  calendario(); escreverURL();
+  const b = document.querySelector(`#mes-grade [data-dia="${S.dia}"]`); if (b) b.focus();
+}
+function moverMes(delta) {
+  let [a, m] = S.dia.split('-').map(Number);
+  m += delta; if (m < 1) { m = 12; a--; } if (m > 12) { m = 1; a++; }
+  if (a < S.ini || a > S.fim) return;
+  const d = Math.min(+S.dia.slice(8), new Date(Date.UTC(a, m, 0)).getUTCDate());
+  S.ano = a; S.dia = `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  calendario(); escreverURL();
+}
+
+// ── Sazonalidade ────────────────────────────────────────────────────────────
+function perfilPeriodo(g, anos, semZeros) {
+  // média por mês do ano (com ou sem zeros), mínimo e máximo das médias anuais e seus anos
+  const v = SR().diario[g], soma = Array(12).fill(0), n = Array(12).fill(0), somaZ = Array(12).fill(0), nZ = Array(12).fill(0);
+  const anual = {};
+  for (let i = 0; i < datas.length; i++) {
+    const a = anoDe(i); if (!anos.includes(a)) continue;
+    const m = +datas[i].slice(5, 7) - 1;
+    soma[m] += v[i]; n[m]++;
+    if (v[i] > 0) { somaZ[m] += v[i]; nZ[m]++; }
+    const k = a * 12 + m; anual[k] = anual[k] || [0, 0]; anual[k][0] += v[i]; anual[k][1]++;
+  }
+  const media = soma.map((s, m) => n[m] ? s / n[m] : null), semz = somaZ.map((s, m) => nZ[m] ? s / nZ[m] : null);
+  const min = [], max = [], amin = [], amax = [];
+  for (let m = 0; m < 12; m++) {
+    let lo = Infinity, hi = -Infinity, alo = null, ahi = null;
+    anos.forEach(a => { const x = anual[a * 12 + m]; if (!x) return; const mm = x[0] / x[1]; if (mm < lo) { lo = mm; alo = a; } if (mm > hi) { hi = mm; ahi = a; } });
+    min.push(lo); max.push(hi); amin.push(alo); amax.push(ahi);
+  }
+  return semZeros ? semz : {media, min, max, amin, amax};
+}
+function anosSaz() { return D.anos.filter(a => a >= S.ini && a <= S.fim && !excluidos().includes(a)); }
+function sazonalidade() {
+  const c = cores(), gs = sel(), anos = anosSaz();
+  $('lead-saz').textContent = `Média de internações por dia em cada mês do ano, contando os dias sem registro como zero (${rotPeriodo()}, série ${S.serie}). A faixa vai do ano com a menor ao ano com a maior média daquele mês. É uma descrição: não há teste estatístico da presença de sazonalidade, e o pico não cai no mesmo mês em todos os anos.`;
+  if (!gs.length) { vazio('g-saz'); vazio('g-zeros'); grafico('g-mapa').clear(); return; }
+  if ($('g-saz').children.length !== gs.length || gs.some(g => !$('sz-' + g)))
+    $('g-saz').innerHTML = gs.map(g => cartaoGrafico('sz-' + g, `Perfil sazonal · ${NOME[g]}`, `${marcaSVG(g)}${NOME[g]}`, 'amplia exporta', 'medio')).join('');
+  gs.forEach(g => {
+    const s = perfilPeriodo(g, anos);
+    const ch = grafico('sz-' + g);
+    ch.group = 'saz';
+    ch.setOption(Object.assign(base(), {grid: {left: 42, right: 8, top: 24, bottom: 26},
+      tooltip: Object.assign(base().tooltip, {trigger: 'axis', formatter: a => {
+        const k = a[0].dataIndex;
+        return `<b>${MESES_L[k]}</b> (${rotPeriodo()})<br>média: <b>${dec(s.media[k], 2)}</b> internações por dia<br>` +
+          `<span style="color:${c.texto2}">mínimo ${dec(s.min[k], 2)} (${s.amin[k]}) · máximo ${dec(s.max[k], 2)} (${s.amax[k]})</span>`;
+      }}),
+      xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}),
+      yAxis: eixoY(c, {name: 'internações/dia', nameTextStyle: {color: c.texto2, align: 'left', padding: [0, 0, 0, -30]}, axisLabel: {color: c.texto2, formatter: v => dec(v, v < 1 ? 2 : 1)}}),
+      series: [
+        {name: 'mínimo', type: 'line', data: s.min, stack: 'faixa', symbol: 'none', lineStyle: {opacity: 0}, silent: true, tooltip: {show: false}},
+        {name: 'faixa mínimo–máximo', type: 'line', data: s.max.map((v, k) => v - s.min[k]), stack: 'faixa', symbol: 'none', lineStyle: {opacity: 0}, silent: true, areaStyle: {color: c[g], opacity: 0.15}},
+        {name: 'média', type: 'line', data: s.media, symbol: SIMBOLO[g], symbolSize: 7, lineStyle: {width: 2, color: c[g]}, itemStyle: {color: c[g]}}
+      ]}), true);
+    ch.off('updateAxisPointer');
+    ch.on('updateAxisPointer', e => { const ax = e.axesInfo && e.axesInfo[0]; if (ax) destacarMesMapa(ax.value); });
+    const kmax = s.media.indexOf(Math.max(...s.media)), kmin = s.media.indexOf(Math.min(...s.media));
+    descrever('sz-' + g, `Perfil sazonal de ${NOME[g]} (${rotPeriodo()}): maior média em ${MESES_L[kmax]} (${dec(s.media[kmax], 2)} por dia), menor em ${MESES_L[kmin]} (${dec(s.media[kmin], 2)}).`);
+  });
+  echarts.connect('saz');
+  mapaCalor(anos);
+  zeros(anos);
+}
+let mapaDados = null;
+function mapaCalor(anos) {
+  const c = cores();
+  const g = sel().includes(S.gMapa) ? S.gMapa : sel()[0];
+  S.gMapa = g;
+  document.querySelectorAll('#f-mapa [data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === g));
+  const M = Calc.mediasMensais(SR().diario[g], datas, anos);
+  let max = 0; M.forEach(l => l.forEach(v => { if (v > max) max = v; }));
+  const r = rampa(g);
+  const corEm = t => { // interpolação na rampa para escolher a cor do texto
+    const x = Math.max(0, Math.min(1, t)) * (r.length - 1), i = Math.floor(x), f = x - i;
+    const a = r[i], b = r[Math.min(i + 1, r.length - 1)];
+    const mix = k => Math.round(parseInt(a.slice(k, k + 2), 16) * (1 - f) + parseInt(b.slice(k, k + 2), 16) * f).toString(16).padStart(2, '0');
+    return '#' + mix(1) + mix(3) + mix(5);
+  };
+  mapaDados = [];
+  anos.forEach((a, y) => M[y].forEach((v, m) => {
+    const fundo = corEm(max ? v / max : 0);
+    mapaDados.push({value: [m, y, +v.toFixed(2)], label: {color: luminancia(fundo) < 0.36 ? '#ffffff' : '#0f172a'}});
+  }));
+  $('lead-mapa').textContent = `Média de internações por dia em cada mês de cada ano, ${rotPeriodo()}, série ${S.serie}. Passe o cursor para destacar a linha e a coluna.`;
+  $('info-mapa').innerHTML = `${marcaSVG(g)} ${NOME[g]} · internações por dia`;
+  const card = document.querySelector('[data-grafico="g-mapa"]'); card.dataset.titulo = `Média de internações por dia, mês a mês · ${NOME[g]}`;
+  $('g-mapa').style.height = (96 + 30 * anos.length) + 'px';
+  const ch = grafico('g-mapa');
+  ch.resize();
+  ch.setOption(Object.assign(base(), {grid: {left: 46, right: 10, top: 8, bottom: 62},
+    tooltip: Object.assign(base().tooltip, {formatter: x => `<b>${MESES_L[x.value[0]]} de ${anos[x.value[1]]}</b><br>${dec(x.value[2], 2)} internações por dia`}),
+    xAxis: eixoX(c, {type: 'category', data: MESES, splitArea: {show: false}, position: 'top', axisLine: {show: false}}),
+    yAxis: {type: 'category', data: anos.map(String), inverse: true, axisLine: {show: false}, axisTick: {show: false}, axisLabel: {color: c.texto2}},
+    visualMap: {min: 0, max: Math.max(max, 0.01), calculable: false, orient: 'horizontal', left: 'center', bottom: 4, itemHeight: 180, itemWidth: 10,
+      inRange: {color: r}, textStyle: {color: c.texto2}, formatter: v => dec(v, 1), text: ['mais', 'menos']},
+    series: [{type: 'heatmap', data: mapaDados, label: {show: innerWidth > 700, fontSize: 10, formatter: x => dec(x.value[2], 1)},
+      itemStyle: {borderColor: c.cartao, borderWidth: 2, borderRadius: 3},
+      emphasis: {itemStyle: {borderColor: c.texto, borderWidth: 1.5}}, blur: {itemStyle: {opacity: 0.35}, label: {opacity: 0.5}}}]}), true);
+  ch.off('mouseover'); ch.off('mouseout');
+  ch.on('mouseover', p => {
+    if (p.seriesType !== 'heatmap') return;
+    const [m, y] = p.value;
+    const idx = mapaDados.map((d, i) => (d.value[0] === m || d.value[1] === y) ? i : -1).filter(i => i >= 0);
+    ch.dispatchAction({type: 'downplay', seriesIndex: 0});
+    ch.dispatchAction({type: 'highlight', seriesIndex: 0, dataIndex: idx});
+  });
+  ch.on('mouseout', () => ch.dispatchAction({type: 'downplay', seriesIndex: 0}));
+  let kmax = 0; mapaDados.forEach((d, i) => { if (d.value[2] > mapaDados[kmax].value[2]) kmax = i; });
+  descrever('g-mapa', `Mapa de calor de ${NOME[g]}: média de internações por dia por mês e ano, ${rotPeriodo()}. Maior valor em ${MESES_L[mapaDados[kmax].value[0]]} de ${anos[mapaDados[kmax].value[1]]} (${dec(mapaDados[kmax].value[2], 2)}).`);
+  $('tab-mapa').innerHTML = tabelaHTML(['Ano', ...MESES], anos.map((a, y) => [String(a), ...M[y].map(v => dec(v, 2))]), `Média de internações por dia, ${NOME[g]}, série ${S.serie}`);
+}
+function destacarMesMapa(m) {
+  const ch = graficos['g-mapa']; if (!ch || !mapaDados) return;
+  ch.dispatchAction({type: 'downplay', seriesIndex: 0});
+  ch.dispatchAction({type: 'highlight', seriesIndex: 0, dataIndex: mapaDados.map((d, i) => d.value[0] === m ? i : -1).filter(i => i >= 0)});
+}
+function zeros(anos) {
+  const c = cores(), gs = sel();
+  if ($('g-zeros').children.length !== gs.length || gs.some(g => !$('zr-' + g)))
+    $('g-zeros').innerHTML = gs.map(g => cartaoGrafico('zr-' + g, `Média com e sem dias zerados · ${NOME[g]}`, `${marcaSVG(g)}${NOME[g]}`, 'amplia exporta', 'baixo')).join('');
+  const linhas = MESES.map((m, k) => [m]);
+  gs.forEach(g => {
+    const com = perfilPeriodo(g, anos).media, sem = perfilPeriodo(g, anos, true);
+    MESES.forEach((m, k) => linhas[k].push(dec(com[k], 2), dec(sem[k], 2)));
+    grafico('zr-' + g).setOption(Object.assign(base(), {grid: {left: 38, right: 8, top: 30, bottom: 24},
+      legend: {top: 0, right: 0, textStyle: {color: c.texto2, fontSize: 11}, itemWidth: 16, itemHeight: 8},
+      tooltip: Object.assign(base().tooltip, {trigger: 'axis', valueFormatter: v => dec(v, 2) + ' por dia'}),
+      xAxis: eixoX(c, {type: 'category', data: MESES, boundaryGap: false}), yAxis: eixoY(c, {min: 0, axisLabel: {color: c.texto2, formatter: v => dec(v, v < 1 ? 2 : 1)}}),
+      series: [{name: 'com zeros (painel)', type: 'line', data: com, symbol: SIMBOLO[g], symbolSize: 5, lineStyle: {color: c[g], width: 2}, itemStyle: {color: c[g]}},
+               {name: 'só dias com registro (relatório)', type: 'line', data: sem, symbol: SIMBOLO[g], symbolSize: 5, lineStyle: {color: c[g], width: 1.6, type: 'dotted'}, itemStyle: {color: c.cartao, borderColor: c[g]}}]}), true);
+    descrever('zr-' + g, `${NOME[g]}: média anual de ${dec(com.reduce((a, b) => a + b, 0) / 12, 2)} por dia contando zeros, contra ${dec(sem.reduce((a, b) => a + b, 0) / 12, 2)} só com os dias com registro.`);
+  });
+  $('t-zeros').innerHTML = tabelaHTML(['Mês', ...gs.flatMap(g => [`${NOME[g]} com zeros`, `${NOME[g]} só dias com registro`])], linhas, `Internações por dia, ${rotPeriodo()}, série ${S.serie}`);
+}
+
+// ── Tendências ──────────────────────────────────────────────────────────────
+function tendencias() {
+  const c = cores(), gs = sel();
+  $('lead-tend').textContent = `Totais anuais (${rotCenario()}, série ${S.serie}) e reta de Theil-Sen tracejada. Os testes usam a série completa ou o cenário de sensibilidade marcado nos filtros, não o período selecionado. A análise principal é a do relatório final; as complementares estão separadas até decisão da orientação.`;
+  if (!gs.length) { vazio('g-tend'); $('t-mk').innerHTML = $('t-comp').innerHTML = $('t-sens').innerHTML = ''; return; }
+  if ($('g-tend').children.length !== gs.length || gs.some(g => !$('td-' + g)))
+    $('g-tend').innerHTML = gs.map(g => `<div class="cartao" data-grafico="td-${g}" data-titulo="Tendência anual · ${NOME[g]}">
+      <div class="cartao-topo"><h3>${marcaSVG(g)}${NOME[g]}</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
+      <div class="tend-num" id="tn-${g}"></div><div class="graf baixo" id="td-${g}" role="img"></div></div>`).join('');
+  gs.forEach(g => {
+    const e = est()[g], mk = e.mk;
+    $('tn-' + g).innerHTML = `<div><small>Inclinação de Theil-Sen</small><b class="num">${sinal(mk.theil_sen)}/ano</b><small>IC 95% ${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}<sup>*</sup></small></div>
+      <div><small>Mann-Kendall anual</small><b class="num">p ${fp(mk.p)}</b><small>tau ${dec(mk.tau, 3)} · ${mk.n} anos</small></div>
+      <div><small>Mann-Kendall sazonal</small><b class="num">p ${fp(e.mk_sazonal.p)}</b><small>${sinal(e.mk_sazonal.theil_sen)} internações/mês por ano</small></div>
+      <div><small>Sazonal com dependência <span class="selo comp">complementar</span></small><b class="num">p ${fp(e.mk_sazonal_dependencia.p)}</b><small>Hirsch e Slack (1984)</small></div>`;
+    grafico('td-' + g).setOption(Object.assign(base(), {grid: {left: 46, right: 10, top: 26, bottom: 26},
+      legend: {top: 0, right: 0, textStyle: {color: c.texto2, fontSize: 11}, itemWidth: 18, itemHeight: 8},
+      tooltip: Object.assign(base().tooltip, {trigger: 'axis', valueFormatter: v => v == null ? '–' : nf.format(Math.round(v))}),
+      xAxis: eixoX(c, {type: 'category', data: e.anos.map(String)}), yAxis: eixoY(c, {scale: true}),
+      series: [
+        {name: 'Total observado', type: 'line', data: e.totais, symbol: SIMBOLO[g], symbolSize: 7, lineStyle: {width: 2, color: c[g]}, itemStyle: {color: c[g]}},
+        {name: 'Theil-Sen', type: 'line', data: e.anos.map(a => mk.intercepto + mk.theil_sen * a), symbol: 'none', lineStyle: {width: 1.6, type: 'dashed', color: c.texto2}}
+      ]}), true);
+    descrever('td-' + g, `${NOME[g]}: totais anuais de ${e.anos[0]} a ${e.anos[e.anos.length - 1]} e reta de Theil-Sen com inclinação de ${dec(mk.theil_sen)} internações por ano; Mann-Kendall anual p ${fp(mk.p)}.`);
+  });
+  const H = SR().holm;
+  $('t-mk').innerHTML = tabelaHTML(['Doença', 'Teste', 'Período', 'Tau', 'Valor-p', 'Inclinação de Theil-Sen'],
+    gs.flatMap(g => { const e = est()[g]; return [
+      [NOME[g], `Mann-Kendall anual (n = ${e.mk.n} anos)`, rotCenario(), dec(e.mk.tau, 3), fp(e.mk.p), `${dec(e.mk.theil_sen)} internações/ano`],
+      ['', 'Mann-Kendall sazonal (Hirsch et al., 1982)', rotCenario(), '–', fp(e.mk_sazonal.p), `${dec(e.mk_sazonal.theil_sen, 2)} internações/mês, por ano`]]; }),
+    `Análise principal <span class="selo">série ${S.serie}</span>`, true);
+  $('t-comp').innerHTML = tabelaHTML(['Doença', 'IC 95% Theil-Sen anual*', 'Correlação entre anos seguidos', 'Autocorrelação dos resíduos mensais (lag 1)', 'MK sazonal com dependência: p', 'IC 95% Theil-Sen sazonal com dependência', ...(S.semCovid ? [] : ['Holm (6 testes): anual; sazonal'])],
+    gs.map(g => { const e = est()[g]; return [NOME[g], `${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}`, dec(e.autocorrelacao_anual.pearson_anos_seguidos, 2),
+      dec(e.autocorrelacao_mensal.lag1, 2), fp(e.mk_sazonal_dependencia.p), `${dec(e.theil_sen_sazonal_ic_dependencia.inf, 2)} a ${dec(e.theil_sen_sazonal_ic_dependencia.sup, 2)}`,
+      ...(S.semCovid ? [] : [`${fp(H[g + '_anual'])}; ${fp(H[g + '_sazonal'])}`])]; }),
+    `Análises complementares <span class="selo comp">não adotadas como principais</span> <span class="selo">${rotCenario()}</span>`, true);
+  $('nota-comp').innerHTML = `* O intervalo de Sen supõe anos independentes. Na série corrigida completa, a correlação entre anos seguidos é de ${dec(D.series.corrigida.estatisticas.completa.resp.autocorrelacao_anual.pearson_anos_seguidos, 2)} nas respiratórias e
+    ${dec(D.series.corrigida.estatisticas.completa.cardio.autocorrelacao_anual.pearson_anos_seguidos, 2)} nas cardiovasculares, então o intervalo pode estar estreito demais; com 11 anos essa correlação também é muito incerta (limite aproximado de ±${dec(D.series.corrigida.estatisticas.completa.resp.autocorrelacao_anual.limite_95, 2)}).
+    O teste sazonal com dependência inclui a correlação entre os meses, que é alta nos resíduos mensais. O Holm ajusta os 6 testes principais da série completa (3 anuais e 3 sazonais).
+    Estas análises foram acrescentadas depois de observar os dados, numa revisão do método.`;
+  const cen = SR().estatisticas, outra = S.serie === 'corrigida' ? 'original' : 'corrigida';
+  const linha = (g, e, rot, nome) => [nome, rot, `${dec(e.mk.theil_sen)} (${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)})`, fp(e.mk.p), fp(e.mk_sazonal.p), fp(e.mk_sazonal_dependencia.p)];
+  $('t-sens').innerHTML = tabelaHTML(['Doença', 'Cenário', 'Theil-Sen anual (IC 95%)', 'p anual', 'p sazonal', 'p sazonal com dependência'],
+    gs.flatMap(g => [linha(g, cen.completa[g], 'Série completa (principal)', NOME[g]), linha(g, cen.sem_2020_2021[g], 'Sem 2020–2021', ''),
+      linha(g, cen.sem_2025[g], 'Sem 2025', ''), linha(g, D.series[outra].estatisticas.completa[g], `Série ${outra}, completa`, '')]),
+    `Análises de sensibilidade <span class="selo">série ${S.serie}</span>`, true);
+}
+
+// ── Tabelas ─────────────────────────────────────────────────────────────────
+function tabelaHTML(cab, linhas, legenda, grupos) {
+  const fmt = v => typeof v === 'number' ? nf.format(v) : esc(v);
+  return `<table>${legenda ? `<caption>${legenda}</caption>` : ''}<thead><tr>${cab.map((c, k) => `<th scope="col" class="${k ? '' : 'txt'}">${c}</th>`).join('')}</tr></thead><tbody>` +
+    linhas.map((l, n) => `<tr class="${grupos && n && l[0] ? 'grupo-ini' : ''}">${l.map((v, k) => k ? `<td>${fmt(v)}</td>` : `<th scope="row" class="txt" style="font-weight:${l[0] ? 600 : 400}">${fmt(v)}</th>`).join('')}</tr>`).join('') + '</tbody></table>';
+}
+
+// ── Dados e método ──────────────────────────────────────────────────────────
+const EXPORTACOES = [
+  ['internacoes_diarias.csv', 'Contagem por dia (com zeros), por grupo, nas duas séries'],
+  ['internacoes_mensais.csv', 'Total por mês'],
+  ['internacoes_anuais.csv', 'Total por ano'],
+  ['sazonalidade.csv', 'Média de internações por dia em cada mês do ano, mínimo, máximo e anos, com e sem zeros, por cenário'],
+  ['estatisticas.csv', 'Mann-Kendall, Theil-Sen e intervalos, principais e complementares, por cenário'],
+  ['comparacao_extratores.csv', 'Total por mês nas versões original e corrigida e a diferença'],
+  ['metadados.json', 'Versão, data da coleta, fonte, período, unidade e descrição de cada arquivo'],
+];
+function linhasPeriodo() {
+  const gs = sel();
+  if (S.nivel === 'ano') {
+    const anos = D.anos.filter(a => a >= S.ini && a <= S.fim);
+    const t = {}; gs.forEach(g => { t[g] = Calc.totaisAnuais(SR().diario[g], datas); });
+    return {cab: ['Ano', ...gs.map(g => NOME[g])], linhas: anos.map(a => [String(a), ...gs.map(g => t[g][a])])};
+  }
+  const meses = Calc.mesesNoPeriodo(D.meses, S.ini, S.fim);
+  return {cab: ['Mês', ...gs.map(g => NOME[g])], linhas: meses.map(i => [D.meses[i], ...gs.map(g => SR().mensal[g][i])])};
+}
+function csvPeriodo() {
+  const {cab, linhas} = linhasPeriodo();
+  return [[`# Internações SIH/SUS de residentes de Botucatu/SP; unidade: internações (AIH) por ${S.nivel === 'ano' ? 'ano' : 'mês'}; série ${S.serie}; período ${S.ini}-${S.fim}; dados ${D.versao_dados}; coleta ${D.data_coleta}; fonte DATASUS`], cab, ...linhas].map(l => l.join(';')).join('\n');
+}
+function dadosMetodo() {
+  $('disponiveis').innerHTML = `<ul>
+    <li><b>Série corrigida</b> (principal), versão ${esc(D.versao_dados)}: contagem diária de ${dataBR(D.inicio)} a ${dataBR(D.fim)} nos três grupos, com zeros.</li>
+    <li><b>Série original</b>, do extrator do relatório final, só para comparação.</li>
+    <li><b>Resultados estatísticos</b> das análises principais, complementares e de sensibilidade (cenários: série completa, sem 2020–2021, sem 2025).</li>
+    <li><b>Registro da coleta:</b> arquivos RD lidos, ausentes (${D.arquivos_ausentes.map(esc).join(', ') || 'nenhum'}) e cobertura da janela posterior de cada ano, em
+      <a href="${REPO}/blob/main/dados/corrigida/coleta_versao.json">coleta_versao.json</a>.</li>
+    <li>Os dados publicados são agregados por dia, sem identificação de pacientes.</li></ul>`;
+  $('lista-exportacoes').innerHTML = EXPORTACOES.map(([f, t]) => `<li><a href="exportacoes/${f}" download><span class="arq">${f}</span><small>${t}</small></a></li>`).join('') +
+    `<li><a href="dados.json" download><span class="arq">dados.json</span><small>Tudo o que o painel desenha (esquema em painel/gerar_dados_html.py)</small></a></li>`;
+  document.querySelectorAll('[data-nivel]').forEach(b => b.setAttribute('aria-pressed', b.dataset.nivel === S.nivel));
+  if (!sel().length) { vazio('t-dados'); }
+  else {
+    const {cab, linhas} = linhasPeriodo();
+    $('t-dados').innerHTML = tabelaHTML(cab, linhas, `<span class="nota">Série ${S.serie}, ${S.ini}–${S.fim}, internações por ${S.nivel === 'ano' ? 'ano' : 'mês'}</span>`);
+  }
+  $('baixar').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + csvPeriodo());
+  $('baixar').setAttribute('download', `internacoes_botucatu_${S.serie}_${S.nivel}_${S.ini}-${S.fim}.csv`);
+  if (!$('fluxo').dataset.ok) {
+    fetch('assets/fluxograma_pipeline.svg').then(r => r.text()).then(t => {
+      if (/^\s*<svg[\s>]/.test(t)) { $('fluxo').innerHTML = t; $('fluxo').dataset.ok = 1; }
+    }).catch(() => {});
+  }
+}
+function copiar(texto, alvo, ok) {
+  const feito = () => { $(alvo).textContent = ok; $(alvo).classList.add('ok'); anunciar(ok); setTimeout(() => { $(alvo).textContent = ''; $(alvo).classList.remove('ok'); }, 2600); };
+  const falha = () => { $(alvo).textContent = 'Não deu para copiar neste navegador.'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(feito, falha); else falha();
+}
+
+// ── Eventos ─────────────────────────────────────────────────────────────────
+function irPara(aba) { if (S.aba === aba) { desenhar(); return; } mostrarAba(aba, true); }
+function ligarEventos() {
+  addEventListener('hashchange', () => {
+    const antes = S.aba; lerURL();
+    if (S.aba !== antes) mostrarAba(S.aba, true); else desenhar();
+    const h = location.hash.slice(1).split('?')[0];
+    if (h.startsWith('dm-') && $(h)) $(h).scrollIntoView({behavior: MOV.reduzido() ? 'auto' : 'smooth'});
+  });
+  const abas = [...document.querySelectorAll('#abas [role=tab]')];
+  abas.forEach((t, k) => {
+    t.addEventListener('click', e => { e.preventDefault(); mostrarAba(t.getAttribute('href').slice(1), true); });
+    t.addEventListener('keydown', e => {
+      let n = null;
+      if (e.key === 'ArrowRight') n = (k + 1) % abas.length;
+      if (e.key === 'ArrowLeft') n = (k - 1 + abas.length) % abas.length;
+      if (e.key === 'Home') n = 0;
+      if (e.key === 'End') n = abas.length - 1;
+      if (n != null) { e.preventDefault(); abas[n].focus(); mostrarAba(abas[n].getAttribute('href').slice(1), false); }
+    });
+  });
+  document.querySelectorAll('[data-ir]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); mostrarAba('dados', false);
+    requestAnimationFrame(() => $(a.dataset.ir).scrollIntoView({behavior: MOV.reduzido() ? 'auto' : 'smooth'}));
+  }));
+  document.querySelectorAll('.indice a').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); $(a.getAttribute('href').slice(1)).scrollIntoView({behavior: MOV.reduzido() ? 'auto' : 'smooth'});
+  }));
+  $('f-grupos').addEventListener('click', e => {
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    const g = b.dataset.g; S.grupos.has(g) ? S.grupos.delete(g) : S.grupos.add(g);
+    anunciar(`${NOME[g]} ${S.grupos.has(g) ? 'mostrado' : 'escondido'}.`);
+    desenhar();
+  });
+  $('kpis').addEventListener('click', e => {
+    const b = e.target.closest('[data-kpi]'); if (!b) return;
+    const g = b.dataset.kpi;
+    if (S.grupos.size === 1 && S.grupos.has(g)) { S.grupos = new Set(ORDEM); anunciar('Mostrando os três grupos.'); }
+    else { S.grupos = new Set([g]); anunciar(`Mostrando só ${NOME[g].toLowerCase()}.`); }
+    desenhar();
+    const novo = document.querySelector(`[data-kpi="${g}"]`); if (novo) novo.focus();
+  });
+  $('f-ini').addEventListener('change', e => { definirPeriodo(e.target.value, S.fim, true); desenhar(); });
+  $('f-fim').addEventListener('change', e => { definirPeriodo(S.ini, e.target.value, true); desenhar(); });
+  $('f-atalhos').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { definirPeriodo(+b.dataset.a, +b.dataset.b, true); desenhar(); } });
+  $('f-serie').addEventListener('change', e => { S.serie = e.target.value; anunciar(`Série ${S.serie}.`); desenhar(); });
+  $('f-covid').addEventListener('change', e => { S.semCovid = e.target.checked; anunciar(S.semCovid ? 'Análise de sensibilidade sem 2020–2021.' : 'Série completa.'); desenhar(); });
+  $('ativos').addEventListener('click', e => {
+    if (e.target.id !== 'restaurar') return;
+    S.grupos = new Set(ORDEM); S.ini = anoMin(); S.fim = anoMax(); S.serie = 'corrigida'; S.semCovid = false; S.zoom = null;
+    anunciar('Filtros restaurados.'); desenhar(); $('f-ini').focus();
+  });
+  $('filtros-resumo').addEventListener('click', () => {
+    const f = $('filtros'), aberto = !f.classList.contains('aberto');
+    f.classList.toggle('aberto', aberto); $('filtros-resumo').setAttribute('aria-expanded', aberto);
+  });
+  document.querySelectorAll('[data-escala]').forEach(b => b.addEventListener('click', () => { S.escala = b.dataset.escala; anuais(); montarAcoes(); escreverURL(); }));
+  $('f-mapa').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { S.gMapa = b.dataset.m; mapaCalor(anosSaz()); escreverURL(); } });
+  // calendário
+  $('ano-ant').addEventListener('click', () => { S.ano--; S.dia = `${S.ano}${S.dia.slice(4)}`; calendario(); escreverURL(); });
+  $('ano-prox').addEventListener('click', () => { S.ano++; S.dia = `${S.ano}${S.dia.slice(4)}`; calendario(); escreverURL(); });
+  $('mes-ant').addEventListener('click', () => moverMes(-1));
+  $('mes-prox').addEventListener('click', () => moverMes(1));
+  $('f-dia').addEventListener('change', e => {
+    const v = e.target.value; if (!datas.includes(v)) return;
+    const a = +v.slice(0, 4); if (a < S.ini || a > S.fim) { anunciar('Data fora do período selecionado.'); e.target.value = S.dia; return; }
+    S.dia = v; S.ano = a; calendario(); escreverURL();
+  });
+  $('f-elevados').addEventListener('change', e => { S.elevados = e.target.checked; anunciar(S.elevados ? 'Mostrando dias com contagem elevada.' : 'Sinalizações escondidas.'); calendario(); escreverURL(); });
+  $('mes-grade').addEventListener('click', e => { const b = e.target.closest('[data-dia]'); if (b) { S.dia = b.dataset.dia; S.ano = +S.dia.slice(0, 4); calendario(); escreverURL(); const n = document.querySelector(`#mes-grade [data-dia="${S.dia}"]`); if (n) n.focus(); } });
+  $('mes-grade').addEventListener('keydown', e => {
+    const passo = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7}[e.key];
+    if (passo) { e.preventDefault(); moverDia(passo); }
+    if (e.key === 'PageUp') { e.preventDefault(); moverMes(-1); }
+    if (e.key === 'PageDown') { e.preventDefault(); moverMes(1); }
+  });
+  // tabela e cópia
+  document.querySelectorAll('[data-nivel]').forEach(b => b.addEventListener('click', () => { S.nivel = b.dataset.nivel; dadosMetodo(); escreverURL(); }));
+  $('copiar').addEventListener('click', () => copiar(csvPeriodo(), 'copiado', 'Tabela copiada.'));
+  $('copiar-citacao').addEventListener('click', () => copiar($('citacao').textContent, 'citacao-ok', 'Citação copiada.'));
+  $('compartilhar').addEventListener('click', () => {
+    escreverURL();
+    const t = $('compartilhar').querySelector('.txt'), antes = t.textContent;
+    const ok = () => { t.textContent = 'Link copiado'; anunciar('Link desta visualização copiado.'); setTimeout(() => { t.textContent = antes; }, 2200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(ok, () => anunciar('Não deu para copiar o link.'));
+  });
+  // ações dos gráficos
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-acao]'); if (!b) return;
+    const id = b.dataset.alvo, acao = b.dataset.acao;
+    if (acao === 'zoom' && graficos[id]) { graficos[id].dispatchAction({type: 'dataZoom', start: 0, end: 100}); if (id === 'g-mensal') S.zoom = null; anunciar('Zoom restaurado.'); }
+    if (acao === 'amplia') ampliar(id, b);
+    if (acao === 'png' || acao === 'svg') exportar(id === 'g-ampliado' ? 'g-ampliado' : id, acao);
+  });
+  const fecharDialogo = () => { const d = $('ampliar'); if (typeof d.close === 'function') d.close(); else { d.removeAttribute('open'); fecharAmpliado(); } };
+  $('ampliar-fechar').addEventListener('click', fecharDialogo);
+  $('ampliar').addEventListener('close', fecharAmpliado);
+  $('ampliar').addEventListener('click', e => { if (e.target === $('ampliar')) fecharDialogo(); });
+  $('ampliar').addEventListener('keydown', e => { if (e.key === 'Escape' && typeof $('ampliar').close !== 'function') fecharDialogo(); });
+  // tema
+  document.querySelectorAll('[data-tema]').forEach(b => b.addEventListener('click', () => { aplicarTema(b.dataset.tema, true); desenhar(); }));
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.tema === 'auto') { aplicarTema('auto'); desenhar(); } });
+  let espera;
+  addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => { redimensionar(); moverIndicador(); }, 120); });
+}
+
+// ── Início ──────────────────────────────────────────────────────────────────
+function iniciar() {
+  let t = 'auto'; try { t = localStorage.getItem('tema') || 'auto'; } catch (e) { /* sem armazenamento */ }
+  aplicarTema(t, false);
+  fetch('dados.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
+    if (j.versao_esquema !== 2) throw new Error('dados.json de versão inesperada');
+    D = j;
+    datas = Calc.datas(D.inicio, D.series.corrigida.diario.resp.length);
+    S.ini = anoMin(); S.fim = anoMax(); S.ano = anoMax();
+    lerURL();
+    cabecalho();
+    ligarEventos();
+    mostrarAba(S.aba, false);
+    setTimeout(() => { carregando = false; }, MOV.inicial + 100);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moverIndicador(); redimensionar(); });
+  }).catch(err => {
+    $('kpis').innerHTML = `<div class="aviso">Não foi possível ler dados.json (${esc(err.message)}). Abra a página por um servidor, como o GitHub Pages ou <code>python -m http.server -d docs</code>, e não direto do arquivo.</div>`;
+    SECOES.forEach(id => $(id).classList.toggle('ativa', id === 'visao-geral'));
+  });
+}
+window.Painel = {estado: S, irPara, exportar, opcaoParaExportar, perfilPeriodo: (g, anos, z) => perfilPeriodo(g, anos, z), dados: () => D};
+iniciar();
+})();

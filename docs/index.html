@@ -5,769 +5,313 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Internações hospitalares em Botucatu/SP · SIH/SUS 2015–2025</title>
 <meta name="description" content="Pipeline aberto de extração, tratamento, análise e visualização das internações hospitalares do SIH/SUS de residentes de Botucatu/SP, 2015–2025: respiratórias, cardiovasculares e diarreicas.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0d0e18);--bg2:light-dark(#f4f5f8,#161827);--ink:light-dark(#14110f,#eceef6);
-  --ink2:light-dark(#5b5f6b,#a3a7b8);--line:light-dark(#e3e5ea,#262a3d);--acc:light-dark(#1d2bd8,#8f99ff);
-  --resp:light-dark(#2563eb,#338ced);--cardio:light-dark(#c2410c,#e76624);--diarreicas:light-dark(#0f766e,#00a888)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.scroll{overflow-x:auto}html{scroll-padding-top:120px}
-h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.15;margin:0}
-h1{font-size:clamp(28px,3.6vw,42px)}
-h2{font-size:clamp(22px,2.4vw,30px);margin-bottom:6px}
-h3{font-size:19px;margin-bottom:4px}
-a{color:var(--acc)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-.hero{background:var(--bg2);border-bottom:1px solid var(--line);padding:24px 0 20px}
-.projeto{font-size:13px;color:var(--ink2);letter-spacing:.02em;margin:0 0 6px}
-.hero p.sub{color:var(--ink2);margin:8px 0 10px;max-width:80ch}
-.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);margin:0 0 10px;padding:0;list-style:none}
-.meta b{color:var(--ink);font-weight:600}
-.links{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:0 0 14px}
-.resultado{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--resp);border-radius:10px;padding:12px 16px;margin:0 0 16px;max-width:90ch}
-.resultado h2{font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:600;color:var(--ink2);margin:0 0 4px}
-.resultado p{margin:0}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
-.kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 18px 10px}
-.kpi .nome{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
-.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
-.kpi .valor{font-family:Spectral,Georgia,serif;font-size:38px;line-height:1.1;margin:6px 0 0;font-variant-numeric:tabular-nums}
-.kpi .det{color:var(--ink2);font-size:14px}
-.kpi .tend{font-size:13px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--ink2)}
-.kpi .tend b{color:var(--ink);font-weight:600}
-.kpi .spark{height:50px;margin:6px -6px 0}
-nav.abas{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav.abas .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-nav.abas a{flex:none;padding:14px 14px 12px;color:var(--ink2);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
-nav.abas a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
-a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.filtros{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;padding:16px 0 6px}
-.filtros label,.campo>span{display:block;font-size:13px;color:var(--ink2);margin-bottom:4px}
-.grupo{display:flex;flex-wrap:wrap;gap:6px}
-button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 14px;cursor:pointer}
-select{border-radius:10px;padding-right:8px}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button .dot{margin-right:6px;vertical-align:-1px}
-.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)}
-.chk input{width:20px;height:20px;accent-color:var(--acc)}
-.aviso{font-size:14px;color:var(--ink2);border-left:3px solid var(--line);padding:6px 12px;margin:10px 0 0;background:var(--bg2);border-radius:0 8px 8px 0}
-.nota{font-size:13px;color:var(--ink2);margin:6px 0 0}
-main section{display:none;padding:22px 0 40px}
-main section.ativa{display:block}
-.lead{color:var(--ink2);max-width:80ch;margin:0 0 16px}
-.graf{width:100%;height:420px}
-.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
-.multi .graf{height:280px}
-.cartao{border:1px solid var(--line);border-radius:12px;padding:14px 14px 6px}
-.cartao h3{font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
-.destaque{border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:28px;background:var(--bg2)}
-.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:12px 0}
-.numeros div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
-.numeros b{font-family:Spectral,Georgia,serif;font-size:26px;font-weight:500;display:block;font-variant-numeric:tabular-nums}
-.numeros small{color:var(--ink2)}
-.cal{height:190px}
-.detalhe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:8px 0 14px}
-.detalhe div{background:var(--bg2);border-radius:10px;padding:10px 14px}
-.detalhe b{font-family:Spectral,Georgia,serif;font-size:30px;font-weight:500;display:block}
-.detalhe small{color:var(--ink2)}
-table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
-th:first-child,td:first-child{text-align:left}
-th{font-weight:600;font-size:14px;color:var(--ink2)}
-caption{text-align:left;font-weight:600;padding:0 0 8px}
-.tabela{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:12px}
-.tabela thead th{position:sticky;top:0;background:var(--bg)}
-.acoes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.metodo{max-width:85ch}
-.metodo li{margin:4px 0}
-.fluxo{color:var(--ink);margin:12px 0}
-.fluxo svg{width:100%;height:auto;max-width:1100px}
-details{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-summary{cursor:pointer;font-weight:500;min-height:30px}
-.rot{font-size:12px;color:var(--ink2);font-weight:500}
-.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--ink2);font-weight:500;margin-left:6px}
-footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--ink2);font-size:14px}
-code{font-size:.9em;overflow-wrap:anywhere}
-pre{background:var(--bg2);border-radius:10px;padding:12px;overflow-x:auto;font-size:13px;white-space:pre-wrap}
-@media(max-width:600px){table{font-size:13px}.kpi .valor{font-size:32px}.graf{height:340px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style>
+<meta name="color-scheme" content="light dark">
+<script>
+  // tema antes de desenhar, para não piscar
+  (function () {
+    var t = null; try { t = localStorage.getItem('tema'); } catch (e) {}
+    var escuro = t === 'escuro' || (t !== 'claro' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
+  })();
+</script>
+<link rel="preload" href="assets/vendor/fontes/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/painel.css?v=2">
 </head>
 <body>
-<header class="hero">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo">
   <div class="wrap">
-    <p class="projeto">Pesquisa PIBIC/CNPq · Instituto Nacional de Pesquisas Espaciais (INPE)</p>
-    <h1>Internações hospitalares em Botucatu/SP</h1>
-    <p class="sub">Pipeline aberto de extração, tratamento, análise e visualização dos registros de internação do
-      SIH/SUS de residentes de Botucatu em três grupos de diagnóstico principal: respiratórias, cardiovasculares
-      e diarreicas e infecciosas intestinais.</p>
-    <ul class="meta" id="meta"><li>Carregando…</li></ul>
-    <p class="links">
-      <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic">Código-fonte</a>
-      <a href="#dados">Dados e exportações</a>
-      <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/METODOLOGIA.md">Metodologia</a>
-      <a href="#citar">Como citar</a>
-    </p>
-    <div class="resultado" id="resultado"><h2>Principal resultado descritivo</h2><p>Carregando…</p></div>
-    <div class="kpis" id="kpis"></div>
+    <div>
+      <p class="projeto"><span>Pesquisa PIBIC/CNPq</span><span class="sep" aria-hidden="true">·</span><span>Instituto Nacional de Pesquisas Espaciais (INPE)</span></p>
+      <h1>Internações hospitalares em Botucatu/SP</h1>
+      <p class="descricao">Pipeline aberto de extração, tratamento, análise e visualização dos registros de internação do SIH/SUS
+        de residentes de Botucatu: respiratórias, cardiovasculares e diarreicas.</p>
+      <ul class="meta" id="meta"><li>Carregando dados…</li></ul>
+    </div>
+    <div class="topo-acoes">
+      <div class="tema" role="group" aria-label="Tema">
+        <button type="button" data-tema="auto" aria-pressed="true">Auto</button>
+        <button type="button" data-tema="claro" aria-pressed="false">Claro</button>
+        <button type="button" data-tema="escuro" aria-pressed="false">Escuro</button>
+      </div>
+      <nav class="links" aria-label="Recursos">
+        <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic">Código-fonte</a>
+        <a href="#dados" data-ir="dm-exportacoes">Dados</a>
+        <a href="#dados" data-ir="dm-metodologia">Metodologia</a>
+        <a href="#dados" data-ir="dm-citar">Como citar</a>
+      </nav>
+    </div>
+    <div class="resultado" id="resultado" aria-live="off"><span class="rot">Resultado descritivo</span><p>Carregando…</p></div>
   </div>
 </header>
 
-<nav class="abas" aria-label="Seções">
-  <div class="wrap" id="abas">
-    <a href="#visao-geral">Visão geral</a>
-    <a href="#calendario">Calendário</a>
-    <a href="#sazonalidade">Sazonalidade</a>
-    <a href="#tendencias">Tendências</a>
-    <a href="#dados">Dados e método</a>
+<div class="nav">
+  <div class="wrap">
+    <div class="abas" role="tablist" aria-label="Seções do painel" id="abas">
+      <a role="tab" href="#visao-geral" id="aba-visao-geral" aria-controls="visao-geral">Visão geral</a>
+      <a role="tab" href="#calendario" id="aba-calendario" aria-controls="calendario">Calendário</a>
+      <a role="tab" href="#sazonalidade" id="aba-sazonalidade" aria-controls="sazonalidade">Sazonalidade</a>
+      <a role="tab" href="#tendencias" id="aba-tendencias" aria-controls="tendencias">Tendências</a>
+      <a role="tab" href="#dados" id="aba-dados" aria-controls="dados">Dados e método</a>
+      <span class="indicador" id="indicador" aria-hidden="true"></span>
+    </div>
+    <button type="button" class="btn peq compartilhar" id="compartilhar" title="Copiar o endereço desta visualização">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.5 2.5 0 013.5 3.5L10.5 8M9 11.5l-1.2 1.2a2.5 2.5 0 01-3.5-3.5L5.5 8"/></svg>
+      <span class="txt">Copiar link</span></button>
   </div>
-</nav>
-
-<div class="wrap">
-  <div class="filtros">
-    <div><span class="campo"><span>Doenças</span></span><div class="grupo" id="f-grupos"></div></div>
-    <div><label for="f-ini">De</label><select id="f-ini"></select></div>
-    <div><label for="f-fim">Até</label><select id="f-fim"></select></div>
-    <div><label for="f-serie">Série</label>
-      <select id="f-serie"><option value="corrigida">Corrigida (principal)</option><option value="original">Original (relatório final)</option></select></div>
-    <label class="chk" for="f-covid"><input type="checkbox" id="f-covid"> Sensibilidade: sem 2020–2021</label>
-  </div>
-  <p class="aviso" id="aviso"></p>
 </div>
 
-<main class="wrap">
-  <section id="visao-geral">
-    <h2>Internações por mês</h2>
-    <p class="lead" id="lead-mensal"></p>
-    <div class="graf" id="g-mensal"></div>
-    <h2 style="margin-top:26px">Total por ano</h2>
-    <p class="lead">Cada doença tem a própria escala, porque as diarreicas são cerca de 40 vezes menos frequentes.
-      <span id="nota-2025"></span></p>
-    <div class="multi" id="g-anual"></div>
+<div class="wrap">
+  <section class="filtros" id="filtros" aria-label="Filtros">
+    <button type="button" class="filtros-resumo" id="filtros-resumo" aria-expanded="false" aria-controls="filtros-linha">
+      <span>Filtros</span><span id="filtros-contagem" class="rot"></span></button>
+    <div class="filtros-linha" id="filtros-linha">
+      <div class="campo"><span class="rot" id="rot-doencas">Doenças</span><div class="grupo" id="f-grupos" role="group" aria-labelledby="rot-doencas"></div></div>
+      <div class="campo"><label for="f-ini">Ano inicial</label><select id="f-ini"></select></div>
+      <div class="campo"><label for="f-fim">Ano final</label><select id="f-fim"></select></div>
+      <div class="campo"><span class="rot" id="rot-atalhos">Períodos</span><div class="atalhos" id="f-atalhos" role="group" aria-labelledby="rot-atalhos"></div></div>
+      <div class="campo"><label for="f-serie">Série</label>
+        <select id="f-serie"><option value="corrigida">Corrigida (principal)</option><option value="original">Original (relatório final)</option></select></div>
+      <div class="campo"><span class="rot">Sensibilidade</span><label class="chk" for="f-covid"><input type="checkbox" id="f-covid"> Sem 2020–2021</label></div>
+    </div>
+    <div class="ativos" id="ativos" aria-live="polite"></div>
+  </section>
+</div>
 
-    <div class="destaque" id="comparacao">
-      <h2>Extrator original e extrator corrigido</h2>
-      <p class="lead">Os arquivos RD do SIH são organizados pelo mês de <b>processamento</b> (competência), não pelo
-        mês da internação. O extrator usado no relatório final lia só os 12 arquivos do próprio ano; as internações
-        de fim de ano processadas em janeiro, fevereiro ou março do ano seguinte ficavam de fora. O extrator corrigido
-        lê também os 12 meses seguintes a cada ano. A diferença abaixo é recuperação de registros que já existiam, e
-        não aumento de internações ao longo do tempo.</p>
+<main class="wrap" id="conteudo" tabindex="-1">
+  <!-- ═════════════ Visão geral ═════════════ -->
+  <section class="secao" id="visao-geral" role="tabpanel" aria-labelledby="aba-visao-geral">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="bloco">
+      <div class="secao-topo"><div><h2>Internações por mês</h2><p class="lead" id="lead-mensal"></p></div></div>
+      <div class="cartao" data-grafico="g-mensal" data-titulo="Internações por mês">
+        <div class="cartao-topo"><span class="info" id="info-mensal"></span><div class="cartao-acoes" data-acoes="zoom amplia exporta"></div></div>
+        <div class="graf" id="g-mensal" role="img"></div>
+        <details class="alt"><summary>Ver dados em tabela</summary><div class="tabela" tabindex="0" id="tab-mensal" aria-label="Internações por mês"></div></details>
+      </div>
+    </div>
+
+    <div class="bloco">
+      <div class="secao-topo"><div><h2>Total por ano</h2><p class="lead" id="lead-anual"></p></div>
+        <div class="grupo" role="group" aria-label="Escala dos gráficos anuais">
+          <button type="button" class="btn chip peq" data-escala="propria" aria-pressed="true">Escala própria</button>
+          <button type="button" class="btn chip peq" data-escala="comum" aria-pressed="false">Escala comum</button>
+        </div></div>
+      <div class="grade tres" id="g-anual"></div>
+    </div>
+
+    <div class="comparacao" id="comparacao">
+      <div class="secao-topo"><div><span class="rot">Correção do extrator</span><h2>Extrator original e extrator corrigido</h2></div></div>
+      <ol class="passos">
+        <li><b>O problema.</b> Os arquivos RD do SIH são organizados pelo mês de processamento (competência), não pelo mês da internação. Uma internação de dezembro costuma ser processada entre janeiro e março do ano seguinte.</li>
+        <li><b>A versão original</b>, usada no relatório final, lia só os 12 arquivos do próprio ano e perdia essas internações; nenhuma ficava depois de 29/12.</li>
+        <li><b>A versão corrigida</b> lê também os 12 meses seguintes a cada ano. A diferença é recuperação de registros que já existiam, não aumento de internações ao longo do tempo.</li>
+      </ol>
       <div class="numeros" id="cmp-numeros"></div>
-      <div class="multi">
-        <div class="cartao"><h3>Total por ano nas duas séries</h3><div class="graf" id="g-cmp-ano"></div></div>
-        <div class="cartao"><h3>Internações recuperadas por mês do ano</h3><div class="graf" id="g-cmp-mes"></div></div>
-        <div class="cartao"><h3>Perfil sazonal nas duas séries</h3><div class="graf" id="g-cmp-saz"></div></div>
+      <div class="grade tres">
+        <div class="cartao" data-grafico="g-cmp-ano" data-titulo="Total por ano nas séries original e corrigida">
+          <div class="cartao-topo"><h3>Total por ano</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
+          <div class="graf medio" id="g-cmp-ano" role="img"></div></div>
+        <div class="cartao" data-grafico="g-cmp-mes" data-titulo="Internações recuperadas por mês do ano">
+          <div class="cartao-topo"><h3>Recuperadas por mês do ano</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
+          <div class="graf medio" id="g-cmp-mes" role="img"></div></div>
+        <div class="cartao" data-grafico="g-cmp-saz" data-titulo="Perfil sazonal nas séries original e corrigida">
+          <div class="cartao-topo"><h3>Perfil sazonal nas duas versões</h3><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
+          <div class="graf medio" id="g-cmp-saz" role="img"></div></div>
       </div>
       <p class="nota" id="cmp-nota"></p>
+      <details class="alt"><summary>Ver a comparação em tabela</summary><div class="tabela" tabindex="0" id="tab-cmp" aria-label="Comparação entre as séries"></div></details>
     </div>
   </section>
 
-  <section id="calendario">
-    <h2>Cada dia do ano</h2>
-    <p class="lead">Quanto mais escuro, mais internações; a cor mais clara é dia sem registro. Toque num dia para ver o detalhe.</p>
-    <div class="filtros" style="padding-top:0">
-      <div><label for="f-ano">Ano</label><select id="f-ano"></select></div>
-      <label class="chk" for="f-elevados"><input type="checkbox" id="f-elevados"> Mostrar dias com contagem elevada segundo o modelo de Poisson</label>
+  <!-- ═════════════ Calendário ═════════════ -->
+  <section class="secao" id="calendario" role="tabpanel" aria-labelledby="aba-calendario">
+    <div class="secao-topo"><div><h2>Cada dia do período</h2>
+      <p class="lead">Quanto mais intensa a cor, mais internações no dia; a cor mais neutra é dia sem registro. Selecione um dia para ver os três grupos e o mês inteiro.</p></div></div>
+    <div class="cal-controles">
+      <div class="campo"><span class="rot">Ano</span><div class="navegador">
+        <button type="button" class="btn icone peq" id="ano-ant" aria-label="Ano anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+        <span class="valor num" id="ano-valor" aria-live="polite"></span>
+        <button type="button" class="btn icone peq" id="ano-prox" aria-label="Próximo ano"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div></div>
+      <div class="campo"><span class="rot">Mês</span><div class="navegador">
+        <button type="button" class="btn icone peq" id="mes-ant" aria-label="Mês anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+        <span class="valor" id="mes-valor" aria-live="polite"></span>
+        <button type="button" class="btn icone peq" id="mes-prox" aria-label="Próximo mês"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div></div>
+      <div class="campo"><label for="f-dia">Data</label><input type="date" id="f-dia"></div>
+      <div class="campo"><span class="rot">Contagens elevadas</span><label class="chk" for="f-elevados"><input type="checkbox" id="f-elevados"> Mostrar dias com contagem elevada segundo o modelo de Poisson</label></div>
     </div>
-    <details id="elevados-explica">
+    <div class="cal-layout">
+      <div class="cal-anual" id="g-cal"></div>
+      <aside class="cartao detalhe-dia" aria-labelledby="dia-titulo">
+        <div class="cartao-topo"><h3 id="dia-titulo"></h3></div>
+        <div class="dia-cartoes" id="dia-cartoes" aria-live="polite"></div>
+        <div class="mes-grade" id="mes-grade" role="grid" aria-label="Dias do mês selecionado"></div>
+        <div class="legenda-cal" id="legenda-mes"></div>
+        <div class="graf baixo" id="g-dia" role="img"></div>
+      </aside>
+    </div>
+    <details class="caixa" id="elevados-explica">
       <summary>Como os dias com contagem elevada são identificados</summary>
-      <p class="lead" style="margin-top:8px">Para cada dia, o modelo supõe que a contagem segue uma distribuição de Poisson
-        com média igual à média diária do mesmo mês e ano. O dia é sinalizado quando a contagem é igual ou maior que o menor
-        valor k com P(X ≥ k) ≤ 1%. Isso não identifica surtos: com milhares de dias testados, alguns são sinalizados só pelo
-        acaso, e o modelo não considera dia da semana nem sobredispersão.</p>
-      <div class="scroll"><table id="t-diag"></table></div>
-    </details>
-    <div id="g-cal" style="margin-top:14px"></div>
-    <h3 id="dia-titulo" style="margin-top:18px"></h3>
-    <div class="detalhe" id="dia-cartoes"></div>
-    <div class="graf" id="g-dia" style="height:300px"></div>
-  </section>
-
-  <section id="sazonalidade">
-    <h2>Quando cada doença pesa mais</h2>
-    <p class="lead" id="lead-saz"></p>
-    <div class="multi" id="g-saz"></div>
-    <h2 style="margin-top:26px">Cada mês de cada ano</h2>
-    <p class="lead">Média de internações por dia em cada mês. Período selecionado nos filtros.</p>
-    <div class="grupo" id="f-mapa" style="margin:8px 0 12px"></div>
-    <div class="graf" id="g-mapa" style="height:440px"></div>
-    <details>
-      <summary>Comparar com o cálculo do relatório final (sem os dias com zero)</summary>
-      <p class="lead" style="margin-top:8px">O relatório final tirou da média os dias sem internação, o que infla os
-        valores, principalmente das diarreicas, que não têm registro na maior parte dos dias.</p>
-      <div class="scroll"><table id="t-zeros"></table></div>
+      <p class="lead" style="margin-top:8px">Para cada dia, o modelo supõe que a contagem segue uma distribuição de Poisson com média igual à
+        média diária do mesmo mês e ano. O dia é sinalizado quando a contagem é igual ou maior que o menor valor k com P(X ≥ k) ≤ 1%.
+        Isso não identifica surtos: com milhares de dias testados, uma parte é sinalizada só pelo acaso (veja a coluna "esperados"),
+        e o modelo não considera dia da semana, sobredispersão nem dependência entre dias seguidos.</p>
+      <div class="tabela" tabindex="0" id="t-diag" aria-label="Diagnóstico das sinalizações"></div>
     </details>
   </section>
 
-  <section id="tendencias">
-    <h2>Tendência dos totais</h2>
-    <p class="lead" id="lead-tend"></p>
-    <div class="multi" id="g-tend"></div>
-    <div class="scroll" style="margin-top:22px"><table id="t-mk"></table></div>
-    <div class="scroll" style="margin-top:22px"><table id="t-comp"></table></div>
-    <div class="scroll" style="margin-top:22px"><table id="t-sens"></table></div>
-    <details>
-      <summary>Como ler os testes</summary>
-      <ul class="metodo">
-        <li><b>Mann-Kendall:</b> verifica se os valores tendem a subir ou descer ao longo dos anos, sem supor uma reta.
-          <b>Tau</b> vai de −1 a 1 e mede a proporção de pares de anos que sobem menos a dos que descem.</li>
-        <li><b>Valor-p:</b> probabilidade de observar uma tendência tão forte se não houvesse tendência e as observações
-          fossem independentes. Não é a probabilidade de a tendência existir. Com 11 anos o teste anual tem pouco poder:
-          p acima de 0,05 não prova que não há tendência.</li>
-        <li><b>Mann-Kendall sazonal:</b> compara cada mês só com o mesmo mês dos outros anos e soma os resultados. Avalia
-          tendência levando em conta o ciclo sazonal; não testa se existe sazonalidade.</li>
-        <li><b>Theil-Sen:</b> inclinação mediana entre todos os pares de anos, em internações por ano (ou por mês, por ano,
-          no sazonal). É a reta tracejada nos gráficos.</li>
-        <li><b>Intervalo de confiança (95%, método de Sen):</b> faixa de inclinações compatíveis com os dados, supondo anos
-          independentes.</li>
-        <li><b>Autocorrelação:</b> semelhança entre um valor e o seguinte. Quando é positiva, os testes acima tendem a dar
-          p menor e intervalos mais estreitos do que deveriam.</li>
-      </ul>
-    </details>
-  </section>
-
-  <section id="dados">
-    <h2>Dados e método</h2>
-    <h3 style="margin-top:14px">Exportações</h3>
-    <p class="lead">Arquivos gerados pelo mesmo script que gera o painel (<code>painel/gerar_dados_html.py</code>), versão
-      <span class="v-dados"></span>. CSV com vírgula como separador e ponto decimal. As duas séries estão em cada arquivo
-      (coluna <code>serie</code>).</p>
-    <ul class="metodo" id="lista-exportacoes"></ul>
-
-    <h3 style="margin-top:22px">Tabela do período selecionado</h3>
-    <div class="acoes">
-      <button type="button" data-nivel="mes" aria-pressed="true">Por mês</button>
-      <button type="button" data-nivel="ano" aria-pressed="false">Por ano</button>
-      <button type="button" id="copiar">Copiar tabela (CSV)</button>
-      <a id="baixar" href="#" download="internacoes_botucatu.csv" style="align-self:center">Baixar CSV</a>
-      <span id="copiado" class="nota" style="align-self:center" role="status"></span>
+  <!-- ═════════════ Sazonalidade ═════════════ -->
+  <section class="secao" id="sazonalidade" role="tabpanel" aria-labelledby="aba-sazonalidade">
+    <div class="secao-topo"><div><h2>Perfil sazonal</h2><p class="lead" id="lead-saz"></p></div></div>
+    <div class="grade tres" id="g-saz"></div>
+    <div class="bloco">
+      <div class="secao-topo"><div><h2>Cada mês de cada ano</h2><p class="lead" id="lead-mapa"></p></div>
+        <div class="grupo" id="f-mapa" role="group" aria-label="Grupo do mapa de calor"></div></div>
+      <div class="cartao" data-grafico="g-mapa" data-titulo="Média de internações por dia, mês a mês">
+        <div class="cartao-topo"><span class="info" id="info-mapa"></span><div class="cartao-acoes" data-acoes="amplia exporta"></div></div>
+        <div class="graf mapa" id="g-mapa" role="img"></div>
+        <details class="alt"><summary>Ver dados em tabela</summary><div class="tabela" tabindex="0" id="tab-mapa" aria-label="Média por mês e ano"></div></details>
+      </div>
     </div>
-    <div class="tabela"><table id="t-dados"></table></div>
+    <div class="bloco">
+      <div class="secao-topo"><div><h2>Com e sem os dias zerados</h2>
+        <p class="lead">O relatório final calculou a média só dos dias com internação, o que infla os valores, principalmente das diarreicas, que não têm registro na maior parte dos dias. O painel conta os dias sem registro como zero.</p></div></div>
+      <div class="grade tres" id="g-zeros"></div>
+      <details class="alt"><summary>Ver dados em tabela</summary><div class="tabela" tabindex="0" id="t-zeros" aria-label="Médias com e sem zeros"></div></details>
+    </div>
+  </section>
 
-    <h3 style="margin-top:26px">Arquitetura do pipeline</h3>
-    <div class="fluxo" id="fluxo"></div>
-    <p class="nota"><a href="assets/fluxograma_pipeline.svg" download>Baixar o fluxograma (SVG)</a></p>
+  <!-- ═════════════ Tendências ═════════════ -->
+  <section class="secao" id="tendencias" role="tabpanel" aria-labelledby="aba-tendencias">
+    <div class="secao-topo"><div><h2>Tendência dos totais anuais</h2><p class="lead" id="lead-tend"></p></div></div>
+    <div class="tend-cards" id="g-tend"></div>
+    <div class="bloco"><div class="tabela" tabindex="0" id="t-mk" aria-label="Análise principal"></div></div>
+    <div class="bloco"><div class="tabela" tabindex="0" id="t-comp" aria-label="Análises complementares"></div>
+      <p class="nota" id="nota-comp"></p></div>
+    <div class="bloco"><div class="tabela" tabindex="0" id="t-sens" aria-label="Análises de sensibilidade"></div></div>
+    <div class="bloco">
+      <h2>Como ler os resultados</h2>
+      <ul class="glossario">
+        <li><b>Mann-Kendall</b>Verifica se os valores tendem a subir ou descer ao longo do tempo, sem supor uma reta. Usa só a ordem dos valores.</li>
+        <li><b>Tau</b>Vai de −1 a 1: proporção de pares de anos que sobem menos a dos que descem. Perto de 0, sem direção clara.</li>
+        <li><b>Valor-p</b>Probabilidade de uma tendência tão forte aparecer se não houvesse tendência e as observações fossem independentes. Não é a probabilidade de a tendência existir. Com 11 anos o teste anual tem pouco poder: p acima de 0,05 não prova ausência de tendência.</li>
+        <li><b>Mann-Kendall sazonal</b>Compara cada mês só com o mesmo mês dos outros anos e soma os resultados. Avalia tendência levando em conta o ciclo sazonal; não testa se existe sazonalidade.</li>
+        <li><b>Inclinação de Theil-Sen</b>Mediana das inclinações entre todos os pares de anos, em internações por ano (no sazonal, por mês, a cada ano). É a reta tracejada.</li>
+        <li><b>Intervalo de confiança (95%)</b>Faixa de inclinações compatíveis com os dados pelo método de Sen. Supõe anos independentes; com autocorrelação positiva pode ficar estreito demais.</li>
+        <li><b>Autocorrelação</b>Semelhança entre um valor e o seguinte. Quando é positiva, os testes que supõem independência tendem a dar p menor e intervalos mais estreitos do que deveriam.</li>
+        <li><b>Holm</b>Ajusta os valores-p quando vários testes são feitos juntos, para controlar a chance de algum falso positivo na família de testes.</li>
+      </ul>
+    </div>
+  </section>
 
-    <div class="metodo">
-      <h3 style="margin-top:22px">Método</h3>
-      <ul>
-        <li><b>Fonte:</b> SIH/SUS (DATASUS), arquivos RD de São Paulo; residentes de Botucatu (<code>MUNIC_RES = 350750</code>);
-          diagnóstico principal (<code>DIAG_PRINC</code>); data de internação (<code>DT_INTER</code>).</li>
-        <li><b>Grupos:</b> J00–J99 (respiratórias), I00–I99 (cardiovasculares), A00–A09 (diarreicas e infecciosas intestinais).</li>
-        <li><b>Unidade:</b> registro de internação (AIH). Saem as AIHs de continuação de longa permanência (<code>IDENT = 5</code>)
-          e as repetidas (mesmo <code>N_AIH</code> em mais de uma competência).</li>
-        <li><b>Dias sem internação</b> entram como zero em todas as contas.</li>
-        <li><b>Sazonalidade:</b> descritiva (média de internações por dia em cada mês). Não há teste de presença de sazonalidade.</li>
-        <li><b>Tendência:</b> Mann-Kendall com correção de empates e inclinação de Theil-Sen; versão sazonal de Hirsch et al. (1982).
-          Complementares: autocorrelação, versão sazonal com dependência (Hirsch e Slack, 1984), intervalos de Sen e ajuste de Holm.</li>
-        <li><b>Contas:</b> feitas em Python (<code>painel/analise.py</code>) e gravadas em <code>dados.json</code>; a página só desenha e soma.</li>
-      </ul>
-      <h3 style="margin-top:22px">Definições e limitações</h3>
-      <ul>
-        <li>São registros de internação no SIH/SUS, não pacientes: a mesma pessoa pode ter mais de uma internação.</li>
-        <li>Contagens absolutas, não taxas populacionais; mudanças na população de Botucatu não estão descontadas.</li>
-        <li>Só os arquivos RD de São Paulo foram processados: residentes internados em hospitais de outros estados não entram.
-          Internações fora do SUS também não.</li>
-        <li>Classificação pelo diagnóstico principal. Internações por COVID-19 registradas com códigos fora de J00–J99
-          (como B34.2 ou U07.1) não entram nas respiratórias; os grupos não foram alterados.</li>
-        <li><b>2020–2021</b> é um recorte analítico (os dois anos civis com maior efeito da pandemia sobre a rede hospitalar),
-          não a duração da pandemia. Tirar esses anos é uma análise de sensibilidade.</li>
-        <li><b>2025</b> está sujeito a revisão: a coleta leu os arquivos até a competência <span class="ult-comp"></span>, e
-          AIHs de 2025 processadas depois disso ainda podem entrar. Os outros anos tiveram 12 meses de janela posterior.</li>
-        <li>Um dia com zero é um dia sem registro na base. A extração para com erro se faltar um arquivo do período, o que
-          separa dia sem registro de falha de extração.</li>
-      </ul>
-      <p><a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/LIMITACOES.md">Limitações em detalhe</a> ·
-        <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/DICIONARIO.md">Dicionário de dados</a> ·
-        <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/REPRODUCAO.md">Como reproduzir</a></p>
-      <h3 style="margin-top:22px" id="citar">Como citar</h3>
-      <pre id="citacao"></pre>
-      <p class="nota">Arquivo <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/CITATION.cff">CITATION.cff</a>.
-        Ainda sem DOI.</p>
+  <!-- ═════════════ Dados e método ═════════════ -->
+  <section class="secao" id="dados" role="tabpanel" aria-labelledby="aba-dados">
+    <div class="secao-topo"><div><h2>Dados e método</h2></div></div>
+    <div class="dm">
+      <nav class="indice" aria-label="Nesta seção">
+        <a href="#dm-disponiveis">Dados disponíveis</a><a href="#dm-exportacoes">Exportações</a><a href="#dm-tabela">Tabela do período</a>
+        <a href="#dm-pipeline">Arquitetura do pipeline</a><a href="#dm-metodologia">Metodologia</a><a href="#dm-definicoes">Definições</a>
+        <a href="#dm-limitacoes">Limitações</a><a href="#dm-reproducao">Reprodutibilidade</a><a href="#dm-referencias">Referências</a>
+        <a href="#dm-codigo">Código-fonte</a><a href="#dm-citar">Como citar</a>
+      </nav>
+      <div>
+        <div class="dm-bloco" id="dm-disponiveis"><h3>Dados disponíveis</h3><div id="disponiveis"></div></div>
+        <div class="dm-bloco" id="dm-exportacoes"><h3>Exportações</h3>
+          <p class="lead">Geradas pelo mesmo script do painel (<code>painel/gerar_dados_html.py</code>). CSV com vírgula como separador e ponto decimal, UTF-8.
+            Cada arquivo traz as duas séries (coluna <code>serie</code>); versão, data da coleta, fonte, período e unidades em <code>metadados.json</code>.
+            Não há exportação diária por faixa etária.</p>
+          <ul class="exportacoes" id="lista-exportacoes"></ul></div>
+        <div class="dm-bloco" id="dm-tabela"><h3>Tabela do período selecionado</h3>
+          <div class="acoes">
+            <div class="grupo" role="group" aria-label="Nível da tabela">
+              <button type="button" class="btn chip peq" data-nivel="mes" aria-pressed="true">Por mês</button>
+              <button type="button" class="btn chip peq" data-nivel="ano" aria-pressed="false">Por ano</button></div>
+            <button type="button" class="btn peq" id="copiar">Copiar (CSV)</button>
+            <a class="btn peq" id="baixar" href="#" download>Baixar CSV</a>
+            <span class="retorno" id="copiado" role="status"></span>
+          </div>
+          <div class="tabela" tabindex="0" id="t-dados" aria-label="Tabela do período selecionado"></div></div>
+        <div class="dm-bloco" id="dm-pipeline"><h3>Arquitetura do pipeline</h3>
+          <div class="fluxo" id="fluxo" role="img" aria-label="Fluxo: SIH/DATASUS, arquivos RD, extração corrigida, filtragem, série diária, estatística em Python, dados.json e CSV, painel ECharts"></div>
+          <ol class="etapas">
+            <li><b>SIH/DATASUS:</b> arquivos RD (AIH reduzida) de São Paulo no FTP público.</li>
+            <li><b>Arquivos RD:</b> um arquivo por competência (mês de processamento); a coleta de referência leu <span class="n-rd"></span> arquivos.</li>
+            <li><b>Extração corrigida:</b> lê, para cada ano, os 12 meses seguintes; registra SHA-256 e para se faltar arquivo do período.</li>
+            <li><b>Filtragem:</b> residência em Botucatu (350750), diagnóstico principal nos três grupos, sem AIH de longa permanência nem repetida.</li>
+            <li><b>Série diária:</b> contagem pela data de internação; dias sem registro entram como zero.</li>
+            <li><b>Estatística em Python:</b> <code>painel/analise.py</code> (sazonalidade, Mann-Kendall, Theil-Sen, Poisson e análises complementares).</li>
+            <li><b>dados.json e CSV:</b> <code>painel/gerar_dados_html.py</code>, geração determinística identificada pela versão da coleta.</li>
+            <li><b>Painel ECharts:</b> esta página, publicada no GitHub Pages; só desenha e soma.</li>
+          </ol>
+          <p class="nota"><a href="assets/fluxograma_pipeline.svg" download>Baixar o fluxograma em SVG</a> (preto sobre fundo transparente, para editar na figura do artigo).</p></div>
+        <div class="dm-bloco" id="dm-metodologia"><h3>Metodologia</h3><ul>
+          <li><b>Fonte:</b> SIH/SUS (DATASUS), arquivos RD de São Paulo; residentes de Botucatu (<code>MUNIC_RES = 350750</code>); diagnóstico principal (<code>DIAG_PRINC</code>); data de internação (<code>DT_INTER</code>).</li>
+          <li><b>Grupos:</b> J00–J99 (respiratórias), I00–I99 (cardiovasculares), A00–A09 (diarreicas e infecciosas intestinais).</li>
+          <li><b>Exclusões:</b> AIH de continuação de longa permanência (<code>IDENT = 5</code>) e AIH repetida (mesmo <code>N_AIH</code>); na coleta de referência nenhuma foi encontrada.</li>
+          <li><b>Sazonalidade:</b> descritiva (média de internações por dia em cada mês, com zeros); não há teste da presença de sazonalidade.</li>
+          <li><b>Tendência (análise principal):</b> Mann-Kendall com correção de empates e inclinação de Theil-Sen sobre os totais anuais; Mann-Kendall sazonal (Hirsch et al., 1982) sobre os totais mensais.</li>
+          <li><b>Análises complementares</b> (acrescentadas depois de observar os dados, em revisão do método, e ainda não adotadas como principais): autocorrelação, Mann-Kendall sazonal com dependência entre meses (Hirsch e Slack, 1984), intervalos de Sen, ajuste de Holm e diagnóstico das sinalizações de Poisson.</li>
+          <li><b>Sensibilidade:</b> sem 2020–2021, sem 2025 e série original.</li>
+          <li><a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/METODOLOGIA.md">Metodologia completa</a>.</li></ul></div>
+        <div class="dm-bloco" id="dm-definicoes"><h3>Definições</h3><ul>
+          <li><b>Internação:</b> registro de AIH no SIH/SUS depois das exclusões; não equivale a paciente único.</li>
+          <li><b>Série corrigida:</b> saída do extrator corrigido, versão <span class="v-dados"></span>; é a série principal.</li>
+          <li><b>Série original:</b> saída do extrator do relatório final, mantida só para comparação.</li>
+          <li><b>2020–2021:</b> recorte analítico dos dois anos civis com maior efeito da pandemia sobre a rede hospitalar, não a duração da pandemia; a exclusão é análise de sensibilidade.</li>
+          <li><b>Dia sem registro:</b> dia sem nenhuma AIH no grupo; entra como zero. Falha de extração interrompe o pipeline, então não vira zero.</li>
+          <li><b>Contagem elevada:</b> dia acima do limiar de Poisson da média do mês (seção Calendário).</li></ul></div>
+        <div class="dm-bloco" id="dm-limitacoes"><h3>Limitações</h3><ul>
+          <li>Contagens absolutas, não taxas populacionais.</li>
+          <li>Só arquivos de São Paulo: residentes internados em outros estados não entram; internações fora do SUS também não.</li>
+          <li>Diagnóstico principal: internações por COVID-19 com códigos fora de J00–J99 (como B34.2 ou U07.1) não entram nas respiratórias.</li>
+          <li><b><span class="ultimo-ano"></span> sujeito a revisão:</b> a coleta leu os arquivos até a competência <span class="ult-comp"></span> (<span class="janela-ult"></span> de 12 meses de janela posterior). Ler 12 meses também não garante que todos os registros existentes foram recuperados.</li>
+          <li>Com 11 anos e autocorrelação positiva, os testes de tendência têm pouco poder e os que supõem independência podem exagerar a precisão.</li>
+          <li>Totais ainda não conferidos com o TabNet.</li>
+          <li><a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/LIMITACOES.md">Lista completa</a>.</li></ul></div>
+        <div class="dm-bloco" id="dm-reproducao"><h3>Reprodutibilidade</h3>
+          <p>Com os dados do repositório, sem baixar nada do DATASUS:</p>
+          <pre class="citacao">pip install -r requirements.txt
+python painel/gerar_dados_html.py
+python -m pytest
+python -m http.server -d docs 8000</pre>
+          <p class="nota">A geração é determinística: <code>dados.json</code> e os CSV saem idênticos byte a byte. Versões em
+            <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/AMBIENTE.md">AMBIENTE.md</a>; passo a passo em
+            <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/REPRODUCAO.md">REPRODUCAO.md</a>.</p></div>
+        <div class="dm-bloco" id="dm-referencias"><h3>Referências</h3><ul>
+          <li>Hirsch RM, Slack JR, Smith RA. Techniques of trend analysis for monthly water quality data. Water Resour Res. 1982;18(1):107-21.</li>
+          <li>Hirsch RM, Slack JR. A nonparametric trend test for seasonal data with serial dependence. Water Resour Res. 1984;20(6):727-32.</li>
+          <li>Sen PK. Estimates of the regression coefficient based on Kendall's tau. J Am Stat Assoc. 1968;63(324):1379-89.</li>
+          <li>Holm S. A simple sequentially rejective multiple test procedure. Scand J Stat. 1979;6(2):65-70.</li>
+          <li>Kendall MG. Rank correlation methods. 4th ed. London: Griffin; 1975.</li></ul></div>
+        <div class="dm-bloco" id="dm-codigo"><h3>Código-fonte</h3>
+          <p><a href="https://github.com/guilhermedopp/datasus-botucatu-pibic">github.com/guilhermedopp/datasus-botucatu-pibic</a> (licença MIT para o código).
+            <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/DICIONARIO.md">Dicionário de dados</a> ·
+            <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/CHANGELOG.md">Registro de alterações</a> ·
+            <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/documentacao/DECISOES_PENDENTES.md">Decisões pendentes</a></p></div>
+        <div class="dm-bloco" id="dm-citar"><h3>Como citar</h3>
+          <div class="citacao" id="citacao"></div>
+          <div class="acoes"><button type="button" class="btn peq" id="copiar-citacao">Copiar citação</button><span class="retorno" id="citacao-ok" role="status"></span></div>
+          <p class="nota">Ainda sem DOI. Base: <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic/blob/main/CITATION.cff">CITATION.cff</a>.</p></div>
+      </div>
     </div>
   </section>
 </main>
 
-<footer><div class="wrap" id="rodape">Projeto PIBIC/CNPq (INPE). Fonte: SIH/SUS, DATASUS.</div></footer>
+<dialog class="ampliar" id="ampliar" aria-labelledby="ampliar-titulo">
+  <div class="ampliar-topo"><h2 id="ampliar-titulo"></h2>
+    <div class="cartao-acoes" id="ampliar-acoes"></div>
+    <button type="button" class="btn icone peq" id="ampliar-fechar" aria-label="Fechar"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div class="ampliar-corpo"><div class="graf" id="g-ampliado" role="img"></div></div>
+</dialog>
+<div class="sr" id="anuncio" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js"></script>
-<script>
-{
-const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-const MESES_LONGOS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const NOME = {resp:'Respiratórias', cardio:'Cardiovasculares', diarreicas:'Diarreicas'};
-const CID = {resp:'J00–J99', cardio:'I00–I99', diarreicas:'A00–A09'};
-const ORDEM = ['resp','cardio','diarreicas'];
-const SIMBOLO = {resp:'circle', cardio:'rect', diarreicas:'triangle'};
-const PALETA = {
-  claro:{resp:'#2563eb',cardio:'#c2410c',diarreicas:'#0f766e',ink:'#14110f',ink2:'#5b5f6b',line:'#e3e5ea',zero:'#eef0f4',acc:'#1d2bd8'},
-  escuro:{resp:'#338ced',cardio:'#e76624',diarreicas:'#00a888',ink:'#eceef6',ink2:'#a3a7b8',line:'#262a3d',zero:'#1d2033',acc:'#8f99ff'}
-};
-const RAMPA = {
-  claro:{resp:['#cfe0fb','#8db5f5','#4b86ec','#1f55c8','#123582'],
-         cardio:['#fbe0d2','#f3ac83','#e2723c','#b4440f','#702707'],
-         diarreicas:['#cdeee8','#86d2c4','#3aa597','#0f766e','#0a4842']},
-  escuro:{resp:['#1b2e52','#1f4c8f','#2f74d0','#6aa6f2','#b9d6fb'],
-          cardio:['#3d2316','#7a3a19','#c2561f','#ee8c54','#f9c8a6'],
-          diarreicas:['#0f302c','#115a50','#0b8c78','#3cc4a8','#a3ecdc']}
-};
-const nf = new Intl.NumberFormat('pt-BR');
-const dec = (x, c=1) => (x == null || isNaN(x)) ? '–' : x.toLocaleString('pt-BR', {minimumFractionDigits:c, maximumFractionDigits:c});
-const fp = p => p == null ? '–' : p < 0.001 ? '< 0,001' : dec(p, 3);
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dataBR = iso => iso.split('-').reverse().join('/');
-const REPO = 'https://github.com/guilhermedopp/datasus-botucatu-pibic';
+<footer><div class="wrap"><span id="rodape">Projeto PIBIC/CNPq (INPE). Fonte: SIH/SUS, DATASUS.</span>
+  <span>Código MIT · <a href="https://github.com/guilhermedopp/datasus-botucatu-pibic">GitHub</a></span></div></footer>
 
-const S = {grupos:new Set(ORDEM), ini:0, fim:0, semCovid:false, ano:0, dia:null, gMapa:'resp', nivel:'mes', serie:'corrigida', elevados:false};
-let D = null, datas = [], graficos = {};
-
-function escuro() { return matchMedia('(prefers-color-scheme: dark)').matches; }
-const P = () => escuro() ? PALETA.escuro : PALETA.claro;
-const R = () => escuro() ? RAMPA.escuro : RAMPA.claro;
-const sel = () => ORDEM.filter(g => S.grupos.has(g));
-const SR = () => D.series[S.serie];
-const cenario = () => S.semCovid ? 'sem_2020_2021' : 'completa';
-const est = () => SR().estatisticas[cenario()];
-const anoDe = i => +datas[i].slice(0, 4);
-const rotuloCenario = () => S.semCovid ? `${D.anos[0]}–${D.anos[D.anos.length - 1]} sem 2020–2021` : `${D.anos[0]}–${D.anos[D.anos.length - 1]}`;
-
-function grafico(id, el) {
-  el = el || $(id);
-  if (graficos[id] && graficos[id].getDom() !== el) { graficos[id].dispose(); delete graficos[id]; }
-  if (!graficos[id]) graficos[id] = echarts.init(el, null, {renderer:'svg'});
-  return graficos[id];
-}
-function base() {
-  const p = P();
-  return {textStyle:{fontFamily:'Inter, system-ui, sans-serif', color:p.ink2}, animationDuration:400,
-    tooltip:{backgroundColor:escuro() ? '#161827' : '#fff', borderColor:p.line, textStyle:{color:p.ink}, confine:true}};
-}
-const eixoY = (p, extra) => Object.assign({type:'value', splitLine:{lineStyle:{color:p.line}}, axisLabel:{color:p.ink2, formatter:v => nf.format(v)}}, extra || {});
-const eixoX = (p, extra) => Object.assign({axisLine:{lineStyle:{color:p.line}}, axisTick:{show:false}, axisLabel:{color:p.ink2}}, extra || {});
-function totalAno(g, a, serie) { const v = (serie || SR()).diario[g]; let s = 0; datas.forEach((d, i) => { if (anoDe(i) === a) s += v[i]; }); return s; }
-
-// ── Cabeçalho ───────────────────────────────────────────────────────────────
-function cabecalho() {
-  const ult = D.ultima_competencia.split('-');
-  $('meta').innerHTML = [
-    `Período: <b>${dataBR(D.inicio)} a ${dataBR(D.fim)}</b>`,
-    `Fonte: <b>SIH/SUS (DATASUS)</b>`,
-    `Série: <b>corrigida</b> (${esc(D.versao_dados)})`,
-    `Coleta: <b>${dataBR(D.data_coleta)}</b>, arquivos até a competência ${MESES[+ult[1] - 1].toLowerCase()}/${ult[0]}`
-  ].map(t => `<li>${t}</li>`).join('');
-  const c = D.series.corrigida.diario.resp;
-  const antes = mediaAnualDe(c, 2015, 2019), depois = mediaAnualDe(c, 2022, 2025);
-  const pct = Math.round((depois / antes - 1) * 100);
-  $('resultado').innerHTML = `<h2>Principal resultado descritivo</h2><p>As internações respiratórias passaram de uma média de
-    <b>${nf.format(Math.round(antes))} por ano</b> em 2015–2019 para <b>${nf.format(Math.round(depois))} por ano</b> em 2022–2025
-    (${pct > 0 ? '+' : ''}${pct}%, série corrigida). É uma comparação descritiva entre períodos: não indica a causa da
-    diferença nem descarta mudanças na população ou na rede de atendimento. As cardiovasculares mudaram menos e as
-    diarreicas são raras.</p>`;
-  document.querySelectorAll('.v-dados').forEach(e => e.textContent = D.versao_dados);
-  document.querySelectorAll('.ult-comp').forEach(e => e.textContent = `${MESES[+ult[1] - 1].toLowerCase()}/${ult[0]}`);
-  $('citacao').textContent = `Pinto, G. de O. P. Internações hospitalares em Botucatu/SP (SIH/SUS, 2015–2025): pipeline aberto de dados e painel [software e dados]. Versão de dados ${D.versao_dados}. PIBIC/CNPq, INPE; 2026. Disponível em: ${REPO}`;
-  $('rodape').textContent = `Projeto PIBIC/CNPq (INPE). Fonte: ${D.fonte}. Dados ${D.versao_dados}; coleta em ${dataBR(D.data_coleta)}.`;
-}
-function mediaAnualDe(v, a0, a1) {
-  let s = 0; const anos = new Set();
-  datas.forEach((d, i) => { const a = anoDe(i); if (a >= a0 && a <= a1) { s += v[i]; anos.add(a); } });
-  return s / anos.size;
-}
-
-// ── Filtros ─────────────────────────────────────────────────────────────────
-function montarFiltros() {
-  const p = P();
-  $('f-grupos').innerHTML = ORDEM.map(g =>
-    `<button type="button" data-g="${g}" aria-pressed="${S.grupos.has(g)}"><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</button>`).join('');
-  $('f-mapa').innerHTML = sel().map(g =>
-    `<button type="button" data-m="${g}" aria-pressed="${S.gMapa === g}"><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</button>`).join('');
-}
-function preencherAnos() {
-  const op = D.anos.map(a => `<option value="${a}">${a}</option>`).join('');
-  $('f-ini').innerHTML = op; $('f-fim').innerHTML = op;
-  $('f-ini').value = S.ini; $('f-fim').value = S.fim;
-  const anosSel = D.anos.filter(a => a >= S.ini && a <= S.fim);
-  $('f-ano').innerHTML = anosSel.slice().reverse().map(a => `<option value="${a}">${a}</option>`).join('');
-  if (!anosSel.includes(S.ano)) S.ano = anosSel[anosSel.length - 1];
-  $('f-ano').value = S.ano;
-}
-function aviso() {
-  const u = D.anos[D.anos.length - 1];
-  $('aviso').textContent = S.serie === 'corrigida'
-    ? `Série corrigida (principal). ${u} está sujeito a revisão: a coleta leu ${D.cobertura_janela[u]} dos ${D.meses_extra_planejados} meses de arquivos posteriores ao ano.`
-    : 'Série original, do extrator usado no relatório final, mostrada só para comparação: subestima as internações do fim de cada ano (nenhum registro depois de 29/12).';
-}
-
-// ── Cartões ─────────────────────────────────────────────────────────────────
-function cartoes() {
-  const p = P();
-  const anosExcl = S.semCovid ? [2020, 2021] : [];
-  const idx = datas.map((d, i) => i).filter(i => anoDe(i) >= S.ini && anoDe(i) <= S.fim && !anosExcl.includes(anoDe(i)));
-  const meses = D.meses.map((m, i) => [m, i]).filter(([m]) => +m.slice(0, 4) >= S.ini && +m.slice(0, 4) <= S.fim);
-  const periodo = `${S.ini}–${S.fim}${S.semCovid ? ' sem 2020–2021' : ''}`;
-  $('kpis').innerHTML = sel().map(g => {
-    const tot = idx.reduce((s, i) => s + SR().diario[g][i], 0);
-    const e = est()[g];
-    return `<div class="kpi"><div class="nome"><span class="dot" style="background:${p[g]}"></span>${NOME[g]} <span class="rot">${CID[g]}</span></div>
-      <div class="valor">${nf.format(tot)}</div>
-      <div class="det">internações em ${periodo} · ${dec(idx.length ? tot / idx.length : NaN, 2)} por dia</div>
-      <div class="spark" id="sp-${g}" aria-hidden="true"></div>
-      <div class="tend"><span class="rot">Tendência anual, ${rotuloCenario()} (não muda com o período)</span><br>
-        Theil-Sen <b>${e.mk.theil_sen >= 0 ? '+' : ''}${dec(e.mk.theil_sen)} por ano</b>
-        (IC 95% ${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}); Mann-Kendall p ${fp(e.mk.p)}</div></div>`;
-  }).join('');
-  sel().forEach(g => {
-    grafico('sp-' + g).setOption({...base(), animation:false, grid:{left:4, right:4, top:4, bottom:4},
-      xAxis:{type:'category', show:false, data:meses.map(([m]) => m)}, yAxis:{type:'value', show:false, min:0},
-      tooltip:{show:false},
-      series:[{type:'line', data:meses.map(([, i]) => SR().mensal[g][i]), symbol:'none', smooth:0.3,
-        lineStyle:{color:p[g], width:1.5}, areaStyle:{color:p[g], opacity:0.15}}]}, true);
-  });
-}
-
-// ── Visão geral ─────────────────────────────────────────────────────────────
-function visaoGeral() {
-  const p = P();
-  const meses = D.meses.map((m, i) => [m, i]).filter(([m]) => +m.slice(0, 4) >= S.ini && +m.slice(0, 4) <= S.fim);
-  const covid = S.ini <= 2021 && S.fim >= 2020;
-  $('lead-mensal').textContent = `Total de internações em cada mês, ${S.ini}–${S.fim}, série ${S.serie}. Arraste a barra de baixo para aproximar um trecho (ou use Ctrl + rolagem sobre o gráfico); clique numa doença na legenda para escondê-la.` +
-    (covid ? ' A faixa cinza marca 2020–2021, recorte analítico usado na análise de sensibilidade.' : '');
-  grafico('g-mensal').setOption({...base(),
-    legend:{top:0, right:0, textStyle:{color:p.ink}},
-    grid:{left:56, right:16, top:52, bottom:76},
-    tooltip:{...base().tooltip, trigger:'axis', valueFormatter:v => nf.format(v)},
-    xAxis:eixoX(p, {type:'category', data:meses.map(([m]) => `${MESES[+m.slice(5) - 1]}/${m.slice(0, 4)}`), boundaryGap:false}),
-    yAxis:eixoY(p, {name:'internações no mês', nameTextStyle:{color:p.ink2, align:'left'}}),
-    dataZoom:[{type:'inside', zoomOnMouseWheel:'ctrl', moveOnMouseWheel:false}, {type:'slider', height:26, bottom:14, borderColor:p.line, textStyle:{color:p.ink2},
-      fillerColor:'rgba(127,127,127,.15)', dataBackground:{lineStyle:{color:p.ink2}, areaStyle:{color:p.line}}}],
-    series:sel().map((g, k) => ({name:NOME[g], type:'line', data:meses.map(([, i]) => SR().mensal[g][i]), symbol:SIMBOLO[g], symbolSize:6,
-      showSymbol:false, lineStyle:{width:2, color:p[g]}, itemStyle:{color:p[g]}, emphasis:{focus:'series'},
-      markArea:(k === 0 && covid) ? {silent:true, itemStyle:{color:'rgba(127,127,127,.13)'}, label:{color:p.ink2, position:'insideTop'},
-        data:[[{name:'2020–2021', xAxis:`Jan/${Math.max(2020, S.ini)}`}, {xAxis:`Dez/${Math.min(2021, S.fim)}`}]]} : undefined}))
-  }, true);
-
-  const anos = D.anos.filter(a => a >= S.ini && a <= S.fim);
-  const ultimo = D.anos[D.anos.length - 1];
-  $('nota-2025').textContent = anos.includes(ultimo) && S.serie === 'corrigida'
-    ? `${ultimo} está sujeito a revisão (coleta com ${D.cobertura_janela[ultimo]} de ${D.meses_extra_planejados} meses de arquivos posteriores).` : '';
-  $('g-anual').innerHTML = sel().map(g => `<div class="cartao"><h3><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</h3><div class="graf" id="an-${g}"></div></div>`).join('');
-  sel().forEach(g => {
-    grafico('an-' + g).setOption({...base(), grid:{left:48, right:8, top:12, bottom:28},
-      tooltip:{...base().tooltip, trigger:'axis', axisPointer:{type:'shadow'}, valueFormatter:v => nf.format(v) + ' internações'},
-      xAxis:eixoX(p, {type:'category', data:anos.map(String)}), yAxis:eixoY(p),
-      series:[{type:'bar', data:anos.map(a => totalAno(g, a)), barMaxWidth:28, itemStyle:{color:p[g], borderRadius:[4, 4, 0, 0]}}]}, true);
-  });
-  comparacao();
-}
-
-function comparacao() {
-  const p = P(), C = D.comparacao;
-  $('cmp-numeros').innerHTML = sel().map(g => {
-    const t = C.total[g];
-    return `<div><small><span class="dot" style="background:${p[g]}"></span> ${NOME[g]}</small>
-      <b>+${nf.format(t.diferenca)} (${dec(t.diferenca_pct, 1)}%)</b>
-      <small>${nf.format(t.original)} na série original → ${nf.format(t.corrigida)} na corrigida, ${D.anos[0]}–${D.anos[D.anos.length - 1]}</small></div>`;
-  }).join('');
-  const serieAno = [];
-  sel().forEach(g => {
-    serieAno.push({name:`${NOME[g]} · original`, type:'bar', data:C.por_ano[g].original, itemStyle:{color:p[g], opacity:0.35}});
-    serieAno.push({name:`${NOME[g]} · corrigida`, type:'bar', data:C.por_ano[g].corrigida, itemStyle:{color:p[g]}});
-  });
-  grafico('g-cmp-ano').setOption({...base(), grid:{left:48, right:8, top:12, bottom:28},
-    tooltip:{...base().tooltip, trigger:'axis', axisPointer:{type:'shadow'}, valueFormatter:v => nf.format(v)},
-    xAxis:eixoX(p, {type:'category', data:D.anos.map(String)}), yAxis:eixoY(p), series:serieAno}, true);
-  grafico('g-cmp-mes').setOption({...base(), grid:{left:48, right:8, top:12, bottom:28},
-    tooltip:{...base().tooltip, trigger:'axis', axisPointer:{type:'shadow'}, valueFormatter:v => nf.format(v) + ' internações'},
-    xAxis:eixoX(p, {type:'category', data:MESES}), yAxis:eixoY(p),
-    series:sel().map(g => ({name:NOME[g], type:'bar', stack:'r', data:C.recuperadas_por_mes_do_ano[g], itemStyle:{color:p[g]}}))}, true);
-  const sz = [];
-  sel().forEach(g => {
-    sz.push({name:`${NOME[g]} · original`, type:'line', data:C.sazonal_original[g], symbol:SIMBOLO[g], symbolSize:6, lineStyle:{color:p[g], type:'dotted', width:2}, itemStyle:{color:p[g]}});
-    sz.push({name:`${NOME[g]} · corrigida`, type:'line', data:C.sazonal_corrigida[g], symbol:SIMBOLO[g], symbolSize:6, lineStyle:{color:p[g], width:2}, itemStyle:{color:p[g]}});
-  });
-  grafico('g-cmp-saz').setOption({...base(), grid:{left:44, right:8, top:12, bottom:28},
-    tooltip:{...base().tooltip, trigger:'axis', valueFormatter:v => dec(v, 2) + ' por dia'},
-    xAxis:eixoX(p, {type:'category', data:MESES, boundaryGap:false}), yAxis:eixoY(p, {axisLabel:{color:p.ink2, formatter:v => dec(v, 1)}}), series:sz}, true);
-  const rec = g => C.recuperadas_por_mes_do_ano[g];
-  const soma = a => a.reduce((x, y) => x + y, 0);
-  const pct = (g, a, b) => { const r = rec(g), t = soma(r); return t ? Math.round(soma(r.slice(a, b)) / t * 100) : 0; };
-  $('cmp-nota').innerHTML = `Barras claras: série original; escuras: corrigida. Linha pontilhada: original; contínua: corrigida.
-    As internações recuperadas estão todas no segundo semestre (${sel().map(g => `${NOME[g].toLowerCase()}: ${pct(g, 11, 12)}% em dezembro`).join('; ')}).
-    Por isso a série original também distorcia o perfil sazonal: o fim do ano parecia ter menos internações do que tinha.
-    Em nenhum dia a série corrigida tem menos internações que a original.`;
-}
-
-// ── Calendário ──────────────────────────────────────────────────────────────
-function faixas(max) {
-  const cortes = max <= 4 ? [1, 2, 3, 4] : max <= 9 ? [1, 3, 5, 7, 9] : [1, 3, 5, 8, 12];
-  const pecas = [{value:0, label:'0', color:P().zero}];
-  for (let k = 0; k < cortes.length; k++) {
-    const lo = cortes[k], hi = cortes[k + 1] ? cortes[k + 1] - 1 : null;
-    pecas.push(hi == null ? {gte:lo, label:`${lo}+`} : (lo === hi ? {value:lo, label:`${lo}`} : {gte:lo, lte:hi, label:`${lo}–${hi}`}));
-  }
-  return pecas;
-}
-function calendario() {
-  const p = P();
-  const ano = S.ano;
-  $('t-diag').innerHTML = `<thead><tr><th>Doença</th><th>Dias sinalizados (${D.anos[0]}–${D.anos[D.anos.length - 1]})</th><th>Esperados só pelo acaso no modelo</th><th>Variância/média dentro do mês</th></tr></thead><tbody>` +
-    sel().map(g => { const x = SR().diagnostico_elevados[g];
-      return `<tr><td>${NOME[g]}</td><td>${nf.format(x.observados)}</td><td>${dec(x.esperados_ao_acaso, 1)}</td><td>${dec(x.razao_var_media, 2)}</td></tr>`; }).join('') +
-    '</tbody><caption class="nota" style="caption-side:bottom;font-weight:400;padding-top:8px">Esperados ao acaso: soma de P(X ≥ limiar) em todos os dias, se as contagens seguissem exatamente o modelo. Variância/média acima de 1 indica mais variação que a de Poisson.</caption>';
-  $('g-cal').innerHTML = sel().map(g => `<div class="cartao" style="margin-bottom:14px"><h3><span class="dot" style="background:${p[g]}"></span>${NOME[g]} <span class="rot" id="cal-info-${g}"></span></h3><div class="cal" id="cal-${g}"></div></div>`).join('');
-  sel().forEach(g => {
-    const dados = [], vals = SR().diario[g];
-    datas.forEach((d, i) => { if (anoDe(i) === ano) dados.push([d, vals[i]]); });
-    const pecas = faixas(Math.max(...vals));
-    const r = R()[g];
-    pecas.slice(1).forEach((pc, k) => pc.color = r[Math.round(k * (r.length - 1) / Math.max(1, pecas.length - 2))]);
-    const el = SR().elevados[g].filter(a => +a[0].slice(0, 4) === ano);
-    const total = dados.reduce((s, x) => s + x[1], 0);
-    $('cal-info-' + g).textContent = `· ${nf.format(total)} internações em ${ano}` + (S.elevados ? ` · ${el.length} dia(s) com contagem elevada` : '');
-    const c = grafico('cal-' + g);
-    c.setOption({...base(),
-      tooltip:{...base().tooltip, formatter:x => {
-        const [d, v] = x.value;
-        const a = el.find(t => t[0] === d);
-        return `<b>${dataBR(d)}</b><br>${NOME[g]}: ${nf.format(v)} internaç${v === 1 ? 'ão' : 'ões'}` +
-          (a && S.elevados ? `<br>Contagem elevada no modelo de Poisson:<br>média do mês ${dec(a[2], 2)} por dia; limiar ≥ ${a[3]}; P(X ≥ ${a[1]}) = ${fp(a[4])}` : '');
-      }},
-      visualMap:{type:'piecewise', pieces:pecas, orient:'horizontal', right:0, top:0, itemWidth:12, itemHeight:12,
-        textStyle:{color:p.ink2, fontSize:11}, seriesIndex:0, selectedMode:false},
-      calendar:{range:String(ano), top:44, left:34, right:10, cellSize:['auto', 15], splitLine:{show:false},
-        itemStyle:{borderColor:escuro() ? '#0d0e18' : '#ffffff', borderWidth:2, color:p.zero},
-        yearLabel:{show:false}, dayLabel:{firstDay:1, nameMap:['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], color:p.ink2, fontSize:10},
-        monthLabel:{nameMap:MESES, color:p.ink2}},
-      series:[
-        {type:'heatmap', coordinateSystem:'calendar', data:dados},
-        {type:'scatter', coordinateSystem:'calendar', data:S.elevados ? el.map(a => [a[0], a[1]]) : [], symbolSize:12, silent:true, z:3,
-         itemStyle:{color:'transparent', borderColor:p.ink, borderWidth:2}}
-      ]}, true);
-    c.off('click');
-    c.on('click', x => { if (x.seriesType === 'heatmap') { S.dia = x.value[0]; detalheDia(); } });
-  });
-  if (!S.dia || +S.dia.slice(0, 4) !== ano) S.dia = `${ano}-01-01`;
-  detalheDia();
-}
-function detalheDia() {
-  const p = P();
-  const i = datas.indexOf(S.dia);
-  if (i < 0) return;
-  const [yy, mm, dd] = S.dia.split('-');
-  const dow = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][new Date(S.dia + 'T12:00:00Z').getUTCDay()];
-  $('dia-titulo').textContent = `${dd}/${mm}/${yy}, ${dow}`;
-  const mes = datas.map((d, k) => k).filter(k => datas[k].slice(0, 7) === S.dia.slice(0, 7));
-  $('dia-cartoes').innerHTML = sel().map(g => {
-    const media = mes.reduce((s, k) => s + SR().diario[g][k], 0) / mes.length;
-    return `<div><small><span class="dot" style="background:${p[g]}"></span> ${NOME[g]}</small><b>${nf.format(SR().diario[g][i])}</b><small>média do mês: ${dec(media, 2)} por dia</small></div>`;
-  }).join('');
-  grafico('g-dia').setOption({...base(),
-    title:{text:`${MESES_LONGOS[+mm - 1]} de ${yy}, dia a dia`, textStyle:{color:p.ink, fontSize:14, fontWeight:600}, left:0},
-    legend:{top:0, right:0, textStyle:{color:p.ink}},
-    grid:{left:40, right:12, top:44, bottom:28},
-    tooltip:{...base().tooltip, trigger:'axis'},
-    xAxis:eixoX(p, {type:'category', data:mes.map(k => datas[k].slice(8))}), yAxis:eixoY(p, {minInterval:1}),
-    series:sel().map((g, n) => ({name:NOME[g], type:'line', data:mes.map(k => SR().diario[g][k]), symbol:SIMBOLO[g], symbolSize:7,
-      lineStyle:{width:2, color:p[g]}, itemStyle:{color:p[g]},
-      markLine:n === 0 ? {silent:true, symbol:'none', lineStyle:{color:p.acc, type:'dashed'}, label:{show:false}, data:[{xAxis:dd}]} : undefined}))
-  }, true);
-}
-
-// ── Sazonalidade ────────────────────────────────────────────────────────────
-function sazonalidade() {
-  const p = P();
-  $('lead-saz').textContent = `Média de internações por dia em cada mês, contando os dias sem registro como zero (${rotuloCenario()}, série ${S.serie}; não muda com o período dos filtros). A faixa vai do ano com a menor ao ano com a maior média daquele mês. É uma descrição: não há teste estatístico da presença de sazonalidade.`;
-  $('g-saz').innerHTML = sel().map(g => `<div class="cartao"><h3><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</h3><div class="graf" id="sz-${g}"></div></div>`).join('');
-  sel().forEach(g => {
-    const s = est()[g].sazonal;
-    grafico('sz-' + g).setOption({...base(), grid:{left:44, right:8, top:22, bottom:28},
-      tooltip:{...base().tooltip, trigger:'axis', formatter:a => {
-        const k = a[0].dataIndex;
-        return `<b>${MESES_LONGOS[k]}</b><br>média: ${dec(s.media[k], 2)} internações por dia<br>
-          mínimo: ${dec(s.min[k], 2)} (${s.ano_min[k]})<br>máximo: ${dec(s.max[k], 2)} (${s.ano_max[k]})`;
-      }},
-      xAxis:eixoX(p, {type:'category', data:MESES, boundaryGap:false}),
-      yAxis:eixoY(p, {name:'internações/dia', nameTextStyle:{color:p.ink2, align:'left'}, axisLabel:{color:p.ink2, formatter:v => dec(v, v < 1 ? 2 : 1)}}),
-      series:[
-        {type:'line', data:s.min, stack:'faixa', symbol:'none', lineStyle:{opacity:0}, silent:true},
-        {type:'line', data:s.max.map((v, k) => v - s.min[k]), stack:'faixa', symbol:'none', lineStyle:{opacity:0}, silent:true,
-         areaStyle:{color:p[g], opacity:0.16}},
-        {type:'line', data:s.media, symbol:SIMBOLO[g], symbolSize:7, lineStyle:{width:2, color:p[g]}, itemStyle:{color:p[g]}}
-      ]}, true);
-  });
-  const g = sel().includes(S.gMapa) ? S.gMapa : sel()[0];
-  S.gMapa = g;
-  const anos = D.anos.filter(a => a >= S.ini && a <= S.fim && !(S.semCovid && (a === 2020 || a === 2021)));
-  const dados = [];
-  anos.forEach((a, y) => {
-    for (let m = 1; m <= 12; m++) {
-      const pref = `${a}-${String(m).padStart(2, '0')}`;
-      let s = 0, n = 0;
-      datas.forEach((d, i) => { if (d.startsWith(pref)) { s += SR().diario[g][i]; n++; } });
-      dados.push([m - 1, y, +(s / n).toFixed(2)]);
-    }
-  });
-  const max = Math.max(...dados.map(x => x[2]));
-  $('g-mapa').style.height = (90 + 30 * anos.length) + 'px';
-  grafico('g-mapa').setOption({...base(), grid:{left:48, right:12, top:10, bottom:64},
-    tooltip:{...base().tooltip, formatter:x => `${MESES_LONGOS[x.value[0]]} de ${anos[x.value[1]]}: ${dec(x.value[2], 2)} internações por dia`},
-    xAxis:eixoX(p, {type:'category', data:MESES, splitArea:{show:false}}),
-    yAxis:{type:'category', data:anos.map(String), inverse:true, axisLine:{show:false}, axisTick:{show:false}, axisLabel:{color:p.ink2}},
-    visualMap:{min:0, max, calculable:true, orient:'horizontal', left:'center', bottom:0, itemHeight:160, itemWidth:12,
-      inRange:{color:R()[g]}, textStyle:{color:p.ink2}, formatter:v => dec(v, 1)},
-    series:[{type:'heatmap', data:dados, label:{show:innerWidth > 640, fontSize:10,
-      formatter:x => dec(x.value[2], 1),
-      color:p.ink}, itemStyle:{borderColor:escuro() ? '#0d0e18' : '#fff', borderWidth:2}}]}, true);
-  const cab = sel().map(k => `<th>${NOME[k]}<br><span class="rot">com zeros</span></th><th>${NOME[k]}<br><span class="rot">só dias com registro</span></th>`).join('');
-  $('t-zeros').innerHTML = `<thead><tr><th>Mês</th>${cab}</tr></thead><tbody>` + MESES.map((m, k) => `<tr><td>${m}</td>` +
-    sel().map(x => `<td>${dec(est()[x].sazonal.media[k], 2)}</td><td>${dec(est()[x].sazonal_sem_zeros[k], 2)}</td>`).join('') + '</tr>').join('') + '</tbody>';
-}
-
-// ── Tendências ──────────────────────────────────────────────────────────────
-function tendencias() {
-  const p = P();
-  $('lead-tend').textContent = `Totais anuais (${rotuloCenario()}, série ${S.serie}) com a reta de Theil-Sen tracejada. Os testes usam sempre a série completa ou o cenário de sensibilidade escolhido, não o período dos filtros.`;
-  $('g-tend').innerHTML = sel().map(g => `<div class="cartao"><h3><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</h3><div class="graf" id="td-${g}"></div></div>`).join('');
-  sel().forEach(g => {
-    const e = est()[g], mk = e.mk;
-    grafico('td-' + g).setOption({...base(), grid:{left:48, right:8, top:12, bottom:28},
-      tooltip:{...base().tooltip, trigger:'axis', valueFormatter:v => v == null ? '–' : nf.format(Math.round(v))},
-      xAxis:eixoX(p, {type:'category', data:e.anos.map(String)}), yAxis:eixoY(p),
-      series:[
-        {name:'Total observado', type:'line', data:e.totais, symbol:SIMBOLO[g], symbolSize:8, lineStyle:{width:2, color:p[g]}, itemStyle:{color:p[g]}},
-        {name:'Theil-Sen', type:'line', data:e.anos.map(a => mk.intercepto + mk.theil_sen * a), symbol:'none',
-         lineStyle:{width:1.5, type:'dashed', color:p.ink2}}
-      ]}, true);
-  });
-  const H = SR().holm;
-  $('t-mk').innerHTML = `<caption>Análise principal <span class="tag">${rotuloCenario()}</span></caption>
-    <thead><tr><th>Doença</th><th>Teste</th><th>Tau</th><th>Valor-p</th><th>Inclinação de Theil-Sen</th></tr></thead><tbody>` +
-    sel().map(g => { const e = est()[g];
-      return `<tr><td>${NOME[g]}</td><td>Mann-Kendall anual (n = ${e.mk.n} anos)</td><td>${dec(e.mk.tau, 3)}</td><td>${fp(e.mk.p)}</td><td>${dec(e.mk.theil_sen)} internações/ano</td></tr>
-        <tr><td></td><td>Mann-Kendall sazonal (Hirsch et al., 1982)</td><td>–</td><td>${fp(e.mk_sazonal.p)}</td><td>${dec(e.mk_sazonal.theil_sen, 2)} internações/mês, por ano</td></tr>`;
-    }).join('') + '</tbody>';
-  $('t-comp').innerHTML = `<caption>Análises complementares, ainda não adotadas como principais <span class="tag">${rotuloCenario()}</span></caption>
-    <thead><tr><th>Doença</th><th>IC 95% Theil-Sen anual</th><th>Correlação entre anos seguidos</th><th>MK sazonal com dependência (Hirsch e Slack): p</th><th>IC 95% Theil-Sen sazonal (com dependência)</th>${S.semCovid ? '' : '<th>p ajustado por Holm (6 testes)</th>'}</tr></thead><tbody>` +
-    sel().map(g => { const e = est()[g];
-      return `<tr><td>${NOME[g]}</td><td>${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)}</td><td>${dec(e.autocorrelacao_anual.pearson_anos_seguidos, 2)}</td>
-        <td>${fp(e.mk_sazonal_dependencia.p)}</td><td>${dec(e.theil_sen_sazonal_ic_dependencia.inf, 2)} a ${dec(e.theil_sen_sazonal_ic_dependencia.sup, 2)}</td>
-        ${S.semCovid ? '' : `<td>anual ${fp(H[g + '_anual'])}; sazonal ${fp(H[g + '_sazonal'])}</td>`}</tr>`;
-    }).join('') + `</tbody><caption class="nota" style="caption-side:bottom;font-weight:400;padding-top:8px">O intervalo de Sen supõe anos
-      independentes. Nas respiratórias e nas cardiovasculares a correlação entre anos seguidos é de cerca de 0,58 (série corrigida completa),
-      então o intervalo pode estar estreito demais; com 11 anos, essa correlação também é estimada com muita incerteza (limite aproximado de ±0,59).
-      O teste sazonal com dependência considera a correlação entre os meses; o Holm ajusta os 6 testes principais da série
-      completa (3 anuais e 3 sazonais). Essas análises dependem de decisão da orientação para entrar como principais.</caption>`;
-  const cen = SR().estatisticas;
-  const linha = (g, e, rot, nome) => `<tr><td>${nome}</td><td>${rot}</td><td>${dec(e.mk.theil_sen)} (${dec(e.theil_sen_ic.inf)} a ${dec(e.theil_sen_ic.sup)})</td><td>${fp(e.mk.p)}</td><td>${fp(e.mk_sazonal.p)}</td><td>${fp(e.mk_sazonal_dependencia.p)}</td></tr>`;
-  const outra = S.serie === 'corrigida' ? 'original' : 'corrigida';
-  $('t-sens').innerHTML = `<caption>Análises de sensibilidade <span class="tag">série ${S.serie}</span></caption>
-    <thead><tr><th>Doença</th><th>Cenário</th><th>Theil-Sen anual (IC 95%)</th><th>p anual</th><th>p sazonal</th><th>p sazonal com dependência</th></tr></thead><tbody>` +
-    sel().map(g => linha(g, cen.completa[g], 'Série completa (principal)', NOME[g]) + linha(g, cen.sem_2020_2021[g], 'Sem 2020–2021', '') +
-      linha(g, cen.sem_2025[g], 'Sem 2025', '') + linha(g, D.series[outra].estatisticas.completa[g], `Série ${outra}, completa`, '')).join('') + '</tbody>';
-}
-
-// ── Dados ───────────────────────────────────────────────────────────────────
-const EXPORTACOES = [
-  ['internacoes_diarias.csv', 'Contagem por dia (com zeros), por grupo e série'],
-  ['internacoes_mensais.csv', 'Total por mês'],
-  ['internacoes_anuais.csv', 'Total por ano'],
-  ['sazonalidade.csv', 'Média de internações por dia em cada mês, mínimo e máximo, com e sem zeros'],
-  ['estatisticas.csv', 'Mann-Kendall, Theil-Sen e intervalos, análises principais e complementares, por cenário'],
-  ['comparacao_extratores.csv', 'Total por mês nas séries original e corrigida e a diferença'],
-  ['metadados.json', 'Versão, data da coleta, fonte, unidade e descrição de cada arquivo'],
-];
-function linhasTabela() {
-  const gs = sel();
-  if (S.nivel === 'ano') {
-    const anos = D.anos.filter(a => a >= S.ini && a <= S.fim);
-    return {cab:['Ano', ...gs.map(g => NOME[g])], linhas:anos.map(a => [String(a), ...gs.map(g => totalAno(g, a))])};
-  }
-  const meses = D.meses.map((m, i) => [m, i]).filter(([m]) => +m.slice(0, 4) >= S.ini && +m.slice(0, 4) <= S.fim);
-  return {cab:['Mês', ...gs.map(g => NOME[g])], linhas:meses.map(([m, i]) => [m, ...gs.map(g => SR().mensal[g][i])])};
-}
-function tabela() {
-  $('lista-exportacoes').innerHTML = EXPORTACOES.map(([f, t]) => `<li><a href="exportacoes/${f}" download>${f}</a>: ${t}</li>`).join('') +
-    `<li><a href="dados.json" download>dados.json</a>: tudo o que o painel desenha (esquema descrito em <code>painel/gerar_dados_html.py</code>)</li>`;
-  const {cab, linhas} = linhasTabela();
-  $('t-dados').innerHTML = `<caption class="nota" style="font-weight:400">Série ${S.serie}, ${S.ini}–${S.fim}, internações por ${S.nivel === 'ano' ? 'ano' : 'mês'}.</caption><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
-    linhas.map(l => `<tr>${l.map((v, k) => `<td>${k ? nf.format(v) : esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
-  const csv = [[`# Internações SIH/SUS de residentes de Botucatu/SP; série ${S.serie}; ${S.ini}-${S.fim}; dados ${D.versao_dados}; coleta ${D.data_coleta}`], cab, ...linhas].map(l => l.join(';')).join('\n');
-  $('baixar').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + csv);
-  $('baixar').download = `internacoes_botucatu_${S.serie}_${S.nivel}_${S.ini}-${S.fim}.csv`;
-  if (!$('fluxo').dataset.ok) {
-    fetch('assets/fluxograma_pipeline.svg').then(r => r.text()).then(t => { $('fluxo').innerHTML = t; $('fluxo').dataset.ok = 1; }).catch(() => {});
-  }
-  return csv;
-}
-
-// ── Navegação e eventos ─────────────────────────────────────────────────────
-const SECOES = ['visao-geral', 'calendario', 'sazonalidade', 'tendencias', 'dados'];
-function secao() { const h = location.hash.slice(1); return SECOES.includes(h) ? h : h === 'citar' ? 'dados' : 'visao-geral'; }
-function mostrar() {
-  const s = secao();
-  SECOES.forEach(id => $(id).classList.toggle('ativa', id === s));
-  document.querySelectorAll('#abas a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + s ? 'page' : 'false'));
-  desenhar();
-}
-function desenhar() {
-  if (!D) return;
-  montarFiltros();
-  aviso();
-  cartoes();
-  const s = secao();
-  if (s === 'visao-geral') visaoGeral();
-  if (s === 'calendario') calendario();
-  if (s === 'sazonalidade') sazonalidade();
-  if (s === 'tendencias') tendencias();
-  if (s === 'dados') tabela();
-  requestAnimationFrame(() => Object.values(graficos).forEach(c => { if (!c.isDisposed()) c.resize(); }));
-}
-
-addEventListener('hashchange', mostrar);
-$('f-grupos').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const g = b.dataset.g;
-  if (S.grupos.has(g) && S.grupos.size === 1) return;
-  S.grupos.has(g) ? S.grupos.delete(g) : S.grupos.add(g);
-  desenhar();
-});
-$('f-mapa').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.gMapa = b.dataset.m; desenhar(); } });
-$('f-ini').addEventListener('change', e => { S.ini = +e.target.value; if (S.fim < S.ini) S.fim = S.ini; preencherAnos(); desenhar(); });
-$('f-fim').addEventListener('change', e => { S.fim = +e.target.value; if (S.ini > S.fim) S.ini = S.fim; preencherAnos(); desenhar(); });
-$('f-covid').addEventListener('change', e => { S.semCovid = e.target.checked; desenhar(); });
-$('f-serie').addEventListener('change', e => { S.serie = e.target.value; desenhar(); });
-$('f-elevados').addEventListener('change', e => { S.elevados = e.target.checked; desenhar(); });
-$('f-ano').addEventListener('change', e => { S.ano = +e.target.value; desenhar(); });
-document.querySelectorAll('[data-nivel]').forEach(b => b.addEventListener('click', () => {
-  S.nivel = b.dataset.nivel;
-  document.querySelectorAll('[data-nivel]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  tabela();
-}));
-$('copiar').addEventListener('click', () => {
-  const csv = tabela();
-  navigator.clipboard.writeText(csv).then(() => $('copiado').textContent = 'Tabela copiada.',
-    () => $('copiado').textContent = 'Não deu para copiar neste navegador.');
-});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', desenhar);
-let espera;
-addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => Object.values(graficos).forEach(c => { if (!c.isDisposed()) c.resize(); }), 150); });
-
-fetch('dados.json', {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
-  D = j;
-  const t0 = Date.parse(D.inicio + 'T00:00:00Z');
-  datas = D.series.corrigida.diario.resp.map((_, i) => new Date(t0 + i * 864e5).toISOString().slice(0, 10));
-  S.ini = D.anos[0]; S.fim = D.anos[D.anos.length - 1]; S.ano = S.fim;
-  preencherAnos();
-  cabecalho();
-  mostrar();
-}).catch(err => {
-  $('kpis').innerHTML = `<p class="aviso">Não consegui ler dados.json (${esc(err.message)}). Abra a página por um servidor, como o GitHub Pages ou <code>python -m http.server</code>, e não direto do arquivo.</p>`;
-});
-}
-</script>
+<script src="assets/vendor/echarts/echarts.min.js?v=5.5.1"></script>
+<script src="assets/calculos.js?v=2"></script>
+<script src="assets/painel.js?v=2"></script>
 </body>
 </html>

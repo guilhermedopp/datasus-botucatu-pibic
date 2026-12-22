@@ -114,6 +114,8 @@ def gerar(an, raiz):
         "versao_dados": versao["versao"],
         "data_coleta": versao["data_da_coleta"][:10],
         "ultima_competencia": versao["ultima_competencia"],
+        "arquivos_rd": versao["quantidade_de_arquivos_rd"],
+        "arquivos_ausentes": versao["arquivos_ausentes"],
         "meses_extra_planejados": versao["meses_extra_planejados"],
         "cobertura_janela": {a: c["meses_lidos"] for a, c in versao["cobertura_da_janela"].items()},
         "fonte": "SIH/SUS (DATASUS), arquivos RD de SP; residentes de Botucatu/SP (MUNIC_RES 350750)",
