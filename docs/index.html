@@ -756,7 +756,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', desenhar);
 let espera;
 addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => Object.values(graficos).forEach(c => { if (!c.isDisposed()) c.resize(); }), 150); });
 
-fetch('dados.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
+fetch('dados.json', {cache:'no-cache'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
   D = j;
   const t0 = Date.parse(D.inicio + 'T00:00:00Z');
   datas = D.series.corrigida.diario.resp.map((_, i) => new Date(t0 + i * 864e5).toISOString().slice(0, 10));
