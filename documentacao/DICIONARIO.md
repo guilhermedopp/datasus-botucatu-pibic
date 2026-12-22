@@ -42,6 +42,17 @@ fora do git, para uso local.
 Totais anuais por grupo (`<g>_total`), total do relatório final (`<g>_relatorio`, = série original),
 diferença e total de dezembro.
 
+## `dados/corrigida/internacoes_defasagem.csv`
+
+Separador `,`. Mede o atraso de processamento. Só as combinações com pelo menos uma internação.
+
+| Coluna | Descrição |
+|---|---|
+| `grupo` | `resp`, `cardio` ou `diarreicas` |
+| `ano_internacao` | ano da data de internação |
+| `meses_defasagem` | meses entre o mês da internação e a competência do arquivo RD (0 = mesmo mês) |
+| `internacoes` | número de internações |
+
 ## `dados/corrigida/internacoes_coleta.json` e `coleta_versao.json`
 
 Registro da coleta: data, fonte, arquivos RD lidos (tamanho; a partir desta versão do extrator também

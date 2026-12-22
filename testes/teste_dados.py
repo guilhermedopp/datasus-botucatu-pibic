@@ -66,6 +66,16 @@ def teste_resumo_do_extrator_bate():
         assert (resumo[f"{g}_relatorio"] == an.totais_anuais(serie("original"))[g]).all(), g
 
 
+def teste_defasagem_bate_com_os_totais_anuais():
+    t = an.totais_anuais(serie("corrigida"))
+    dfs = pd.read_csv(os.path.join(RAIZ, "dados", "corrigida", "internacoes_defasagem.csv"))
+    assert dfs["meses_defasagem"].between(0, 23).all()
+    soma = dfs.pivot_table(index="ano_internacao", columns="grupo", values="internacoes",
+                           aggfunc="sum", fill_value=0)
+    for g in GRUPOS:
+        assert (soma[g] == t[g]).all(), g
+
+
 def teste_diario_publico_sem_faixa_e_mensal_por_faixa():
     d = serie("corrigida")
     pasta = os.path.join(RAIZ, "dados", "corrigida")

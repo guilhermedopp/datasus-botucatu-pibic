@@ -10,6 +10,10 @@ Saída do extrator corrigido (`python extrator/extrator.py`), coleta de 22/12/20
   internações) e facilitam reconhecer pacientes. Até a versão `31ef47a` o arquivo diário trazia essas
   colunas; elas continuam no histórico do git.
 - `internacoes_resumo_anual.csv`: totais anuais e diferença para o relatório final.
+- `internacoes_defasagem.csv`: internações por grupo, ano e meses entre a internação e a competência do
+  arquivo RD. Gerado em 22/12/2026 por uma segunda coleta dos arquivos das mesmas 142 competências, pelo GitHub Actions
+  (`.github/workflows/atraso-processamento.yml`, execução 51114947617); os totais por grupo e ano são
+  iguais aos da coleta de referência.
 - `internacoes_coleta.json`: registro da coleta (arquivos lidos, ausentes, registros em cada etapa).
 - `coleta_versao.json`: versão congelada da coleta, cobertura da janela posterior e SHA-256 dos arquivos
   de dados (`python extrator/versao_coleta.py`).

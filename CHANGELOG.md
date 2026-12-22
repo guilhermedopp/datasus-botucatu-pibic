@@ -1,5 +1,14 @@
 # Registro de alterações
 
+## 2026-12-22 · Atraso de processamento e CLAUDE.md
+
+- `dados/corrigida/internacoes_defasagem.csv`: internações por grupo, ano e meses entre a internação e a
+  competência do arquivo. 45,3% (13.091 de 28.922) estão em arquivo de mês posterior: cardiovasculares
+  55,2%, respiratórias 35,7%, diarreicas 30,8%; maior atraso de 6 meses. Totais por grupo e ano iguais
+  aos da coleta de referência (novo teste em `testes/teste_dados.py`).
+- `coleta_versao.json` inclui o SHA-256 do arquivo novo. Séries, estatísticas e painel não mudam.
+- `CLAUDE.md`: orientações para usar o Claude Code neste repositório.
+
 ## 2026-12-22 · Ondas de calor só com a estação de Bauru
 
 Decisão da orientação: usar só os dados da estação A705 Bauru.

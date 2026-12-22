@@ -13,9 +13,9 @@
    interpretação de 2020–2021.
 6. **Revisão dos registros recentes.** Os registros chegam ao SIH ao longo dos meses seguintes à
    internação. A série corrigida lê 12 meses de arquivos posteriores; 2025 teve 10 (coleta até a
-   competência 2026-10) e pode receber mais registros. Ler 12 meses não garante que todos os registros
-   existentes foram recuperados; a saída `internacoes_defasagem.csv` do extrator (a partir da próxima
-   coleta) permite medir isso.
+   competência 2026-10) e pode receber mais registros. O maior atraso observado foi de
+   6 meses (`dados/corrigida/internacoes_defasagem.csv`), o que sugere que a janela basta e que 2025 deve
+   mudar pouco; um atraso maior que a janela não seria visto.
 7. **Dias com zero.** Um zero é um dia sem registro na base. A extração para com erro se faltar um
    arquivo do período, o que separa dia sem registro de falha de extração; não distingue registro que
    nunca foi enviado ao SIH.

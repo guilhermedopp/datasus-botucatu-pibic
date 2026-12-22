@@ -35,5 +35,6 @@ tomadas **depois de observar os dados**, numa revisão do método, e o artigo de
 7. **Taxas por 100 mil habitantes e conferência com o TabNet:** recomendadas antes da submissão, mas
    dependem de o autor baixar a população e os totais do TabNet (a rede deste ambiente não acessa o
    DATASUS). A COVID-19 fica coberta pela análise sem 2020–2021 e citada como limitação.
-8. **Janela posterior de 12 meses:** fica como limitação no artigo e é validada com
-   `internacoes_defasagem.csv` na próxima coleta.
+8. **Janela posterior de 12 meses:** medida em 22/12/2026 com `internacoes_defasagem.csv`. 45,3% das
+   internações (13.091 de 28.922) estão em arquivo de mês posterior ao da internação: cardiovasculares
+   55,2%, respiratórias 35,7%, diarreicas 30,8%. O maior atraso foi de 6 meses.
