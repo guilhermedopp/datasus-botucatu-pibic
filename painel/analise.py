@@ -28,8 +28,7 @@ ANOS_COVID = (2020, 2021)
 
 # ── Leitura ────────────────────────────────────────────────────────────────────
 def pasta_original(base: str) -> str:
-    """Pasta da série original: dados/original/ se tiver CSVs; senão a própria pasta do
-    painel (no repositório, os CSVs ficam ao lado do dashboard.py)."""
+    """Pasta da série original: <base>/dados/original/ se tiver CSVs; senão a própria <base>."""
     for p in (os.path.join(base, "dados", "original"), base):
         if glob.glob(os.path.join(p, "botucatu_*.csv")):
             return p

@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internações em Botucatu</title>
+<meta name="claude:search" content="Painel interativo de internações hospitalares do SUS de residentes de Botucatu/SP de 2015 a 2025, em três grupos de doenças: respiratórias, cardiovasculares e diarreicas. Mostra cartões de indicadores, série mensal com zoom, calendário diário com dias atípicos, perfil sazonal, testes de tendência de Mann-Kendall e Theil-Sen e a tabela dos dados. Parecido com um painel epidemiológico ou um relatório de dados abertos de saúde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d0e18);--bg2:light-dark(#f4f5f8,#161827);--ink:light-dark(#14110f,#eceef6);
+  --ink2:light-dark(#5b5f6b,#a3a7b8);--line:light-dark(#e3e5ea,#262a3d);--acc:light-dark(#1d2bd8,#8f99ff);
+  --resp:light-dark(#257de0,#338ced);--cardio:light-dark(#f47230,#e76624);--diarreicas:light-dark(#00b894,#00a888)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:120px}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.4vw,50px);max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
+h3{font-size:20px;margin-bottom:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.hero{background:var(--bg2);border-bottom:1px solid var(--line);padding:34px 0 26px}
+.hero p.sub{color:var(--ink2);margin:12px 0 22px;max-width:70ch}
+.hero .sub b{color:var(--ink);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px 10px;position:relative}
+.kpi .nome{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.kpi .valor{font-family:Spectral,Georgia,serif;font-size:42px;line-height:1.1;margin:6px 0 0}
+.kpi .det{color:var(--ink2);font-size:14px}
+.kpi .tend{font-size:14px;margin-top:4px}
+.kpi .tend b{font-weight:600}
+.kpi .spark{height:54px;margin:6px -6px 0}
+.sig{color:var(--acc)}
+nav.abas{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.abas .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.abas a{flex:none;padding:14px 14px 12px;color:var(--ink2);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav.abas a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+nav.abas a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.filtros{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;padding:16px 0 6px}
+.filtros label,.campo>span{display:block;font-size:13px;color:var(--ink2);margin-bottom:4px}
+.grupo{display:flex;flex-wrap:wrap;gap:6px}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 14px;cursor:pointer}
+select{border-radius:10px;padding-right:8px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button .dot{display:inline-block;margin-right:6px;vertical-align:-1px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.aviso{font-size:14px;color:var(--ink2);border-left:3px solid var(--cardio);padding:6px 12px;margin:10px 0 0;background:var(--bg2);border-radius:0 8px 8px 0}
+main section{display:none;padding:22px 0 40px}
+main section.ativa{display:block}
+.lead{color:var(--ink2);max-width:75ch;margin:0 0 16px}
+.graf{width:100%;height:420px}
+.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.multi .graf{height:280px}
+.cartao{border:1px solid var(--line);border-radius:12px;padding:14px 14px 6px}
+.cartao h3{font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.cal{height:190px}
+.detalhe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:8px 0 14px}
+.detalhe div{background:var(--bg2);border-radius:10px;padding:10px 14px}
+.detalhe b{font-family:Spectral,Georgia,serif;font-size:30px;font-weight:500;display:block}
+.detalhe small{color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;font-size:14px;color:var(--ink2)}
+.tabela{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.tabela thead th{position:sticky;top:0;background:var(--bg)}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.metodo{max-width:75ch}
+.metodo li{margin:4px 0}
+details{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:500;min-height:30px}
+.esboco{font-size:13px;color:var(--ink2)}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--ink2);font-size:14px}
+code{font-size:.9em;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.kpi .valor{font-size:36px}.graf{height:340px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Internações respiratórias em Botucatu subiram cerca de 40% depois de 2021</h1>
+    <p class="sub">Residentes de Botucatu/SP internados pelo SUS, 2015–2025, pelo diagnóstico principal.
+      As respiratórias passaram de cerca de <b>1.140 por ano</b> (2015–2019) para cerca de <b>1.630</b> (2022–2025),
+      com o pico de sempre no outono. As cardiovasculares seguem estáveis e as diarreicas, raras.</p>
+    <div class="kpis" id="kpis"><p class="esboco">Carregando dados…</p></div>
+  </div>
+</header>
+
+<nav class="abas" aria-label="Seções">
+  <div class="wrap" id="abas">
+    <a href="#visao-geral">Visão geral</a>
+    <a href="#calendario">Calendário</a>
+    <a href="#sazonalidade">Sazonalidade</a>
+    <a href="#tendencias">Tendências</a>
+    <a href="#dados">Dados e método</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="filtros">
+    <div><span class="campo"><span>Doenças</span></span><div class="grupo" id="f-grupos"></div></div>
+    <div><label for="f-ini">De</label><select id="f-ini"></select></div>
+    <div><label for="f-fim">Até</label><select id="f-fim"></select></div>
+    <label class="chk" for="f-covid"><input type="checkbox" id="f-covid"> Tirar 2020–2021 das contas</label>
+    <div><label for="f-serie">Série</label>
+      <select id="f-serie"><option value="original">Original (relatório)</option>
+        <option value="corrigida" disabled>Corrigida (falta rodar o extrator novo)</option></select></div>
+  </div>
+  <p class="aviso">Série original: o extrator antigo perde parte das internações do fim de cada ano
+    (nenhum registro depois de 29/12), então novembro e dezembro aparecem abaixo do real.</p>
+</div>
+
+<main class="wrap">
+  <section id="visao-geral">
+    <h2>Internações por mês</h2>
+    <p class="lead">Arraste a barra de baixo para aproximar um trecho. Passe o mouse ou toque para ver os números;
+      clique numa doença na legenda para escondê-la. A faixa cinza marca a pandemia de COVID-19.</p>
+    <div class="graf" id="g-mensal"></div>
+    <h2 style="margin-top:26px">Total por ano</h2>
+    <p class="lead">Cada doença tem a própria escala, porque as diarreicas são cerca de 40 vezes menos frequentes.</p>
+    <div class="multi" id="g-anual"></div>
+  </section>
+
+  <section id="calendario">
+    <h2>Cada dia do ano</h2>
+    <p class="lead">Quanto mais escuro, mais internações; cinza é dia sem nenhuma. O anel marca um dia atípico:
+      acima do que a distribuição de Poisson espera com a média daquele mês (chance de 1% ou menos).
+      Toque num dia para ver o detalhe.</p>
+    <div class="filtros" style="padding-top:0"><div><label for="f-ano">Ano</label><select id="f-ano"></select></div></div>
+    <div id="g-cal"></div>
+    <h3 id="dia-titulo" style="margin-top:18px"></h3>
+    <div class="detalhe" id="dia-cartoes"></div>
+    <div class="graf" id="g-dia" style="height:300px"></div>
+  </section>
+
+  <section id="sazonalidade">
+    <h2>Quando cada doença pesa mais</h2>
+    <p class="lead">Média de internações por dia em cada mês, contando os dias sem internação como zero.
+      A faixa vai do ano com a menor à do ano com a maior média naquele mês. Neste esboço, essas curvas e os testes de
+      tendência usam sempre 2015–2025 inteiro; o filtro de período muda os gráficos de contagem e o mapa abaixo.</p>
+    <div class="multi" id="g-saz"></div>
+    <h2 style="margin-top:26px">Cada mês de cada ano</h2>
+    <div class="grupo" id="f-mapa" style="margin:8px 0 12px"></div>
+    <div class="graf" id="g-mapa" style="height:440px"></div>
+    <details>
+      <summary>Comparar com o cálculo do relatório final (sem os dias com zero)</summary>
+      <p class="lead" style="margin-top:8px">O relatório tirou da média os dias sem internação, o que infla os valores,
+        principalmente das diarreicas, que têm zero em 91% dos dias.</p>
+      <div class="scroll"><table id="t-zeros"></table></div>
+    </details>
+  </section>
+
+  <section id="tendencias">
+    <h2>Tendência dos totais</h2>
+    <p class="lead">Mann-Kendall com correção de empates e reta de Theil-Sen (tracejada). O teste anual usa o total de cada ano;
+      o sazonal (Hirsch et al., 1982) compara cada mês só com o mesmo mês dos outros anos.</p>
+    <div class="multi" id="g-tend"></div>
+    <div class="scroll" style="margin-top:18px"><table id="t-mk"></table></div>
+    <p class="lead" style="margin-top:12px;font-size:14px">Com 11 anos o teste anual tem pouco poder: p acima de 0,05 não prova que não há tendência.
+      O teste sazonal supõe meses independentes; autocorrelação entre meses seguidos pode deixar o p menor do que deveria.</p>
+  </section>
+
+  <section id="dados">
+    <h2>Dados e método</h2>
+    <div class="acoes">
+      <button type="button" data-nivel="mes" aria-pressed="true">Por mês</button>
+      <button type="button" data-nivel="ano" aria-pressed="false">Por ano</button>
+      <button type="button" id="copiar">Copiar tabela (CSV)</button>
+      <a id="baixar" href="#" download="internacoes_botucatu.csv" style="align-self:center">Baixar CSV</a>
+      <span id="copiado" class="esboco" style="align-self:center" role="status"></span>
+    </div>
+    <div class="tabela"><table id="t-dados"></table></div>
+    <div class="metodo">
+      <h3 style="margin-top:22px">Método</h3>
+      <ul>
+        <li><b>Fonte:</b> SIH/SUS (DATASUS), arquivos RD de SP; residentes de Botucatu (<code>MUNIC_RES = 350750</code>);
+          diagnóstico principal (<code>DIAG_PRINC</code>); data de internação (<code>DT_INTER</code>).</li>
+        <li><b>Grupos:</b> J00–J99 (respiratórias), I00–I99 (cardiovasculares), A00–A09 (diarreicas e infecciosas intestinais).</li>
+        <li><b>Dias sem internação</b> entram como zero em todas as contas.</li>
+        <li><b>Dia atípico:</b> contagem igual ou maior que o menor k com P(X ≥ k) ≤ 1%, X ~ Poisson(média diária do mesmo mês e ano).</li>
+        <li><b>Tendência:</b> Mann-Kendall com correção de empates e inclinação de Theil-Sen; versão sazonal de Hirsch et al. (1982).</li>
+        <li><b>Contas:</b> feitas em Python (<code>analise.py</code>) e gravadas em <code>dados.json</code>; a página só desenha.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap" id="rodape">Projeto PIBIC/CNPq (INPE). Fonte: SIH/SUS, DATASUS.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js"></script>
+<script>
+{
+const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const NOME = {resp:'Respiratórias', cardio:'Cardiovasculares', diarreicas:'Diarreicas'};
+const CID = {resp:'J00–J99', cardio:'I00–I99', diarreicas:'A00–A09'};
+const ORDEM = ['resp','cardio','diarreicas'];
+const PALETA = {
+  claro:{resp:'#257de0',cardio:'#f47230',diarreicas:'#00b894',ink:'#14110f',ink2:'#5b5f6b',line:'#e3e5ea',zero:'#eef0f4',acc:'#1d2bd8'},
+  escuro:{resp:'#338ced',cardio:'#e76624',diarreicas:'#00a888',ink:'#eceef6',ink2:'#a3a7b8',line:'#262a3d',zero:'#1d2033',acc:'#8f99ff'}
+};
+const RAMPA = {
+  resp:['#cce3fd','#84b9f3','#338ced','#1b64be','#0e3d7e'],
+  cardio:['#fde3d3','#f9b48c','#f47230','#c4521a','#7f3210'],
+  diarreicas:['#ccf3ea','#7fdcc7','#00b894','#008a6f','#005a48']
+};
+const nf = new Intl.NumberFormat('pt-BR');
+const dec = (x, c=1) => (x == null || isNaN(x)) ? '–' : x.toLocaleString('pt-BR', {minimumFractionDigits:c, maximumFractionDigits:c});
+const fp = p => p < 0.001 ? '< 0,001' : dec(p, 3);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const S = {grupos:new Set(ORDEM), ini:0, fim:0, semCovid:false, ano:0, dia:null, gMapa:'resp', nivel:'mes'};
+let D = null, datas = [], graficos = {};
+
+function escuro() {
+  const t = document.documentElement.dataset.theme;
+  if (t === 'dark') return true;
+  if (t === 'light') return false;
+  return matchMedia('(prefers-color-scheme: dark)').matches;
+}
+const P = () => escuro() ? PALETA.escuro : PALETA.claro;
+const sel = () => ORDEM.filter(g => S.grupos.has(g));
+const est = () => D.estatisticas[S.semCovid ? 'sem_covid' : 'todos'];
+
+function iso(d) { return d.toISOString().slice(0, 10); }  // datas em UTC, sem fuso
+function anoDe(i) { return +datas[i].slice(0, 4); }
+
+function grafico(id, el) {
+  el = el || $(id);
+  if (graficos[id] && graficos[id].getDom() !== el) { graficos[id].dispose(); delete graficos[id]; }
+  if (!graficos[id]) graficos[id] = echarts.init(el, null, {renderer:'svg'});
+  return graficos[id];
+}
+function base() {
+  const p = P();
+  return {
+    textStyle:{fontFamily:'Inter, system-ui, sans-serif', color:p.ink2},
+    animationDuration:400,
+    tooltip:{backgroundColor:escuro() ? '#161827' : '#fff', borderColor:p.line, textStyle:{color:p.ink}},
+  };
+}
+const eixoY = (p, extra) => Object.assign({type:'value', splitLine:{lineStyle:{color:p.line}}, axisLabel:{color:p.ink2, formatter:v => nf.format(v)}}, extra || {});
+const eixoX = (p, extra) => Object.assign({axisLine:{lineStyle:{color:p.line}}, axisTick:{show:false}, axisLabel:{color:p.ink2}}, extra || {});
+
+// ── Filtros ─────────────────────────────────────────────────────────────────
+function montarFiltros() {
+  const p = P();
+  $('f-grupos').innerHTML = ORDEM.map(g =>
+    `<button type="button" data-g="${g}" aria-pressed="${S.grupos.has(g)}"><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</button>`).join('');
+  $('f-mapa').innerHTML = sel().map(g =>
+    `<button type="button" data-m="${g}" aria-pressed="${S.gMapa === g}"><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</button>`).join('');
+}
+function preencherAnos() {
+  const op = D.anos.map(a => `<option value="${a}">${a}</option>`).join('');
+  $('f-ini').innerHTML = op; $('f-fim').innerHTML = op;
+  $('f-ini').value = S.ini; $('f-fim').value = S.fim;
+  const anosSel = D.anos.filter(a => a >= S.ini && a <= S.fim);
+  $('f-ano').innerHTML = anosSel.slice().reverse().map(a => `<option value="${a}">${a}</option>`).join('');
+  if (!anosSel.includes(S.ano)) S.ano = anosSel[anosSel.length - 1];
+  $('f-ano').value = S.ano;
+}
+
+// ── Cartões ─────────────────────────────────────────────────────────────────
+function cartoes() {
+  const p = P();
+  const idx = datas.map((d, i) => i).filter(i => anoDe(i) >= S.ini && anoDe(i) <= S.fim);
+  const meses = D.mensal.meses.map((m, i) => [m, i]).filter(([m]) => +m.slice(0, 4) >= S.ini && +m.slice(0, 4) <= S.fim);
+  $('kpis').innerHTML = sel().map(g => {
+    const tot = idx.reduce((s, i) => s + D.diario[g][i], 0);
+    const mk = est()[g].mk;
+    const sobe = mk.theil_sen >= 0 ? '+' : '';
+    return `<div class="kpi"><div class="nome"><span class="dot" style="background:${p[g]}"></span>${NOME[g]} <span class="esboco">${CID[g]}</span></div>
+      <div class="valor">${nf.format(tot)}</div>
+      <div class="det">internações em ${S.ini}–${S.fim} · ${dec(tot / idx.length, 2)} por dia</div>
+      <div class="tend ${mk.p < 0.05 ? 'sig' : ''}">Tendência: <b>${sobe}${dec(mk.theil_sen)} por ano</b> (Mann-Kendall p ${fp(mk.p)}, ${D.anos[0]}–${D.anos[D.anos.length - 1]}${S.semCovid ? ' sem 2020–21' : ''})</div>
+      <div class="spark" id="sp-${g}"></div></div>`;
+  }).join('');
+  sel().forEach(g => {
+    const c = grafico('sp-' + g);
+    c.setOption({...base(), animation:false, grid:{left:4, right:4, top:4, bottom:4},
+      xAxis:{type:'category', show:false, data:meses.map(([m]) => m)}, yAxis:{type:'value', show:false, min:0},
+      tooltip:{...base().tooltip, trigger:'axis', formatter:a => `${a[0].axisValue}: ${nf.format(a[0].value)}`},
+      series:[{type:'line', data:meses.map(([, i]) => D.mensal[g][i]), symbol:'none', smooth:0.3,
+        lineStyle:{color:p[g], width:1.5}, areaStyle:{color:p[g], opacity:0.15}}]}, true);
+  });
+}
+
+// ── Visão geral ─────────────────────────────────────────────────────────────
+function visaoGeral() {
+  const p = P();
+  const meses = D.mensal.meses.map((m, i) => [m, i]).filter(([m]) => +m.slice(0, 4) >= S.ini && +m.slice(0, 4) <= S.fim);
+  const covid = S.ini <= 2021 && S.fim >= 2020;
+  grafico('g-mensal').setOption({...base(),
+    legend:{top:0, left:0, textStyle:{color:p.ink}, icon:'roundRect'},
+    grid:{left:56, right:16, top:44, bottom:76},
+    tooltip:{...base().tooltip, trigger:'axis', valueFormatter:v => nf.format(v)},
+    xAxis:eixoX(p, {type:'category', data:meses.map(([m]) => `${MESES[+m.slice(5) - 1]}/${m.slice(0, 4)}`), boundaryGap:false}),
+    yAxis:eixoY(p, {name:'internações no mês', nameTextStyle:{color:p.ink2, align:'left'}}),
+    dataZoom:[{type:'inside'}, {type:'slider', height:26, bottom:14, borderColor:p.line, textStyle:{color:p.ink2},
+      fillerColor:'rgba(127,127,127,.15)', dataBackground:{lineStyle:{color:p.ink2}, areaStyle:{color:p.line}}}],
+    series:sel().map((g, k) => ({name:NOME[g], type:'line', data:meses.map(([, i]) => D.mensal[g][i]), symbol:'circle', symbolSize:5,
+      showSymbol:false, lineStyle:{width:2, color:p[g]}, itemStyle:{color:p[g]}, emphasis:{focus:'series'},
+      markArea:(k === 0 && covid) ? {silent:true, itemStyle:{color:'rgba(127,127,127,.13)'}, label:{color:p.ink2, position:'insideTop'},
+        data:[[{name:'COVID-19', xAxis:S.ini <= 2020 ? 'Mar/2020' : `Jan/${S.ini}`}, {xAxis:`Dez/${Math.min(2021, S.fim)}`}]]} : undefined}))
+  }, true);
+
+  const anos = D.anos.filter(a => a >= S.ini && a <= S.fim);
+  $('g-anual').innerHTML = sel().map(g => `<div class="cartao"><h3><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</h3><div class="graf" id="an-${g}"></div></div>`).join('');
+  sel().forEach(g => {
+    const tot = anos.map(a => datas.reduce((s, d, i) => s + (anoDe(i) === a ? D.diario[g][i] : 0), 0));
+    grafico('an-' + g).setOption({...base(), grid:{left:48, right:8, top:12, bottom:28},
+      tooltip:{...base().tooltip, trigger:'axis', axisPointer:{type:'shadow'}, valueFormatter:v => nf.format(v) + ' internações'},
+      xAxis:eixoX(p, {type:'category', data:anos.map(String)}), yAxis:eixoY(p),
+      series:[{type:'bar', data:tot, barMaxWidth:28, itemStyle:{color:p[g], borderRadius:[4, 4, 0, 0]}}]}, true);
+  });
+}
+
+// ── Calendário ──────────────────────────────────────────────────────────────
+function faixas(max) {
+  const cortes = max <= 4 ? [1, 2, 3, 4] : max <= 9 ? [1, 3, 5, 7, 9] : [1, 3, 5, 8, 11, 15];
+  const pecas = [{value:0, label:'0', color:P().zero}];
+  for (let k = 0; k < cortes.length; k++) {
+    const lo = cortes[k], hi = cortes[k + 1] ? cortes[k + 1] - 1 : null;
+    pecas.push(hi == null ? {gte:lo, label:`${lo}+`} : (lo === hi ? {value:lo, label:`${lo}`} : {gte:lo, lte:hi, label:`${lo}–${hi}`}));
+  }
+  return pecas;
+}
+function calendario() {
+  const p = P();
+  const ano = S.ano;
+  $('g-cal').innerHTML = sel().map(g => `<div class="cartao" style="margin-bottom:14px"><h3><span class="dot" style="background:${p[g]}"></span>${NOME[g]} <span class="esboco" id="cal-info-${g}"></span></h3><div class="cal" id="cal-${g}"></div></div>`).join('');
+  sel().forEach(g => {
+    const dados = [], vals = D.diario[g];
+    datas.forEach((d, i) => { if (anoDe(i) === ano) dados.push([d, vals[i]]); });
+    const max = Math.max(...vals);
+    const pecas = faixas(max);
+    const r = RAMPA[g];
+    pecas.slice(1).forEach((pc, k) => pc.color = r[Math.round(k * (r.length - 1) / Math.max(1, pecas.length - 2))]);
+    const atip = D.atipicos[g].filter(a => +a[0].slice(0, 4) === ano);
+    const total = dados.reduce((s, x) => s + x[1], 0);
+    $('cal-info-' + g).textContent = `· ${nf.format(total)} internações em ${ano} · ${atip.length} dia(s) atípico(s)`;
+    const c = grafico('cal-' + g);
+    c.setOption({...base(),
+      tooltip:{...base().tooltip, formatter:x => {
+        const [d, v] = x.value;
+        const a = atip.find(t => t[0] === d);
+        const [yy, mm, dd] = d.split('-');
+        return `<b>${dd}/${mm}/${yy}</b><br>${NOME[g]}: ${nf.format(v)}` +
+          (a ? `<br>Atípico: média do mês ${dec(a[2], 2)}/dia, limiar ≥ ${a[3]}` : '');
+      }},
+      visualMap:{type:'piecewise', pieces:pecas, orient:'horizontal', right:0, top:0, itemWidth:12, itemHeight:12,
+        textStyle:{color:p.ink2, fontSize:11}, seriesIndex:0, selectedMode:false},
+      calendar:{range:String(ano), top:44, left:34, right:10, cellSize:['auto', 15], splitLine:{show:false},
+        itemStyle:{borderColor:escuro() ? '#0d0e18' : '#ffffff', borderWidth:2, color:p.zero},
+        yearLabel:{show:false}, dayLabel:{firstDay:1, nameMap:['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], color:p.ink2, fontSize:10},
+        monthLabel:{nameMap:MESES, color:p.ink2}},
+      series:[
+        {type:'heatmap', coordinateSystem:'calendar', data:dados},
+        {type:'scatter', coordinateSystem:'calendar', data:atip.map(a => [a[0], a[1]]), symbolSize:12, silent:true, z:3,
+         itemStyle:{color:'transparent', borderColor:p.ink, borderWidth:2}}
+      ]}, true);
+    c.off('click');
+    c.on('click', x => { if (x.seriesType === 'heatmap') { S.dia = x.value[0]; detalheDia(); } });
+  });
+  if (!S.dia || +S.dia.slice(0, 4) !== ano) S.dia = `${ano}-01-01`;
+  detalheDia();
+}
+function detalheDia() {
+  const p = P();
+  const i = datas.indexOf(S.dia);
+  if (i < 0) return;
+  const [yy, mm, dd] = S.dia.split('-');
+  const dow = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date(S.dia + 'T12:00:00Z').getUTCDay()];
+  $('dia-titulo').textContent = `${dd}/${mm}/${yy}, ${dow}`;
+  const mes = datas.map((d, k) => k).filter(k => datas[k].slice(0, 7) === S.dia.slice(0, 7));
+  $('dia-cartoes').innerHTML = sel().map(g => {
+    const media = mes.reduce((s, k) => s + D.diario[g][k], 0) / mes.length;
+    return `<div><small><span class="dot" style="display:inline-block;background:${p[g]}"></span> ${NOME[g]}</small><b>${nf.format(D.diario[g][i])}</b><small>média do mês: ${dec(media, 1)} por dia</small></div>`;
+  }).join('');
+  grafico('g-dia').setOption({...base(),
+    title:{text:`${MESES[+mm - 1]}/${yy}, dia a dia`, textStyle:{color:p.ink, fontSize:14, fontWeight:600}, left:0},
+    legend:{top:0, right:0, textStyle:{color:p.ink}},
+    grid:{left:40, right:12, top:44, bottom:28},
+    tooltip:{...base().tooltip, trigger:'axis'},
+    xAxis:eixoX(p, {type:'category', data:mes.map(k => datas[k].slice(8))}), yAxis:eixoY(p, {minInterval:1}),
+    series:sel().map((g, n) => ({name:NOME[g], type:'line', data:mes.map(k => D.diario[g][k]), symbolSize:7,
+      lineStyle:{width:2, color:p[g]}, itemStyle:{color:p[g]},
+      markLine:n === 0 ? {silent:true, symbol:'none', lineStyle:{color:p.acc, type:'dashed'}, label:{show:false}, data:[{xAxis:dd}]} : undefined}))
+  }, true);
+}
+
+// ── Sazonalidade ────────────────────────────────────────────────────────────
+function sazonalidade() {
+  const p = P();
+  $('g-saz').innerHTML = sel().map(g => `<div class="cartao"><h3><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</h3><div class="graf" id="sz-${g}"></div></div>`).join('');
+  sel().forEach(g => {
+    const s = est()[g].sazonal;
+    grafico('sz-' + g).setOption({...base(), grid:{left:44, right:8, top:12, bottom:28},
+      tooltip:{...base().tooltip, trigger:'axis', formatter:a => {
+        const k = a[0].dataIndex;
+        return `<b>${MESES[k]}</b><br>${dec(s.media[k], 2)} por dia<br><span style="opacity:.75">entre ${dec(s.min[k], 2)} e ${dec(s.max[k], 2)} nos anos</span>`;
+      }},
+      xAxis:eixoX(p, {type:'category', data:MESES, boundaryGap:false}),
+      yAxis:eixoY(p, {axisLabel:{color:p.ink2, formatter:v => dec(v, v < 1 ? 2 : 1)}}),
+      series:[
+        {type:'line', data:s.min, stack:'faixa', symbol:'none', lineStyle:{opacity:0}, silent:true},
+        {type:'line', data:s.max.map((v, k) => v - s.min[k]), stack:'faixa', symbol:'none', lineStyle:{opacity:0}, silent:true,
+         areaStyle:{color:p[g], opacity:0.16}},
+        {type:'line', data:s.media, symbolSize:7, lineStyle:{width:2, color:p[g]}, itemStyle:{color:p[g]}}
+      ]}, true);
+  });
+  // mapa ano × mês
+  const g = sel().includes(S.gMapa) ? S.gMapa : sel()[0];
+  S.gMapa = g;
+  const anos = D.anos.filter(a => a >= S.ini && a <= S.fim && !(S.semCovid && (a === 2020 || a === 2021)));
+  const dados = [];
+  anos.forEach((a, y) => {
+    for (let m = 1; m <= 12; m++) {
+      const pref = `${a}-${String(m).padStart(2, '0')}`;
+      let s = 0, n = 0;
+      datas.forEach((d, i) => { if (d.startsWith(pref)) { s += D.diario[g][i]; n++; } });
+      dados.push([m - 1, y, +(s / n).toFixed(2)]);
+    }
+  });
+  const max = Math.max(...dados.map(x => x[2]));
+  $('g-mapa').style.height = (90 + 30 * anos.length) + 'px';
+  grafico('g-mapa').setOption({...base(), grid:{left:48, right:12, top:10, bottom:64},
+    tooltip:{...base().tooltip, formatter:x => `${MESES[x.value[0]]}/${anos[x.value[1]]}: ${dec(x.value[2], 2)} internações por dia`},
+    xAxis:eixoX(p, {type:'category', data:MESES, splitArea:{show:false}}),
+    yAxis:{type:'category', data:anos.map(String), inverse:true, axisLine:{show:false}, axisTick:{show:false}, axisLabel:{color:p.ink2}},
+    visualMap:{min:0, max, calculable:true, orient:'horizontal', left:'center', bottom:0, itemHeight:160, itemWidth:12,
+      inRange:{color:RAMPA[g]}, textStyle:{color:p.ink2}, formatter:v => dec(v, 1)},
+    series:[{type:'heatmap', data:dados, label:{show:innerWidth > 640, formatter:x => dec(x.value[2], 1), fontSize:10, color:p.ink},
+      itemStyle:{borderColor:escuro() ? '#0d0e18' : '#fff', borderWidth:2}}]}, true);
+  // tabela com e sem zeros
+  const cab = sel().map(k => `<th>${NOME[k]}<br><span class="esboco">com zeros</span></th><th>${NOME[k]}<br><span class="esboco">sem zeros</span></th>`).join('');
+  $('t-zeros').innerHTML = `<thead><tr><th>Mês</th>${cab}</tr></thead><tbody>` + MESES.map((m, k) => `<tr><td>${m}</td>` +
+    sel().map(x => `<td>${dec(est()[x].sazonal.media[k], 2)}</td><td>${dec(est()[x].sazonal_sem_zeros[k], 2)}</td>`).join('') + '</tr>').join('') + '</tbody>';
+}
+
+// ── Tendências ──────────────────────────────────────────────────────────────
+function tendencias() {
+  const p = P();
+  $('g-tend').innerHTML = sel().map(g => `<div class="cartao"><h3><span class="dot" style="background:${p[g]}"></span>${NOME[g]}</h3><div class="graf" id="td-${g}"></div></div>`).join('');
+  sel().forEach(g => {
+    const e = est()[g], mk = e.mk;
+    const tot = e.anos.map(a => datas.reduce((s, d, i) => s + (anoDe(i) === a ? D.diario[g][i] : 0), 0));
+    grafico('td-' + g).setOption({...base(), grid:{left:48, right:8, top:12, bottom:28},
+      tooltip:{...base().tooltip, trigger:'axis', valueFormatter:v => v == null ? '–' : nf.format(Math.round(v))},
+      xAxis:eixoX(p, {type:'category', data:e.anos.map(String)}), yAxis:eixoY(p),
+      series:[
+        {name:'Total', type:'line', data:tot, symbolSize:8, lineStyle:{width:2, color:p[g]}, itemStyle:{color:p[g]}},
+        {name:'Theil-Sen', type:'line', data:e.anos.map(a => mk.intercepto + mk.theil_sen * a), symbol:'none',
+         lineStyle:{width:1.5, type:'dashed', color:p.ink2}}
+      ]}, true);
+  });
+  $('t-mk').innerHTML = '<thead><tr><th>Doença</th><th>Anos</th><th>Tau</th><th>p (anual)</th><th>Theil-Sen (internações/ano)</th><th>p (sazonal)</th><th>Theil-Sen sazonal (por mês, por ano)</th></tr></thead><tbody>' +
+    sel().map(g => { const e = est()[g];
+      return `<tr><td>${NOME[g]}</td><td>${e.mk.n}</td><td>${dec(e.mk.tau, 3)}</td><td class="${e.mk.p < 0.05 ? 'sig' : ''}">${fp(e.mk.p)}</td><td>${dec(e.mk.theil_sen)}</td><td class="${e.mk_sazonal.p < 0.05 ? 'sig' : ''}">${fp(e.mk_sazonal.p)}</td><td>${dec(e.mk_sazonal.theil_sen, 2)}</td></tr>`;
+    }).join('') + '</tbody>';
+}
+
+// ── Dados ───────────────────────────────────────────────────────────────────
+function linhasTabela() {
+  const gs = sel();
+  if (S.nivel === 'ano') {
+    const anos = D.anos.filter(a => a >= S.ini && a <= S.fim);
+    return {cab:['Ano', ...gs.map(g => NOME[g])], linhas:anos.map(a => [String(a), ...gs.map(g => datas.reduce((s, d, i) => s + (anoDe(i) === a ? D.diario[g][i] : 0), 0))])};
+  }
+  const meses = D.mensal.meses.map((m, i) => [m, i]).filter(([m]) => +m.slice(0, 4) >= S.ini && +m.slice(0, 4) <= S.fim);
+  return {cab:['Mês', ...gs.map(g => NOME[g])], linhas:meses.map(([m, i]) => [m, ...gs.map(g => D.mensal[g][i])])};
+}
+function tabela() {
+  const {cab, linhas} = linhasTabela();
+  $('t-dados').innerHTML = `<thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
+    linhas.map(l => `<tr>${l.map((v, k) => `<td>${k ? nf.format(v) : esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  const csv = [cab, ...linhas].map(l => l.join(';')).join('\n');
+  $('baixar').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + csv);
+  $('baixar').download = `internacoes_botucatu_${S.nivel}.csv`;
+  $('baixar').hidden = !!window.claude;  // na prévia do Claude não há download; no GitHub Pages há
+  return csv;
+}
+
+// ── Navegação e eventos ─────────────────────────────────────────────────────
+const SECOES = ['visao-geral', 'calendario', 'sazonalidade', 'tendencias', 'dados'];
+function secao() { const h = location.hash.slice(1); return SECOES.includes(h) ? h : 'visao-geral'; }
+function mostrar() {
+  const s = secao();
+  SECOES.forEach(id => $(id).classList.toggle('ativa', id === s));
+  document.querySelectorAll('#abas a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + s ? 'page' : 'false'));
+  desenhar();
+}
+function desenhar() {
+  if (!D) return;
+  montarFiltros();
+  cartoes();
+  const s = secao();
+  if (s === 'visao-geral') visaoGeral();
+  if (s === 'calendario') calendario();
+  if (s === 'sazonalidade') sazonalidade();
+  if (s === 'tendencias') tendencias();
+  if (s === 'dados') tabela();
+  requestAnimationFrame(() => Object.values(graficos).forEach(c => { if (!c.isDisposed()) c.resize(); }));
+}
+
+addEventListener('hashchange', mostrar);
+$('f-grupos').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const g = b.dataset.g;
+  if (S.grupos.has(g) && S.grupos.size === 1) return;  // sempre fica pelo menos uma
+  S.grupos.has(g) ? S.grupos.delete(g) : S.grupos.add(g);
+  desenhar();
+});
+$('f-mapa').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.gMapa = b.dataset.m; desenhar(); } });
+$('f-ini').addEventListener('change', e => { S.ini = +e.target.value; if (S.fim < S.ini) S.fim = S.ini; preencherAnos(); desenhar(); });
+$('f-fim').addEventListener('change', e => { S.fim = +e.target.value; if (S.ini > S.fim) S.ini = S.fim; preencherAnos(); desenhar(); });
+$('f-covid').addEventListener('change', e => { S.semCovid = e.target.checked; desenhar(); });
+$('f-ano').addEventListener('change', e => { S.ano = +e.target.value; desenhar(); });
+document.querySelectorAll('[data-nivel]').forEach(b => b.addEventListener('click', () => {
+  S.nivel = b.dataset.nivel;
+  document.querySelectorAll('[data-nivel]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  tabela();
+}));
+$('copiar').addEventListener('click', () => {
+  const csv = tabela();
+  navigator.clipboard.writeText(csv).then(() => $('copiado').textContent = 'Tabela copiada.',
+    () => $('copiado').textContent = 'Não deu para copiar neste navegador.');
+});
+const obsTema = new MutationObserver(desenhar);
+obsTema.observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', desenhar);
+let espera;
+addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => Object.values(graficos).forEach(c => { if (!c.isDisposed()) c.resize(); }), 150); });
+
+fetch('dados.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
+  D = j;
+  const t0 = Date.parse(D.inicio + 'T00:00:00Z');
+  datas = D.diario.resp.map((_, i) => iso(new Date(t0 + i * 864e5)));
+  S.ini = D.anos[0]; S.fim = D.anos[D.anos.length - 1]; S.ano = S.fim;
+  preencherAnos();
+  $('rodape').textContent = `Projeto PIBIC/CNPq (INPE). Fonte: ${D.fonte}. Série ${D.serie}, ${D.anos[0]}–${D.anos[D.anos.length - 1]}. Dados gerados em ${D.gerado_em.split('-').reverse().join('/')}.`;
+  mostrar();
+}).catch(err => {
+  $('kpis').innerHTML = `<p class="aviso">Não consegui ler dados.json (${esc(err.message)}). Abra a página por um servidor, como o GitHub Pages ou <code>python -m http.server</code>, e não direto do arquivo.</p>`;
+});
+}
+</script>
+</body>
+</html>

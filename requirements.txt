@@ -1,6 +1,9 @@
+# extrator (DATASUS)
 pyreaddbc
 dbfread
-pandas
-numpy
+pyarrow
+# contas e painéis
+pandas>=2.0
+numpy>=1.24
 streamlit>=1.46
 plotly>=5.20

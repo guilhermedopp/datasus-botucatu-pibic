@@ -31,3 +31,6 @@ materiais/RELATORIO_2025_LUIZ.docx
 
 # Pacotes compactados
 *.zip
+
+# Downloads do DATASUS e registros individuais (grandes; gerados pelo extrator)
+dados_brutos/

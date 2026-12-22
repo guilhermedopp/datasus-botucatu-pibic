@@ -1,7 +1,7 @@
 """Painel de internações (SIH/DATASUS) de residentes de Botucatu/SP, 2015-2025.
 
-Rodar:  streamlit run dashboard.py
-(funciona de qualquer pasta; os dados ficam ao lado deste arquivo ou em dados/)
+Rodar (da raiz do repositório):  streamlit run painel/dashboard.py
+Os dados ficam em dados/original/ (extrator antigo) e dados/corrigida/ (extrator novo).
 """
 import glob
 import os
@@ -15,11 +15,11 @@ from plotly.subplots import make_subplots
 
 import analise as an
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-PASTA_ORIGINAL = an.pasta_original(BASE)
-PASTA_CORRIGIDA = os.path.join(BASE, "dados", "corrigida")
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # raiz do repositório
+PASTA_ORIGINAL = an.pasta_original(RAIZ)
+PASTA_CORRIGIDA = os.path.join(RAIZ, "dados", "corrigida")
 ARQ_FAIXAS = os.path.join(PASTA_CORRIGIDA, "internacoes_diario.csv")
-ARQ_POP = os.path.join(BASE, "dados", "populacao_botucatu.csv")
+ARQ_POP = os.path.join(RAIZ, "dados", "populacao_botucatu.csv")
 ALFA = 0.01  # nível do limiar de Poisson para dia atípico
 
 st.set_page_config(page_title="Internações em Botucatu · SIH/DATASUS", page_icon="🏥",

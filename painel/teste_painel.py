@@ -1,4 +1,4 @@
-"""Testes do painel. Rode com:  python teste_painel.py
+"""Testes do painel. Rode da raiz do repositório:  python painel/teste_painel.py
 1) confere as funções de análise (inclusive contra os números do relatório final);
 2) abre o painel sem navegador (streamlit.testing) e verifica que nenhuma aba dá erro,
    com os dados atuais e com uma série corrigida + idade + população inventadas."""
@@ -12,7 +12,8 @@ import pandas as pd
 
 import analise as an
 
-BASE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(os.path.abspath(__file__))  # painel/
+RAIZ = os.path.dirname(BASE)                        # raiz do repositório
 
 
 def teste_funcoes():
@@ -20,7 +21,7 @@ def teste_funcoes():
     assert an.limiar_poisson(3.3) == 9
     assert an.limiar_poisson(0.05) == 2 and an.limiar_poisson(0) == 1
 
-    d = an.carregar_serie(an.pasta_original(BASE))
+    d = an.carregar_serie(an.pasta_original(RAIZ))
     assert len(d) == 4018 and (d >= 0).all().all()
     t = an.totais_anuais(d)
     # Tabela 1 do relatório
@@ -104,12 +105,13 @@ def teste_app():
 
     with tempfile.TemporaryDirectory() as tmp:
         for arq in ("dashboard.py", "analise.py"):
-            shutil.copy(os.path.join(BASE, arq), tmp)
+            os.makedirs(os.path.join(tmp, "painel"), exist_ok=True)
+            shutil.copy(os.path.join(BASE, arq), os.path.join(tmp, "painel"))
         os.makedirs(os.path.join(tmp, "dados", "original"))
-        for csv in glob.glob(os.path.join(an.pasta_original(BASE), "botucatu_*.csv")):
+        for csv in glob.glob(os.path.join(an.pasta_original(RAIZ), "botucatu_*.csv")):
             shutil.copy(csv, os.path.join(tmp, "dados", "original"))
         dados_inventados(tmp)
-        at = rodar_app(tmp, serie="Corrigida")
+        at = rodar_app(os.path.join(tmp, "painel"), serie="Corrigida")
         assert not at.info or all("populacao_botucatu.csv" not in i.value for i in at.info)
     print("painel com série corrigida, idade e população (inventadas): ok")
 
