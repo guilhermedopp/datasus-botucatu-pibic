@@ -1,5 +1,15 @@
 # Registro de alterações
 
+## 2026-12-22 · Ondas de calor só com a estação de Bauru
+
+Decisão da orientação: usar só os dados da estação A705 Bauru.
+
+- `dados/clima/temperatura_diaria.csv` sem os 37 dias (2015–2025) que tinham sido preenchidos por Barra
+  Bonita: 135 dias sem dado. As ondas (6, 46 dias) e o RR acumulado não mudam; o painel deixa de citar
+  outra estação. `clima/baixar_inmet.py` não preenche mais por padrão (`--preencher` liga).
+- Comparação entre estações e séries ponderadas por Thiessen e inverso da distância ficam no
+  repositório (`validacao/`, `clima/ponderar_estacoes.py`) como sensibilidade, fora do painel.
+
 ## 2026-12-22 · Temperatura ponderada entre estações (Thiessen e IDW), branch thiessen
 
 - `clima/ponderar_estacoes.py`: anomalias de temperatura máxima ponderadas por polígonos de Thiessen e

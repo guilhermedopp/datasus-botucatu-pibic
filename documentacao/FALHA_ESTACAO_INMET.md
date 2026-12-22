@@ -1,11 +1,23 @@
 # Estação do INMET para as ondas de calor: falha em Barra Bonita e escolha de Bauru
 
+## Decisão (22/12/2026)
+
+A orientação decidiu usar **só os dados da estação A705 Bauru**. O painel e o artigo usam Bauru sem
+preenchimento por outra estação: 135 dias de 2015–2025 ficam sem dado (45 em 2018, 6 em 2021 e 84 em
+2022). As ondas e o resultado não mudam: 6 ondas, 46 dias; RR acumulado de 0 a 7 dias
+respiratórias 1,11 (0,85–1,45), cardiovasculares 1,13 (0,87–1,46), as duas 1,12 (0,93–1,35).
+
+O resto deste documento, a comparação com as outras estações (`validacao/comparacao_estacoes.md`) e as
+séries ponderadas por Thiessen e inverso da distância (`validacao/comparacao_ponderada.md`) ficam no
+repositório como material de sensibilidade e não aparecem no painel. Os números abaixo da comparação de
+Bauru com Barra Bonita foram calculados com o preenchimento entre as duas, usado antes da decisão.
+
 ## Resumo
 
 A estação automática mais próxima de Botucatu, **A741 Barra Bonita** (47,5 km), não tem dado de
 25/05/2020 a 26/04/2022. Por isso a principal passou a ser a **A705 Bauru** (83,9 km), que tem a série
-quase completa. Barra Bonita fica como sensibilidade e preenche os dias sem dado de Bauru. Com as duas
-estações saem 6 ondas de calor, e as internações não mudam de forma clara nos 7 dias seguintes.
+quase completa. Com as duas estações saem 6 ondas de calor, e as internações não mudam de forma clara
+nos 7 dias seguintes.
 
 ## A falha em Barra Bonita
 
@@ -88,7 +100,8 @@ essa diferença numa nota.
 ## Como reproduzir
 
 ```
-python clima/baixar_inmet.py                   # A705 Bauru (padrão), preenchida com A741
+python clima/baixar_inmet.py                   # A705 Bauru (padrão), sem preenchimento
+python clima/baixar_inmet.py --preencher       # Bauru preenchida com A741 (como antes da decisão)
 python clima/baixar_inmet.py --estacao A741    # sensibilidade: Barra Bonita
 python clima/baixar_inmet.py --estacao auto    # regra da mais próxima com boa cobertura
 python painel/gerar_dados_html.py

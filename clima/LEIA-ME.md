@@ -21,10 +21,11 @@ cada ano em https://portal.inmet.gov.br/dadoshistoricos (arquivo `AAAA.zip`), po
 O script lê o cabeçalho de todas as estações automáticas dos zips, calcula a distância até o centro de
 Botucatu (−22,8858; −48,4450) e mostra as 6 mais próximas com a cobertura de 2015 a 2025. A principal é
 a **A705 Bauru** (83,9 km): a mais próxima, A741 Barra Bonita, não tem dado de 25/05/2020 a 26/04/2022
-(ver [FALHA_ESTACAO_INMET.md](../documentacao/FALHA_ESTACAO_INMET.md)). A mais próxima depois da
-principal preenche os dias sem dado (valor dela + diferença média entre as duas naquele mês do ano), e
-esses dias ficam marcados como `preenchida`. Para outra estação: `--estacao A7xx`; para a regra da mais
-próxima com pelo menos 70% dos dias com máxima: `--estacao auto`. Para não preencher: `--sem-preenchimento`.
+(ver [FALHA_ESTACAO_INMET.md](../documentacao/FALHA_ESTACAO_INMET.md)). Por decisão da orientação
+(22/12/2026), a série usa só os dados de Bauru: os dias sem dado não são preenchidos. Com `--preencher`,
+a mais próxima depois da principal preenche esses dias (valor dela + diferença média entre as duas
+naquele mês do ano), marcados como `preenchida`. Para outra estação: `--estacao A7xx`; para a regra da
+mais próxima com pelo menos 70% dos dias com máxima: `--estacao auto`.
 
 Também dá para usar um arquivo diário do BDMEP (https://bdmep.inmet.gov.br), por exemplo de uma
 estação convencional, desde que tenha a data e a temperatura máxima diária:
@@ -37,6 +38,8 @@ Confira em `dados/clima/estacoes.csv` a distância e a cobertura: uma estação 
 não representa bem o município, e isso entra nas limitações do artigo.
 
 ## Temperatura ponderada entre estações (Thiessen e IDW)
+
+Material de sensibilidade, só no repositório: o painel e o artigo usam só Bauru.
 
 `python clima/ponderar_estacoes.py` usa `tmax_estacoes_proximas.csv` e o limite do município do IBGE
 (`dados/clima/limite_botucatu_ibge.geojson`, API de malhas v3, qualidade mínima: 1.475 km² medidos

@@ -118,12 +118,13 @@ Implementadas em `painel/analise.py` e conferidas contra `scipy.stats.theilslope
 
 Código em `painel/ondas_calor.py`; temperatura em `clima/` (ver `clima/LEIA-ME.md`).
 
-- **Temperatura:** máxima diária de uma estação do INMET (A705 Bauru; a mais próxima,
-  A741 Barra Bonita, não tem dado de mai/2020 a abr/2022 e entra como sensibilidade, ver
-  [FALHA_ESTACAO_INMET.md](FALHA_ESTACAO_INMET.md); ou um arquivo diário do BDMEP), dia local UTC−3, mínimo de 18 horas válidas; dias sem dado
-  preenchidos com a segunda estação mais a diferença média do mês do ano, e marcados.
-- **Sensibilidade espacial:** anomalias ponderadas por polígonos de Thiessen e por inverso da
-  distância sobre o território do município (`clima/ponderar_estacoes.py`).
+- **Temperatura:** máxima diária só da estação automática A705 Bauru, do INMET (decisão da orientação,
+  22/12/2026), dia local UTC−3, mínimo de 18 horas válidas. Dias sem dado ficam sem dado (135 em
+  2015–2025) e interrompem a sequência; não são preenchidos com outra estação.
+- **Material de sensibilidade (só no repositório, fora do painel):** outras estações próximas
+  (`validacao/comparacao_estacoes.md`) e anomalias ponderadas por Thiessen e inverso da distância sobre
+  o território do município (`clima/ponderar_estacoes.py`, `validacao/comparacao_ponderada.md`). Ver
+  [FALHA_ESTACAO_INMET.md](FALHA_ESTACAO_INMET.md).
 - **Dia quente:** máxima do dia pelo menos 5 °C acima da temperatura máxima média do mês (média das
   máximas diárias daquele mês do ano). Referência: média da própria estação em 2015–2025 ou, se fornecida,
   a Normal Climatológica 1991–2020 do INMET (a outra entra como sensibilidade).

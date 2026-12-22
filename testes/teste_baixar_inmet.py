@@ -82,7 +82,7 @@ def teste_fluxo_completo_com_zips_inventados():
         velho = (bi.PASTA_ZIPS, bi.PASTA_SAIDA, sys.argv)
         try:
             bi.PASTA_ZIPS, bi.PASTA_SAIDA = zips, os.path.join(tmp, "saida")
-            sys.argv = ["baixar_inmet.py", "--estacao", "auto"]
+            sys.argv = ["baixar_inmet.py", "--estacao", "auto", "--preencher"]
             bi.main()
         finally:
             bi.PASTA_ZIPS, bi.PASTA_SAIDA, sys.argv = velho
@@ -96,6 +96,12 @@ def teste_fluxo_completo_com_zips_inventados():
         assert len(v["arquivos"]) == 12
         todas = pd.read_csv(os.path.join(tmp, "saida", "tmax_estacoes_proximas.csv"), index_col="data")
         assert list(todas.columns) == ["A999", "A998"] and abs(todas.loc["2020-01-02", "A998"] - 29.2) < 1e-9
+
+
+def teste_padrao_nao_preenche():
+    import inspect
+    fonte = inspect.getsource(bi.main)
+    assert "a.preencher and not a.sem_preenchimento" in fonte
 
 
 def teste_le_bdmep():

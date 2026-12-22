@@ -31,9 +31,10 @@ Temperatura máxima diária (estações automáticas): máximo de "TEMPERATURA M
 nas horas do dia local (UTC−3); se essa coluna faltar, máximo da temperatura horária. O dia só
 recebe valor com pelo menos MIN_HORAS horas válidas.
 
-Preenchimento: dia sem valor na principal recebe o valor da segunda estação mais o desvio médio
+Preenchimento (desligado por padrão: a orientação decidiu usar só os dados de Bauru, 22/12/2026):
+com --preencher, dia sem valor na principal recebe o valor da segunda estação mais o desvio médio
 entre as duas naquele mês do ano (calculado nos dias em que as duas têm dado), e fica marcado
-como "preenchida". Use --sem-preenchimento para desligar.
+como "preenchida".
 """
 import argparse
 import datetime as dt
@@ -258,7 +259,9 @@ def main():
     ap.add_argument("--bdmep", help="arquivo diário exportado do BDMEP (em vez das automáticas)")
     ap.add_argument("--estacao", default=ESTACAO_PADRAO,
                     help=f"código da estação automática principal (padrão {ESTACAO_PADRAO}) ou auto")
-    ap.add_argument("--sem-preenchimento", action="store_true")
+    ap.add_argument("--preencher", action="store_true",
+                    help="preenche dias sem dado com a segunda estação (padrão: não preenche, só Bauru)")
+    ap.add_argument("--sem-preenchimento", action="store_true", help="(padrão; mantido por compatibilidade)")
     a = ap.parse_args()
     datas = pd.date_range(f"{ANOS[0]}-01-01", f"{ANOS[-1]}-12-31", freq="D")
 
@@ -294,7 +297,7 @@ def main():
     secundaria = next((c for c in est.index if c != principal), None)
     d = series[principal].copy()
     desvio = None
-    if secundaria and not a.sem_preenchimento:
+    if secundaria and a.preencher and not a.sem_preenchimento:
         d, desvio = preencher(d, series[secundaria])
     else:
         d["fonte_tmax"] = np.where(d["tmax"].notna(), "principal", "sem_dado")

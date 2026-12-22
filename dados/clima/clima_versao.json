@@ -7,25 +7,7 @@
   "lon": -49.0289,
   "dist_km": 83.9
  },
- "preenchimento": {
-  "estacao": "A741",
-  "nome": "BARRA BONITA",
-  "dist_km": 47.5,
-  "desvio_medio_por_mes": {
-   "1": -0.91,
-   "2": -1.05,
-   "3": -1.01,
-   "4": -0.65,
-   "5": -0.62,
-   "6": -0.66,
-   "7": -0.4,
-   "8": -0.23,
-   "9": -0.26,
-   "10": -0.22,
-   "11": -0.57,
-   "12": -0.98
-  }
- },
+ "preenchimento": null,
  "gerado_em": "2026-12-22",
  "periodo": [
   "2015-01-01",
@@ -33,19 +15,18 @@
  ],
  "dias": 4018,
  "dias_por_fonte": {
-  "preenchida": 37,
   "principal": 3883,
-  "sem_dado": 98
+  "sem_dado": 135
  },
  "dias_sem_tmax_por_ano": {
   "2015": 0,
   "2016": 0,
   "2017": 0,
-  "2018": 9,
+  "2018": 45,
   "2019": 0,
   "2020": 0,
   "2021": 6,
-  "2022": 83,
+  "2022": 84,
   "2023": 0,
   "2024": 0,
   "2025": 0
@@ -64,5 +45,6 @@
   "2024.zip": "0a7f89de57427f79b6f82943b2f7f2e932202d9253e34bf25629ed088d108ae7",
   "2025.zip": "14988d0b736ba969b48881589f602f3a6d7e97b95bd1de934456851fdac2cb89"
  },
- "min_horas_validas": 18
+ "min_horas_validas": 18,
+ "nota": "Sem preenchimento por outra estação: a orientação decidiu usar só os dados de Bauru (22/12/2026). Arquivo refeito a partir do anterior, tirando os 37 dias que tinham sido preenchidos por A741; equivale a rodar clima/baixar_inmet.py sem --preencher."
 }
