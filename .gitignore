@@ -28,3 +28,6 @@ desktop.ini
 
 # Relatorio de outro bolsista
 materiais/RELATORIO_2025_LUIZ.docx
+
+# Pacotes compactados
+*.zip
