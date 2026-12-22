@@ -79,6 +79,25 @@
     }));
   }
 
+  /** Estação do hemisfério Sul (0 verão, 1 outono, 2 inverno, 3 primavera) de uma data AAAA-MM-DD,
+   *  com as datas aproximadas do relatório final: verão 21/12–19/03, outono 20/03–20/06,
+   *  inverno 21/06–21/09, primavera 22/09–20/12. O verão de um ano civil reúne 01/01–19/03 e 21/12–31/12. */
+  function estacao(iso) {
+    const md = +iso.slice(5, 7) * 100 + +iso.slice(8, 10);
+    return md < 320 || md >= 1221 ? 0 : md < 621 ? 1 : md < 922 ? 2 : 3;
+  }
+
+  /** Média diária de cada estação de cada ano civil: matriz [ano][estacao]. */
+  function mediasEstacoes(serie, ds, anos) {
+    const soma = {}, n = {};
+    for (let i = 0; i < ds.length; i++) {
+      const k = ds[i].slice(0, 4) + '-' + estacao(ds[i]);
+      soma[k] = (soma[k] || 0) + serie[i];
+      n[k] = (n[k] || 0) + 1;
+    }
+    return anos.map(a => [0, 1, 2, 3].map(e => n[a + '-' + e] ? soma[a + '-' + e] / n[a + '-' + e] : null));
+  }
+
   /** Índices dos dias de um mês (AAAA-MM). */
   function diasDoMes(ds, aaaamm) {
     const out = [];
@@ -101,6 +120,6 @@
     return [a0, a1];
   }
 
-  return {datas, faixaDeIndices, total, dias, totaisAnuais, mediaAnual, mediasMensais,
+  return {datas, faixaDeIndices, total, dias, totaisAnuais, mediaAnual, mediasMensais, estacao, mediasEstacoes,
           diasDoMes, mesesNoPeriodo, intervaloValido};
 });

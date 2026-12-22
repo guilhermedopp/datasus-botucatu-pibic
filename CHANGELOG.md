@@ -9,13 +9,22 @@ relação com as internações cardiorrespiratórias, com defasagem.
   cobertura, preenchimento com a segunda estação, ou arquivo do BDMEP), com versão e SHA-256.
 - `painel/ondas_calor.py`: dias quentes, ondas (5 dias ou mais) e episódios curtos; quasi-Poisson com
   defasagens de 0 a 7 dias, estratos de ano e mês e dia da semana; observado e esperado por onda.
-- `dados.json` passa à versão 4 do esquema (chave `calor`); três exportações novas quando há temperatura.
+- `dados.json` passa à versão 5 do esquema (chave `calor`); três exportações novas quando há temperatura.
 - Painel: aba Ondas de calor (faixa diária de 2015 a 2025, ano com temperatura e internações, episódios
   por ano, tabela das ondas, razão de taxas por defasagem, método e limitações). Sem temperatura, a aba
   explica como gerar os dados.
 - Testes com temperatura inventada (`testes/clima_sintetico.py`), conferência do modelo contra o
   statsmodels e teste da aba na página.
 - Corrigido o link do GitHub no rodapé da página.
+
+## 2026-12-22 · Série única e estações do ano (pedido da orientação)
+
+- O painel e as exportações mostram só a série do extrator corrigido; sai o seletor de série. A
+  comparação com o extrator do relatório final passou para Dados e método (Correção do extrator).
+- A aba Sazonalidade passa de meses para estações do ano, com as datas do relatório final (verão
+  21/12–19/03, outono 20/03–20/06, inverno 21/06–21/09, primavera 22/09–20/12), por ano civil.
+- `dados.json` na versão 4 do esquema (sem `series.original`; `estacoes` no lugar de `sazonal`);
+  CSVs sem a coluna `serie`; `sazonalidade.csv` por estação.
 
 ## 2026-12-22 · Decisões de método
 

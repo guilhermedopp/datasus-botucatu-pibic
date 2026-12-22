@@ -139,7 +139,7 @@ def teste_periodo_e_sensibilidade():
     sem = d[~d.index.year.isin(an.ANOS_COVID)]
     assert sorted(set(sem.index.year)) == [2015, 2016, 2017, 2018, 2019, 2022, 2023, 2024, 2025]
     j = json_painel()
-    for s in ("corrigida", "original"):
+    for s in ("corrigida",):
         e = j["series"][s]["estatisticas"]
         assert e["completa"]["resp"]["anos"] == list(range(2015, 2026))
         assert 2020 not in e["sem_2020_2021"]["resp"]["anos"] and 2021 not in e["sem_2020_2021"]["resp"]["anos"]
@@ -188,32 +188,54 @@ def teste_estatisticas_complementares():
 # ── JSON e exportações ─────────────────────────────────────────────────────────
 def teste_formato_do_json():
     j = json_painel()
-    assert j["versao_esquema"] == 4 and j["serie_principal"] == "corrigida"
+    assert j["versao_esquema"] == 5 and j["serie_principal"] == "corrigida"
     assert j["versao_dados"] == "coleta-2026-12-22" and j["ultima_competencia"] == "2026-10"
     assert j["cobertura_janela"]["2025"] == 10 and j["cobertura_janela"]["2024"] == 12
     assert len(j["meses"]) == 132 and j["anos"] == list(range(2015, 2026))
-    for s in ("corrigida", "original"):
-        S = j["series"][s]
-        for g in GRUPOS:
-            assert len(S["diario"][g]) == 4018 and len(S["mensal"][g]) == 132
-            for c in j["cenarios"]:
-                e = S["estatisticas"][c][g]
-                for k in ("mk", "mk_sazonal", "theil_sen_ic", "mk_sazonal_dependencia", "sazonal",
-                          "autocorrelacao_anual", "autocorrelacao_mensal", "sazonal_sem_zeros"):
-                    assert k in e, (s, c, g, k)
-                assert len(e["sazonal"]["media"]) == 12 and len(e["sazonal"]["ano_max"]) == 12
-            for el in S["elevados"][g]:
-                assert len(el) == 5 and el[1] >= el[3]
+    # só a série corrigida; a original entra apenas na comparação entre extratores
+    assert list(j["series"]) == ["corrigida"] and "por_ano" in j["comparacao"]
+    assert j["estacoes"]["nomes"] == ["Verão", "Outono", "Inverno", "Primavera"]
+    S = j["series"]["corrigida"]
+    for g in GRUPOS:
+        assert len(S["diario"][g]) == 4018 and len(S["mensal"][g]) == 132
+        for c in j["cenarios"]:
+            e = S["estatisticas"][c][g]
+            for k in ("mk", "mk_sazonal", "theil_sen_ic", "mk_sazonal_dependencia", "estacoes",
+                      "autocorrelacao_anual", "autocorrelacao_mensal"):
+                assert k in e, (c, g, k)
+            assert len(e["estacoes"]["media"]) == 4 and len(e["estacoes"]["sem_zeros"]) == 4
+        for el in S["elevados"][g]:
+            assert len(el) == 5 and el[1] >= el[3]
+
+
+def teste_estacoes_do_relatorio():
+    """Datas do painel do relatório final; o verão do ano civil reúne jan–mar e dez."""
+    idx = pd.to_datetime(["2015-03-19", "2015-03-20", "2015-06-20", "2015-06-21", "2015-09-21",
+                          "2015-09-22", "2015-12-20", "2015-12-21", "2016-02-29"])
+    assert an.estacao(idx).tolist() == [0, 1, 1, 2, 2, 3, 3, 0, 0]
+    d = serie("corrigida")
+    p = an.perfil_estacoes(d)
+    est = an.estacao(d.index)
+    for g in GRUPOS:
+        # média ponderada pelos dias de cada estação = média diária da série toda
+        n = np.bincount(est, minlength=4)
+        assert abs(sum(m * k for m, k in zip(p[g]["media"], n)) / n.sum() - d[g].mean()) < 1e-9
+        assert all(lo <= m <= hi for lo, m, hi in zip(p[g]["min"], p[g]["media"], p[g]["max"]))
+    assert np.bincount(est).tolist() == [982, 1023, 1023, 990]
+    # respiratórias: maior média no outono, como no relatório final
+    assert int(np.argmax(p["resp"]["media"])) == 1
 
 
 def teste_json_bate_com_os_dados():
     j = json_painel()
-    for s in ("corrigida", "original"):
-        d = serie(s).reindex(serie("corrigida").index).fillna(0).astype(int)
-        for g in GRUPOS:
-            assert j["series"][s]["diario"][g] == d[g].tolist()
-            assert sum(j["series"][s]["mensal"][g]) == int(d[g].sum())
+    d = serie("corrigida")
+    for g in GRUPOS:
+        assert j["series"]["corrigida"]["diario"][g] == d[g].tolist()
+        assert sum(j["series"]["corrigida"]["mensal"][g]) == int(d[g].sum())
     assert {g: sum(j["series"]["corrigida"]["diario"][g]) for g in GRUPOS} == REF_CORRIGIDA
+    o = serie("original")
+    for g in GRUPOS:
+        assert sum(j["comparacao"]["por_ano"][g]["original"]) == int(o[g].sum())
 
 
 def ler_csv(nome):
@@ -225,18 +247,18 @@ def teste_exportacoes_batem_com_o_json():
     j = json_painel()
     col = {"resp": "respiratorias", "cardio": "cardiovasculares", "diarreicas": "diarreicas"}
     dia = ler_csv("internacoes_diarias.csv")
-    assert len(dia) == 2 * 4018
-    for s in ("corrigida", "original"):
-        linhas = [x for x in dia if x["serie"] == s]
-        for g in GRUPOS:
-            assert [int(x[col[g]]) for x in linhas] == j["series"][s]["diario"][g]
+    assert len(dia) == 4018 and "serie" not in dia[0]
+    for g in GRUPOS:
+        assert [int(x[col[g]]) for x in dia] == j["series"]["corrigida"]["diario"][g]
     mes = ler_csv("internacoes_mensais.csv")
     for g in GRUPOS:
-        assert [int(x[col[g]]) for x in mes if x["serie"] == "corrigida"] == j["series"]["corrigida"]["mensal"][g]
+        assert [int(x[col[g]]) for x in mes] == j["series"]["corrigida"]["mensal"][g]
     ano = ler_csv("internacoes_anuais.csv")
-    assert sum(int(x["respiratorias"]) for x in ano if x["serie"] == "corrigida") == REF_CORRIGIDA["resp"]
+    assert sum(int(x["respiratorias"]) for x in ano) == REF_CORRIGIDA["resp"]
+    saz = ler_csv("sazonalidade.csv")
+    assert {x["estacao"] for x in saz} == {"Verão", "Outono", "Inverno", "Primavera"}
     est = ler_csv("estatisticas.csv")
-    linha = [x for x in est if x["serie"] == "corrigida" and x["cenario"] == "completa"
+    linha = [x for x in est if x["cenario"] == "completa"
              and x["grupo"] == "resp" and x["teste"] == "Mann-Kendall anual"][0]
     assert float(linha["ic95_inf"]) == -28.0 and float(linha["p"]) == j["series"]["corrigida"]["estatisticas"]["completa"]["resp"]["mk"]["p"]
     assert linha["tipo"] == "principal"

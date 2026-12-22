@@ -51,15 +51,16 @@ SHA-256 dos arquivos de dados do repositório.
 
 ## `docs/exportacoes/`
 
-CSV com separador vírgula, decimal ponto, UTF-8. Coluna `serie` = `corrigida` (principal) ou `original`.
+CSV com separador vírgula, decimal ponto, UTF-8. Só a série do extrator corrigido; a do relatório final
+aparece apenas em `comparacao_extratores.csv`.
 
 | Arquivo | Colunas |
 |---|---|
-| `internacoes_diarias.csv` | `data, serie, respiratorias, cardiovasculares, diarreicas` |
-| `internacoes_mensais.csv` | `mes (AAAA-MM), serie, …` |
-| `internacoes_anuais.csv` | `ano, serie, …` |
-| `sazonalidade.csv` | `serie, cenario, grupo, mes, media_internacoes_dia, min_media_anual, ano_min, max_media_anual, ano_max, media_so_dias_com_internacao` (internações por dia) |
-| `estatisticas.csv` | `serie, cenario, periodo, grupo, teste, tipo (principal/complementar), n, S, tau, z, p, p_holm_complementar, theil_sen, ic95_inf, ic95_sup, unidade_inclinacao` |
+| `internacoes_diarias.csv` | `data, respiratorias, cardiovasculares, diarreicas` |
+| `internacoes_mensais.csv` | `mes (AAAA-MM), …` |
+| `internacoes_anuais.csv` | `ano, …` |
+| `sazonalidade.csv` | `cenario, grupo, estacao, media_internacoes_dia, min_media_anual, ano_min, max_media_anual, ano_max, media_so_dias_com_internacao` (internações por dia; estações do hemisfério Sul: verão 21/12–19/03, outono 20/03–20/06, inverno 21/06–21/09, primavera 22/09–20/12; o verão de cada ano civil reúne 01/01–19/03 e 21/12–31/12) |
+| `estatisticas.csv` | `cenario, periodo, grupo, teste, tipo (principal / relatório final), n, S, tau, z, p, p_holm, theil_sen, ic95_inf, ic95_sup, unidade_inclinacao` |
 | `comparacao_extratores.csv` | `grupo, ano, mes, original, corrigida, diferenca` |
 | `metadados.json` | versão, data da coleta, fonte, unidade, descrição dos arquivos |
 | `temperatura_ondas_calor_diaria.csv` | `data, tmax, tmax_media_mes, limiar, diferenca_da_media, dia_quente (0/1), em_onda (0/1), fonte_tmax` (só quando há `dados/clima/`) |
@@ -70,4 +71,4 @@ Cenários: `completa` (2015–2025, principal), `sem_2020_2021` e `sem_2025` (se
 
 ## `docs/dados.json`
 
-Esquema descrito no início de `painel/gerar_dados_html.py` (versão 4; `calor` traz as ondas de calor, ou `{"disponivel": false}` sem `dados/clima/`). Temperatura: `clima/LEIA-ME.md`.
+Esquema descrito no início de `painel/gerar_dados_html.py` (versão 5; `calor` traz as ondas de calor, ou `{"disponivel": false}` sem `dados/clima/`). Temperatura: `clima/LEIA-ME.md`.

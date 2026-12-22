@@ -39,9 +39,9 @@ aceitar; o JHI não prevê material suplementar, então confirme com a revista a
 
 Modelo de texto, a ajustar quando houver DOI:
 
-> O código do pipeline, os dados agregados por dia (série original e corrigida), os resultados
+> O código do pipeline, os dados agregados por dia, os resultados
 > estatísticos e o painel estão disponíveis em [repositório com DOI], versão [x], sob licença
-> [definir]. Os microdados do SIH/SUS são públicos e podem ser obtidos no DATASUS. O painel
+> MIT (código) e CC BY 4.0 (dados). Os microdados do SIH/SUS são públicos e podem ser obtidos no DATASUS. O painel
 > interativo está em https://guilhermedopp.github.io/datasus-botucatu-pibic/ (versão de dados
 > coleta-2026-12-22).
 
