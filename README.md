@@ -12,6 +12,7 @@ Internações hospitalares diárias (SIH/SUS, arquivos RD) de residentes de **Bo
 - `extrator.py` – baixa os `RDSP{AA}{MM}.dbc` do FTP do DATASUS e gera o CSV do ano.
 - `data/botucatu_{ANO}.csv` – contagem por dia e grupo (`;`, UTF-8 com BOM). Dias sem internação não aparecem (= 0).
 - `dashboard/index.html` – calendário interativo (abra no navegador; dados embutidos).
+- `dados_botucatu/dashboard.py` – painel Streamlit em abas (calendário, sazonalidade, tendências com Mann-Kendall e Theil-Sen, taxas por faixa etária). Rode com `streamlit run dados_botucatu/dashboard.py`; detalhes em `dados_botucatu/README_painel.md`.
 - `requirements.txt`
 
 ## Uso
